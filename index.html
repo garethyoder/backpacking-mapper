@@ -9,41 +9,87 @@
 </head>
 <body>
 <aside id="panel" aria-label="Trails">
-  <header>
-    <h1>Pennsylvania backpacking trails</h1>
-    <label class="search"><span class="sr">Find a trail</span>
-      <input id="search" type="search" placeholder="Find a trail or place" autocomplete="off"></label>
-    <div class="row">
-      <label class="check"><input id="hide-limited" type="checkbox"> Overnight trails only</label>
-      <span><button id="all" class="link">Show all</button> <button id="none" class="link">Hide all</button></span>
-    </div>
-  </header>
-  <ul id="list"></ul>
-  <footer>Routes: USGS and © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, via Overture Maps.
-    For planning only. Carry a current official map.</footer>
+  <div id="browse">
+    <header>
+      <h1>Pennsylvania backpacking trails</h1>
+      <label class="search"><span class="sr">Find a trail</span>
+        <input id="search" type="search" placeholder="Find a trail or place" autocomplete="off"></label>
+      <div class="row">
+        <label class="check"><input id="hide-limited" type="checkbox"> Overnight trails only</label>
+        <span><button id="all" class="link">Show all</button> <button id="none" class="link">Hide all</button></span>
+      </div>
+    </header>
+    <ul id="list"></ul>
+    <footer>Routes, places and heights from © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, USGS,
+      the state of Pennsylvania, the National Park Service and the trail clubs.
+      For planning only. Carry a current official map.</footer>
+  </div>
+  <article id="trail" aria-labelledby="trail-name" hidden>
+    <header>
+      <button id="back" class="link">‹ All trails</button>
+      <h2 id="trail-name"></h2>
+      <p id="trail-where"></p>
+    </header>
+    <div id="trail-body"></div>
+  </article>
 </aside>
 <main>
-  <div id="map"></div>
-  <section id="layers" aria-label="Map layers">
-    <button id="mode" aria-pressed="false">3D view</button>
-    <div class="layer"><label class="check"><input id="satellite" type="checkbox"> Satellite</label>
-      <input id="satellite-opacity" type="range" min="10" max="100" value="100" aria-label="Satellite strength"></div>
-    <div class="layer"><label class="check"><input id="topo" type="checkbox"> Topo map</label>
-      <input id="topo-opacity" type="range" min="10" max="100" value="100" aria-label="Topo strength"></div>
-    <div class="layer"><label class="check"><input id="shade" type="checkbox" checked> Hill shading</label></div>
-    <div class="layer"><label class="check"><input id="names" type="checkbox" checked> Trail names</label></div>
-    <div id="controls-3d" hidden>
-      <label>Height <output id="height-out">1.5×</output>
-        <input id="height" type="range" min="1" max="4" step="0.5" value="1.5"></label>
-      <button id="orbit" aria-pressed="false">Circle around</button>
-    </div>
+  <div id="stage">
+    <div id="map"></div>
+    <section id="layers" aria-label="Map layers">
+      <button id="mode" aria-pressed="false">3D view</button>
+      <div id="controls-3d" hidden>
+        <label>Height <output id="height-out">1.5×</output>
+          <input id="height" type="range" min="1" max="4" step="0.5" value="1.5"></label>
+        <button id="orbit" aria-pressed="false">Circle around</button>
+      </div>
+      <details id="base" open><summary>Map layers</summary>
+        <div class="layer"><label class="check"><input id="satellite" type="checkbox"> Satellite</label>
+          <input id="satellite-opacity" type="range" min="10" max="100" value="100" aria-label="Satellite strength"></div>
+        <div class="layer"><label class="check"><input id="topo" type="checkbox"> Topo map</label>
+          <input id="topo-opacity" type="range" min="10" max="100" value="100" aria-label="Topo strength"></div>
+        <div class="layer"><label class="check"><input id="roads" type="checkbox"> Roads</label>
+          <input id="roads-opacity" type="range" min="10" max="100" value="100" aria-label="Roads strength"></div>
+        <div class="layer"><label class="check"><input id="shade" type="checkbox" checked> Hill shading</label></div>
+        <div class="layer"><label class="check"><input id="names" type="checkbox" checked> Trail names</label></div>
+        <div class="layer"><label class="check"><input id="miles" type="checkbox" checked> <span>Mile markers <small id="miles-hint"></small></span></label></div>
+        <div class="layer"><label class="check"><input id="roadwalks" type="checkbox" checked> Road walks <i class="sample"></i></label></div>
+      </details>
+      <details id="points" open><summary>Points of interest</summary>
+        <p id="zoom-hint">Zoom in to see these.</p></details>
+    </section>
+    <section id="flight" aria-label="Flyover" hidden>
+      <button id="flight-play">Pause</button>
+      <button id="flight-end">End</button>
+      <input id="flight-place" type="range" step="0.05" aria-label="Place along the trail">
+      <span id="flight-text"></span>
+      <label>Speed <select id="flight-speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+    </section>
+    <p id="status" role="status" hidden></p>
+    <button id="toggle-panel" aria-expanded="true">Trail list</button>
+  </div>
+  <section id="profile" aria-label="Elevation chart" hidden>
+    <form id="stretch">
+      <h3>Elevation</h3>
+      <label>Mile <input id="from" type="number" min="0" step="0.1" inputmode="decimal" aria-label="From mile"></label>
+      <label>to <input id="to" type="number" min="0" step="0.1" inputmode="decimal" aria-label="To mile"></label>
+      <small id="drag-hint">Drag across the chart to pick a stretch.</small>
+      <button id="whole" type="button" class="link">Whole trail</button>
+      <button id="key-toggle" type="button" class="link" aria-expanded="true" aria-controls="key">Key</button>
+      <button id="fold" type="button" class="link" aria-expanded="true" aria-controls="chart">Hide</button>
+    </form>
+    <div id="chart" role="slider" tabindex="0" aria-label="Place along the trail"></div>
+    <div id="key"></div>
   </section>
-  <section id="card" hidden aria-live="polite"></section>
-  <p id="status" role="status" hidden></p>
-  <button id="toggle-panel" aria-expanded="true">Trail list</button>
 </main>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="data/trails.js"></script>
+<script src="data/profiles.js"></script>
+<script src="data/points.js"></script>
+<script src="data/guide.js"></script>
+<script src="measure.js"></script>
+<script src="trail.js"></script>
+<script src="fly.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

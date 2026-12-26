@@ -1,63 +1,153 @@
 "use strict";
 {
   const { trails, outline } = window.TRAIL_DATA;
+  const { points } = window.POINT_DATA;
+  const { spotAt, mileAt, heightAt, between, away } = window.measure;
   const $ = (id) => document.getElementById(id);
+  const phone = matchMedia("(max-width: 900px)");
   const PA = [[-80.6, 39.65], [-74.6, 42.35]];
   const USGS = "https://basemap.nationalmap.gov/arcgis/rest/services/";
   const COLORS = ["#c2185b", "#d84315", "#6a1b9a", "#1565c0", "#a3480b", "#00695c", "#ad1f1f", "#4527a0"];
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const state = { shown: new Set(trails.map((t) => t.id)), selected: null, is3d: false, orbiting: false };
+  const state = { shown: new Set(trails.map((t) => t.id)), selected: null, stretch: null, is3d: false, orbiting: false };
 
   trails.forEach((t, i) => {
     t.color = COLORS[i % COLORS.length];
-    const points = t.lines.flat();
-    const xs = points.map((p) => p[0]), ys = points.map((p) => p[1]);
-    t.bounds = [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]];
+    t.bounds = boundsOf(t.lines);
   });
   const byId = new Map(trails.map((t) => [t.id, t]));
+
+  // ---------- points of interest ----------
+  // Icons are drawn here, so the map needs no outside sprite or font server.
+  const POINTS = {
+    water: { label: "Water", color: "#1f66b5", path: "M12 4c3 4 5 6.5 5 9.5a5 5 0 0 1-10 0C7 10.5 9 8 12 4z", on: true },
+    shelter: { label: "Shelters", color: "#8a4310", path: "M4.5 12 12 5.5l7.5 6.5H18v6h-4v-4h-4v4H6v-6z", on: true },
+    camp: { label: "Campsites", color: "#2f9160", path: "M12 5.5 5 18h5l2-4.5 2 4.5h5z", on: true },
+    parking: { label: "Parking", color: "#1f4fa3", text: "P", on: true },
+    vista: { label: "Vistas", color: "#7b3f98", path: "M4.5 17 10 8l3 4.5 2-2.5 4.5 7z", on: true },
+    waterfall: { label: "Waterfalls", color: "#00796b", path: "M7 6h2.5v9H7zM10.75 6h2.5v9h-2.5zM14.5 6H17v9h-2.5zM6 16.5h12V18.5H6z" },
+    landmark: { label: "Landmarks", color: "#6b5d00", path: "M12 5l2 4.6 5 .4-3.8 3.3 1.2 4.9-4.4-2.6-4.4 2.6 1.2-4.9L5 10l5-.4z" },
+    toilets: { label: "Toilets", color: "#55606a", text: "WC" },
+    supplies: { label: "Food and supplies", color: "#c2410c", path: "M8 10V8a4 4 0 0 1 8 0v2h2l-1 8.5H7L6 10zm1.7 0h4.6V8a2.3 2.3 0 0 0-4.6 0z" },
+    lodging: { label: "Lodging", color: "#9d174d", path: "M4.5 7.5H6v5h12a1.5 1.5 0 0 1 1.5 1.5v3H18v-2H6v2H4.5zM7.5 9h4v2.5h-4z" },
+  };
+  // How far each kind of water can be trusted. The ratings come from scripts/streams.py.
+  const LEVELS = [
+    { id: "w4", rate: 4, name: "River, lake or large stream", means: "always has water", row: "Always has water", short: "Always has water", color: "#0b3a75" },
+    { id: "w3", rate: 3, name: "Reliable stream or spring", means: "rarely runs dry", row: "Rarely runs dry", short: "Reliable", color: "#1f66b5" },
+    { id: "w2", rate: 2, name: "Small stream or spring", means: "may dry up in a dry summer", row: "May dry up in summer", short: "Small", color: "#4a8fd8" },
+    { id: "w1", rate: 1, name: "Trickle", means: "likely dry in late summer", row: "Often dry in summer", short: "Trickle", color: "#7fb2e8" },
+    { id: "spring", name: "Spring", means: "no record of how reliable it is", row: "Spring, not rated", short: "Not rated", color: "#1f66b5", hollow: true, path: POINTS.water.path },
+    { id: "tap", name: "Tap, pump or well", means: "may be shut off in winter", row: "Tap, pump or well", color: "#1f66b5", hollow: true, path: "M6.5 9.5h1.8V8.2h2.4v1.3H13a4 4 0 0 1 4 4V15h-2.8v-1.5a1 1 0 0 0-1-1H6.5zM7 6h5v1.6H7zM15.6 16.2c.8 1 1.2 1.6 1.2 2.1a1.2 1.2 0 0 1-2.4 0c0-.5.4-1.1 1.2-2.1z" },
+  ];
+  const levelOf = (p) => (p.rate ? `w${p.rate}` : p.kind === "Spring" ? "spring" : "tap");
+  const iconOf = (p) => (p.layer === "water" ? levelOf(p) : p.layer);
+  // How close together the mile markers are, from each zoom level on.
+  const SPACING = [{ from: 0, text: "zoom in to see them" }, { from: 8, apart: 10, text: "every 10 miles" }, { from: 10, apart: 5, text: "every 5 miles" }, { from: 12, apart: 1, text: "every mile" }, { from: 13, apart: 0.5, text: "every half mile", posts: true }];
+  const spacing = () => SPACING.findLast(({ from }) => map.getZoom() >= from);
+  const every = (n) => ["==", ["%", ["get", "mile"], n], 0];
+  const ICON = 48;
+  const DOTS_FROM = 7.5;
+  function drawIcon({ color, path, text, rate, hollow }) {
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = ICON;
+    const c = canvas.getContext("2d");
+    c.scale(ICON / 24, ICON / 24);
+    c.beginPath(); c.arc(12, 12, 11, 0, 7);
+    c.fillStyle = hollow ? "#fff" : color; c.fill();
+    c.strokeStyle = c.fillStyle = hollow ? color : "#fff"; c.lineWidth = hollow ? 2 : 1.5; c.stroke();
+    if (rate) {
+      // A drop that is fuller the more reliable the water is.
+      const drop = new Path2D(POINTS.water.path);
+      c.stroke(drop);
+      c.clip(drop);
+      c.fillRect(0, 18.5 - 14.5 * [0, 0.2, 0.45, 0.7, 1][rate], 24, 24);
+    } else if (path) c.fill(new Path2D(path), "evenodd");
+    else {
+      c.font = `700 ${text.length > 1 ? 9 : 14}px system-ui, sans-serif`;
+      c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(text, 12, 12.7);
+    }
+    return canvas;
+  }
+  for (const kind of [...Object.values(POINTS), ...LEVELS]) kind.icon = drawIcon(kind).toDataURL();
+  const ICONS = { ...POINTS, ...Object.fromEntries(LEVELS.map((l) => [l.id, l])) };
+  // Layers that are switched on, and kinds of water that are.
+  const on = new Set(Object.keys(POINTS).filter((k) => POINTS[k].on)), wet = new Set(LEVELS.map((l) => l.id));
+  const visible = (p) => on.has(p.layer) && (p.layer !== "water" || wet.has(levelOf(p))) && p.near.some(([id]) => state.shown.has(id));
+  const pointData = () => ({
+    type: "FeatureCollection",
+    features: points.flatMap((p, i) => (visible(p)
+      ? [{ type: "Feature", properties: { i, icon: iconOf(p), layer: p.layer, rate: p.layer === "water" ? p.rate ?? 3 : 5 }, geometry: { type: "Point", coordinates: p.at } }] : [])),
+  });
+  const pointColor = ["match", ["get", "icon"], ...Object.entries(ICONS).flatMap(([k, v]) => [k, v.color]), "#000"];
+  const shape = (type, coordinates, properties = {}) => ({ type: "Feature", properties, geometry: { type, coordinates } });
+  const collection = (features = []) => ({ type: "FeatureCollection", features });
 
   // ---------- map ----------
   const raster = (service) => ({
     type: "raster", tiles: [`${USGS}${service}/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 16,
     attribution: 'Maps: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>',
   });
+  // The USGS roads service draws each tile on request. The numbers are its road and road-label
+  // layers, forest and 4WD roads included; its trails, railroads and airports are left out.
+  const roads = {
+    type: "raster", tileSize: 512, maxzoom: 17, attribution: raster("").attribution,
+    tiles: ["https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true&layers=show:2,3,8,9,16,17,18,19,20,21,22,29,30,31,32,33,35&f=image"],
+  };
   const dem = () => ({
     type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
     encoding: "terrarium", tileSize: 256, maxzoom: 14,
     attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>',
   });
 
-  let map;
+  let map, ready = false;
+  const whenReady = (what) => { if (ready) what(); else map.once("style.load", what); };
   try {
     map = new maplibregl.Map({
-      container: "map", bounds: PA, fitBoundsOptions: { padding: innerWidth > 760 ? { top: 24, bottom: 24, left: 215, right: 70 } : 24 }, maxPitch: 80, maxZoom: 17, minZoom: 5,
+      container: "map", bounds: PA, fitBoundsOptions: { padding: phone.matches ? 24 : { top: 24, bottom: 24, left: 240, right: 70 } }, maxPitch: 80, maxZoom: 17, minZoom: 5,
       attributionControl: { compact: true },
       style: {
         version: 8,
         sources: {
-          satellite: raster("USGSImageryOnly"), topo: raster("USGSTopo"), dem: dem(), shade: dem(),
-          state: { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "MultiLineString", coordinates: outline } } },
+          satellite: raster("USGSImageryOnly"), topo: raster("USGSTopo"), roads, dem: dem(), shade: dem(),
+          state: { type: "geojson", data: shape("MultiLineString", outline) },
           trails: {
-            type: "geojson", attribution: "Routes: USGS, © OpenStreetMap contributors",
-            data: {
-              type: "FeatureCollection",
-              features: trails.map((t) => ({
-                type: "Feature", properties: { id: t.id, name: t.name, color: t.color },
-                geometry: { type: "MultiLineString", coordinates: t.lines },
-              })),
-            },
+            type: "geojson", attribution: "© OpenStreetMap contributors, USGS, state agencies and trail clubs",
+            // After a trail's main route come its side trails, which are drawn thinner.
+            data: collection(trails.flatMap((t) => [t.lines.slice(0, t.legs.length), t.lines.slice(t.legs.length)].map((lines, side) =>
+              shape("MultiLineString", lines, { id: t.id, name: t.name, color: t.color, side })))),
           },
+          section: { type: "geojson", data: collection() },
+          roadwalks: { type: "geojson", data: collection() },
+          way: { type: "geojson", data: collection() },
+          miles: { type: "geojson", data: collection() },
+          points: { type: "geojson", data: pointData() },
         },
         layers: [
           { id: "ground", type: "background", paint: { "background-color": "#e4e8dc" } },
           { id: "satellite", type: "raster", source: "satellite", layout: { visibility: "none" } },
           { id: "topo", type: "raster", source: "topo", layout: { visibility: "none" } },
           { id: "shade", type: "hillshade", source: "shade", paint: { "hillshade-exaggeration": 0.45, "hillshade-shadow-color": "#46584c" } },
+          { id: "roads", type: "raster", source: "roads", layout: { visibility: "none" } },
           { id: "state", type: "line", source: "state", paint: { "line-color": "#33453b", "line-width": 2, "line-dasharray": [3, 2] } },
-          { id: "casing", type: "line", source: "trails", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": 5 } },
-          { id: "line", type: "line", source: "trails", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": 3 } },
+          { id: "casing", type: "line", source: "trails", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff" } },
+          { id: "line", type: "line", source: "trails", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["get", "color"] } },
+          { id: "section-casing", type: "line", source: "section", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": 10 } },
+          { id: "section-line", type: "line", source: "section", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": ["get", "color"], "line-width": 6 } },
+          // White dashes down the middle, like the line on a road.
+          { id: "roadwalks", type: "line", source: "roadwalks", minzoom: 8, paint: { "line-color": "#fff", "line-dasharray": [3, 2] } },
+          // Arrowheads along the chosen trail show which way its miles run.
+          { id: "way", type: "symbol", source: "way", layout: { "symbol-placement": "line", "symbol-spacing": 120, "icon-image": ["concat", "way ", ["get", "color"]], "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-padding": 0 } },
           { id: "hit", type: "line", source: "trails", paint: { "line-color": "#000", "line-opacity": 0, "line-width": 18 } },
+          // Nothing at state scale, where points would bury the routes; then dots; then icons.
+          // Streams that may be dry wait until there is room for them.
+          { id: "dots", type: "circle", source: "points", minzoom: DOTS_FROM, maxzoom: 10, filter: [">=", ["get", "rate"], 3], paint: { "circle-color": pointColor, "circle-radius": ["interpolate", ["linear"], ["zoom"], DOTS_FROM, 2.5, 10, 4.5], "circle-stroke-color": "#fff", "circle-stroke-width": 0.8 } },
+          // Mile markers: spaceMarkers() sets how close together. The chosen trail's stand on a post, so that one
+          // at a stream or a camp does not have to give way to it. Close up, so do the others.
+          { id: "miles", type: "symbol", source: "miles", layout: { visibility: "none", "icon-padding": 1, "symbol-sort-key": ["case", every(10), 0, every(5), 1, every(1), 2, 3] } },
+          { id: "chosen-miles", type: "symbol", source: "miles", layout: { visibility: "none", "icon-image": ["concat", "post ", ["get", "marker"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true } },
+          { id: "icons", type: "symbol", source: "points", minzoom: 10, filter: ["step", ["zoom"], [">=", ["get", "rate"], 2], 12, true], layout: { "icon-image": ["get", "icon"], "symbol-sort-key": ["match", ["get", "layer"], "shelter", 0, "camp", 1, "water", ["-", 6, ["get", "rate"]], "parking", 3, 2], "icon-size": ["interpolate", ["linear"], ["zoom"], 10, 0.7, 14, 1], "icon-padding": 0, "icon-allow-overlap": ["step", ["zoom"], false, 13, true] } },
         ],
         sky: { "sky-color": "#8fbbe0", "horizon-color": "#e8eef0", "fog-color": "#e8eef0", "fog-ground-blend": 0.7 },
       },
@@ -67,8 +157,39 @@
     throw error;
   }
   window.trailMap = map;
+  map.on("style.load", () => {
+    for (const [id, p] of Object.entries(ICONS)) map.addImage(id, drawIcon(p).getContext("2d").getImageData(0, 0, ICON, ICON), { pixelRatio: 2 });
+    ready = true;
+    map.getSource("roadwalks").setData(collection(trails.flatMap(({ id }) => page.roadsOf(id).map(({ from, to }) => shape("MultiLineString", between(page.routeOf(id), from, to), { id })))));
+    redraw(); drawMiles(); drawChosen();
+  });
+  // Mile markers and arrowheads are drawn when the map first needs them, in the trail's own color.
+  map.on("styleimagemissing", ({ id }) => {
+    const [what, color, text] = id.split(" ");
+    if (!["way", "mile", "post"].includes(what)) return;
+    const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
+    if (what === "way") {
+      canvas.width = canvas.height = 44;
+      c.beginPath(); c.moveTo(8, 6); c.lineTo(38, 22); c.lineTo(8, 38); c.lineTo(15, 22); c.closePath();
+      c.lineJoin = "round"; c.strokeStyle = "#fff"; c.lineWidth = 7; c.stroke();
+      c.fillStyle = color; c.fill();
+    } else {
+      // Half miles are lighter than whole ones.
+      const half = text.includes("."), font = `${half ? 500 : 700} 22px system-ui, sans-serif`;
+      c.font = font;
+      canvas.width = Math.ceil(c.measureText(text).width) + 16; canvas.height = what === "post" ? 60 : 32;
+      if (what === "post") for (const [style, width] of [["#fff", 8], [color, 4]]) { c.strokeStyle = style; c.lineWidth = width; c.beginPath(); c.moveTo(canvas.width / 2, 28); c.lineTo(canvas.width / 2, 60); c.stroke(); }
+      c.beginPath(); c.roundRect(2, 2, canvas.width - 4, 28, 8);
+      c.fillStyle = "#fbfaf5"; c.fill();
+      c.strokeStyle = color; c.lineWidth = half ? 2 : 4; c.stroke();
+      c.font = font; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#1d2a24";
+      c.fillText(text, canvas.width / 2, 17);
+    }
+    map.addImage(id, c.getImageData(0, 0, canvas.width, canvas.height), { pixelRatio: 2 });
+  });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }));
-  map.addControl(new maplibregl.ScaleControl({ unit: "imperial" }), "bottom-right");
+  const scale = new maplibregl.ScaleControl({ unit: "imperial" });
+  map.addControl(scale, "bottom-right");
 
   // Names are HTML labels, so the map needs no outside font server.
   const labels = trails.map((t) => {
@@ -76,51 +197,142 @@
     const el = document.createElement("div");
     el.textContent = t.name;
     el.style.cssText = `font:600 12.5px system-ui,sans-serif;color:${t.color};pointer-events:none;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff,0 0 4px #fff`;
-    return { trail: t, el, marker: new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -6] }).setLngLat(longest[Math.floor(longest.length / 2)]).addTo(map) };
+    // The middle of the trail is the best place for its name. The others are for when something is in the way there.
+    const spots = Array.from({ length: 19 }, (_, i) => longest[Math.floor((longest.length - 1) * (0.5 + (i % 2 ? 0.05 : -0.05) * Math.ceil(i / 2)))]);
+    return { trail: t, el, spots, marker: new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -6] }).setLngLat(spots[0]).addTo(map) };
   });
 
+  const overlap = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  // The parts of the screen that mile markers take up.
+  function markerBoxes() {
+    const { apart, posts } = spacing(), view = map.getBounds();
+    if (!apart || !$("miles").checked) return [];
+    return trails.filter(({ id }) => state.shown.has(id)).flatMap(({ id }) => {
+      const route = page.routeOf(id), up = posts || id === state.selected ? 22 : 0;
+      const spots = Array.from({ length: Math.floor(route.miles / apart) }, (_, i) => spotAt(route, (i + 1) * apart)).filter((spot) => view.contains(spot));
+      return spots.map((spot) => { const { x, y } = map.project(spot); return [x - 14, y - up - 8, x + 14, y - up + 8]; });
+    });
+  }
   function placeLabels() {
-    const taken = [];
+    const taken = [], markers = markerBoxes();
     const order = [...labels].sort((a, b) => (b.trail.id === state.selected) - (a.trail.id === state.selected) || b.trail.mapped - a.trail.mapped);
-    for (const { trail, el, marker } of order) {
-      let ok = $("names").checked && state.shown.has(trail.id);
-      if (ok) {
-        const p = map.project(marker.getLngLat()), w = trail.name.length * 3.8, box = [p.x - w, p.y - 26, p.x + w, p.y];
-        ok = !taken.some((o) => box[0] < o[2] && box[2] > o[0] && box[1] < o[3] && box[3] > o[1]);
-        if (ok) taken.push(box);
-      }
-      el.style.visibility = ok ? "visible" : "hidden";
+    for (const { trail, el, marker, spots } of order) {
+      const places = !$("names").checked || !state.shown.has(trail.id) ? [] : spots.map((spot) => {
+        const p = map.project(spot), w = trail.name.length * 3.8;
+        return { spot, box: [p.x - w, p.y - 26, p.x + w, p.y - 5] };
+      }).filter(({ box }) => !taken.some((other) => overlap(box, other)));
+      const best = places.find(({ box }) => !markers.some((other) => overlap(box, other))) ?? places[0];
+      if (best) { taken.push(best.box); marker.setLngLat(best.spot); }
+      el.style.visibility = best ? "visible" : "hidden";
     }
   }
-  map.on("moveend", placeLabels);
+  map.on("moveend", () => { if (!flight.playing) placeLabels(); });
+  const showHint = () => {
+    const zoom = map.getZoom();
+    $("zoom-hint").hidden = zoom >= 12;
+    $("zoom-hint").textContent = zoom < DOTS_FROM ? "Zoom in to see these." : "Zoom in more for the smallest streams.";
+    if ($("miles-hint").textContent !== spacing().text) spaceMarkers();
+  };
+  map.on("zoom", showHint);
+  // Decided here, not by zoom steps in the map's style, because in 3D those differ from one map tile to the next.
+  function spaceMarkers() {
+    const { apart, posts, text } = spacing(), chosen = ["==", ["get", "id"], state.selected ?? ""], show = $("miles").checked && apart;
+    $("miles-hint").textContent = text;
+    if (!ready) return;
+    for (const [id, which] of [["miles", ["all", ["in", ["get", "id"], ["literal", [...state.shown]]], ["!", chosen]]], ["chosen-miles", chosen]]) {
+      if (show) map.setFilter(id, ["all", which, every(apart)]);
+      map.setLayoutProperty(id, "visibility", show ? "visible" : "none");
+    }
+    for (const [name, value] of [["icon-image", ["concat", posts ? "post " : "mile ", ["get", "marker"]]], ["icon-anchor", posts ? "bottom" : "center"], ["icon-allow-overlap", Boolean(posts)]]) map.setLayoutProperty("miles", name, value);
+    map.setPaintProperty("miles", "icon-opacity", state.selected ? 0.7 : 1);
+  }
+  showHint();
 
   // ---------- drawing state ----------
+  let openPoint = null;
+  const pointPopup = new maplibregl.Popup({ className: "point", maxWidth: "290px", offset: 12, closeOnClick: false });
+  pointPopup.on("close", () => { openPoint = null; });
   function redraw() {
+    if (!ready) return;
     const filter = ["in", ["get", "id"], ["literal", [...state.shown]]];
-    for (const id of ["casing", "line", "hit"]) map.setFilter(id, filter);
-    const chosen = ["==", ["get", "id"], state.selected ?? ""];
-    map.setPaintProperty("line", "line-width", ["case", chosen, 5, 3]);
-    map.setPaintProperty("casing", "line-width", ["case", chosen, 9, 5]);
-    map.setPaintProperty("line", "line-opacity", state.selected ? ["case", chosen, 1, 0.55] : 1);
+    for (const id of ["casing", "line", "hit", "roadwalks"]) map.setFilter(id, filter);
+    // The chosen trail is heavier, unless only a stretch of it is picked out.
+    const chosen = ["==", ["get", "id"], state.selected ?? ""], heavy = state.stretch ? 3 : 5;
+    const main = (plain, side, big) => ["case", chosen, ["case", ["==", ["get", "side"], 1], side + 0.5, big], ["case", ["==", ["get", "side"], 1], side, plain]];
+    map.setPaintProperty("line", "line-width", main(3, 1.5, heavy));
+    map.setPaintProperty("casing", "line-width", main(5, 3, heavy + 4));
+    // The other trails turn pale, not see-through: a see-through line has dark spots where it meets itself.
+    const color = ["to-color", ["get", "color"]];
+    map.setPaintProperty("line", "line-color", state.selected ? ["case", chosen, color, ["interpolate", ["linear"], 0.55, 0, ["to-color", "#fff"], 1, color]] : color);
+    map.setPaintProperty("roadwalks", "line-width", ["case", chosen, 2, 1.3]);
+    spaceMarkers();
     placeLabels();
+    drawPoints();
   }
 
+  function drawPoints() {
+    map.getSource("points")?.setData(pointData());
+    if (openPoint && !visible(openPoint)) pointPopup.remove();
+  }
+
+  // A marker at every half mile of every trail, counted the way each one is being walked.
+  function drawMiles() {
+    if (!ready) return;
+    map.getSource("miles").setData(collection(trails.flatMap(({ id, color }) => {
+      const route = page.routeOf(id);
+      return Array.from({ length: Math.floor(route.miles * 2) }, (_, i) => shape("Point", spotAt(route, (i + 1) / 2), { id, mile: (i + 1) / 2, marker: `${color} ${(i + 1) / 2}` }));
+    })));
+  }
+
+  // Where the chosen trail starts and ends, which way it goes, and the place the chart is pointing at.
+  const flag = (text) => { const el = document.createElement("div"); el.className = "flag"; el.textContent = text; return new maplibregl.Marker({ element: el, anchor: "left", offset: [10, 0] }); };
+  const dot = document.createElement("div");
+  dot.className = "here";
+  const here = new maplibregl.Marker({ element: dot });
+  let flags = [];
+  function drawChosen() {
+    flags.forEach((f) => f.remove());
+    flags = [];
+    if (!ready) return;
+    const t = byId.get(state.selected), route = t && page.routeOf(t.id);
+    map.getSource("way").setData(collection(t && [shape("MultiLineString", route.legs.map((leg) => leg.line), { color: t.color })]));
+    map.getSource("section").setData(collection(state.stretch ? [shape("MultiLineString", state.stretch, { color: t.color })] : []));
+    if (!t || flight.playing) return;
+    const ends = [0, route.miles].map((mile) => spotAt(route, mile)), loop = Math.hypot(ends[0][0] - ends[1][0], ends[0][1] - ends[1][1]) < 0.001;
+    flags = (loop ? [["Start and end", ends[0]]] : [["Start", ends[0]], ["End", ends[1]]]).map(([text, spot]) => flag(text).setLngLat(spot).addTo(map));
+  }
+
+  function boundsOf(lines) {
+    const spots = lines.flat(), xs = spots.map((p) => p[0]), ys = spots.map((p) => p[1]);
+    return [[Math.min(...xs), Math.min(...ys)], [Math.max(...xs), Math.max(...ys)]];
+  }
+
+  // Room for the layer box beside the trail, or for the sheet that covers the lower part of a phone's screen.
+  const sheet = () => (document.body.classList.contains("no-panel") ? 80 : $("panel").offsetHeight + 24);
+  const padding = () => (phone.matches ? { top: 78, bottom: sheet(), left: 30, right: 50 } : { top: 50, bottom: 40, left: 246, right: 130 });
   function moveTo(bounds) {
     stopOrbit();
-    const wide = innerWidth > 760;
-    const padding = wide ? { top: 60, bottom: 60, left: 220, right: 60 } : { top: 40, bottom: 260, left: 30, right: 30 };
-    const camera = map.cameraForBounds(bounds, { padding, maxZoom: 14 });
+    const camera = map.cameraForBounds(bounds, { padding: padding(), maxZoom: 14 });
     map.easeTo({ ...camera, pitch: state.is3d ? 62 : 0, bearing: state.is3d ? map.getBearing() || -20 : 0, duration: calm ? 0 : 1400 });
+  }
+  function goTo(spot, zoom = 12, lower = 0) {
+    stopOrbit();
+    flight.pause();
+    const { top, bottom, left, right } = padding();
+    map.easeTo({ center: spot, zoom: Math.max(map.getZoom(), zoom), offset: [(left - right) / 2, (top - bottom) / 2 + lower], duration: calm ? 0 : 900 });
   }
 
   function set3d(on) {
+    flight.end();
+    showTerrain(on);
+    moveTo(state.stretch ? boundsOf(state.stretch) : state.selected ? byId.get(state.selected).bounds : PA);
+  }
+  function showTerrain(on) {
     state.is3d = on;
     $("mode").setAttribute("aria-pressed", on);
     $("mode").textContent = on ? "Back to flat map" : "3D view";
     $("controls-3d").hidden = !on;
     map.setTerrain(on ? { source: "dem", exaggeration: Number($("height").value) } : null);
-    moveTo(state.selected ? byId.get(state.selected).bounds : PA);
-    if (state.selected) showCard();
   }
 
   function stopOrbit() {
@@ -136,7 +348,52 @@
     });
   }
 
-  // ---------- trail list and card ----------
+  // ---------- flyover ----------
+  let before = null; // how things were, to put them back when the flight is over
+  const spot = document.createElement("div");
+  spot.id = "flight-spot";
+  spot.className = "here";
+  const flight = window.flyover({
+    map, calm, lift: () => Number($("height").value), onPlay: lighten,
+    onMove(mile, tell) {
+      const route = page.routeOf(state.selected), { x, y } = map.project(spotAt(route, mile));
+      spot.style.transform = `translate(${x}px, ${y}px)`;
+      if (!tell) return;
+      page.follow(mile);
+      $("flight-text").textContent = `Mile ${mile.toFixed(1)}, ${Math.round(heightAt(route, mile)).toLocaleString("en-US")} ft`;
+    },
+    onEnd() {
+      document.body.classList.remove("flying");
+      spot.remove();
+      page.hover(null);
+      showTerrain(before.is3d);
+      if (before.bare && $("satellite").checked) $("satellite").click();
+      if (before.sheet) setPanel(true);
+      before = null;
+      moveTo(state.stretch ? boundsOf(state.stretch) : byId.get(state.selected).bounds);
+      $("fly")?.focus({ preventScroll: true });
+    },
+  });
+  // In 3D, the scale bar and the names slow the camera down a lot: for each one the map has to find out, over and
+  // over, how far away the ground is and whether a hill hides it. So they are only there while the flight is paused.
+  function lighten(on) {
+    if (on === !map.hasControl(scale)) return;
+    if (on) map.removeControl(scale); else map.addControl(scale, "bottom-right");
+    for (const { marker } of [...labels, ...flags.map((marker) => ({ marker }))]) if (on) marker.remove(); else marker.addTo(map);
+    if (!on) { drawChosen(); placeLabels(); }
+  }
+  function fly(from, to) {
+    stopOrbit(); popup.remove(); pointPopup.remove();
+    before ??= { is3d: state.is3d, sheet: phone.matches, bare: !$("satellite").checked && !$("topo").checked };
+    if (!state.is3d) showTerrain(true);
+    if (before.bare && !flight.on) $("satellite").click();
+    map.getCanvasContainer().append(spot);
+    if (phone.matches) setPanel(false);
+    document.body.classList.add("flying");
+    flight.start(page.routeOf(state.selected), from, to);
+  }
+
+  // ---------- trail list and trail page ----------
   function drawList() {
     const query = $("search").value.trim().toLowerCase();
     const rows = trails.filter((t) => `${t.name} ${t.where}`.toLowerCase().includes(query) && !($("hide-limited").checked && t.limited));
@@ -161,54 +418,84 @@
     if (!rows.length) $("list").innerHTML = '<li class="empty">No trail matches that search.</li>';
   }
 
-  function showCard() {
-    const t = byId.get(state.selected);
-    $("card").hidden = !t;
-    if (!t) return;
-    $("card").innerHTML = '<button class="close" aria-label="Close">×</button><h2></h2><dl></dl><p class="partial"></p><p class="note"></p><p><a target="_blank" rel="noopener">Trail information</a></p><button class="go"></button>';
-    const q = (s) => $("card").querySelector(s);
-    q("h2").textContent = t.name;
-    for (const [k, v] of [["Length", `${t.miles} miles`], ["Type", t.kind], ["Where", t.where], ["Mapped", `${t.mapped} miles, from ${t.sources.join(" and ")}`]]) {
-      const dt = document.createElement("dt"), dd = document.createElement("dd");
-      dt.textContent = k; dd.textContent = v;
-      q("dl").append(dt, dd);
-    }
-    q(".partial").hidden = !t.partial;
-    q(".partial").textContent = "This route is incomplete. " + (t.gapMiles >= 1
-      ? `There are ${t.gaps} breaks in the line, about ${Math.round(t.gapMiles)} miles in a straight line.`
-      : "Some of the listed miles are not in the public route data.");
-    q(".note").hidden = !t.note;
-    q(".note").textContent = t.note;
-    q("a").href = t.link;
-    q(".go").textContent = state.is3d ? "Back to flat map" : "See it in 3D";
-    q(".go").addEventListener("click", () => set3d(!state.is3d));
-    q(".close").addEventListener("click", () => select(null));
-  }
+  const page = window.trailPage({
+    points, kinds: POINTS, levels: LEVELS, levelOf,
+    icon: (p) => ICONS[iconOf(p)].icon,
+    onPick: (id) => select(id, Boolean(id)),
+    onSection: (lines) => { flight.end(); state.stretch = lines; redraw(); drawChosen(); moveTo(lines ? boundsOf(lines) : byId.get(state.selected).bounds); },
+    onTurn: (from, to) => { drawMiles(); drawChosen(); placeLabels(); if (openPoint) showPoint(openPoint); if (flight.on) flight.turn(page.routeOf(state.selected), from, to); },
+    onHover: (spot) => { if (flight.on) return; if (spot) here.setLngLat(spot).addTo(map); else here.remove(); },
+    onGo: (spot, mile) => { if (flight.on) flight.seek(mile); else goTo(spot); },
+    onFly: (from, to) => whenReady(() => fly(from, to)),
+    // On a phone the point goes low in what is left of the map, so that there is room above it for what we say about it.
+    onPoint: (p) => { turnOn(p); goTo(p.at, 14, phone.matches ? 90 : 0); showPoint(p); },
+  });
 
   function select(id, zoom = false) {
+    if (id && phone.matches) setPanel(true);
+    if (id !== state.selected) { flight.end(); state.stretch = null; here.remove(); pointPopup.remove(); }
     state.selected = id;
     if (id) state.shown.add(id);
-    drawList(); showCard(); redraw();
-    if (id && zoom) {
-      if (innerWidth <= 760) setPanel(false);
-      moveTo(byId.get(id).bounds);
-    }
+    page.show(id);
+    document.body.classList.toggle("has-trail", Boolean(id));
+    $("browse").hidden = Boolean(id);
+    setPanel(!document.body.classList.contains("no-panel"));
+    drawList(); redraw(); drawChosen();
+    if (id && zoom) moveTo(byId.get(id).bounds);
   }
 
   function setPanel(open) {
     document.body.classList.toggle("no-panel", !open);
     $("toggle-panel").setAttribute("aria-expanded", open);
-    $("toggle-panel").textContent = open ? "Hide list" : "Trail list";
+    $("toggle-panel").textContent = state.selected ? (open ? "Hide details" : "Trail details") : open ? "Hide list" : "Trail list";
     map.resize();
   }
 
+  // On a phone the chart belongs to the sheet with the trail's page. Otherwise it runs under the map.
+  function placeChart() {
+    if (phone.matches) $("trail-body").before($("profile"));
+    else document.querySelector("main").append($("profile"));
+  }
+  phone.addEventListener("change", placeChart);
+  placeChart();
+
   // ---------- controls ----------
-  for (const id of ["satellite", "topo", "shade"]) {
+  function checkRow({ icon, label, row }, set, id) {
+    const el = document.createElement("label");
+    el.className = "check";
+    el.innerHTML = '<input type="checkbox"><img alt=""><span></span>';
+    el.querySelector("img").src = icon;
+    el.querySelector("span").textContent = label ?? row;
+    const box = el.querySelector("input");
+    box.checked = set.has(id);
+    box.addEventListener("change", () => { if (box.checked) set.add(id); else set.delete(id); drawPoints(); });
+    return { el, box };
+  }
+  const boxes = new Map();
+  const addRow = (parent, kind, set, id) => { const { el, box } = checkRow(kind, set, id); boxes.set(id, box); parent.append(el); };
+  for (const [id, kind] of Object.entries(POINTS)) {
+    addRow($("points"), kind, on, id);
+    if (id !== "water") continue;
+    const levels = document.createElement("div");
+    levels.className = "levels";
+    levels.setAttribute("role", "group");
+    levels.setAttribute("aria-label", "Water by how reliable it is");
+    for (const level of LEVELS) addRow(levels, level, wet, level.id);
+    $("points").append(levels);
+    boxes.get(id).addEventListener("change", (e) => { levels.hidden = !e.target.checked; });
+  }
+  // Someone who picks a place from a trail's page wants to see it, even if its layer is off.
+  function turnOn(p) {
+    for (const [set, id] of [[on, p.layer], [wet, p.layer === "water" && levelOf(p)]]) if (id && !set.has(id)) boxes.get(id).click();
+  }
+  for (const id of ["base", "points"]) $(id).open = !phone.matches;
+  $("miles").addEventListener("change", () => { spaceMarkers(); placeLabels(); });
+  for (const id of ["satellite", "topo", "shade", "roads", "roadwalks"]) {
     $(id).addEventListener("change", () => map.setLayoutProperty(id, "visibility", $(id).checked ? "visible" : "none"));
     $(`${id}-opacity`)?.addEventListener("input", (e) => map.setPaintProperty(id, "raster-opacity", e.target.value / 100));
   }
   $("names").addEventListener("change", placeLabels);
-  $("mode").addEventListener("click", () => set3d(!state.is3d));
+  $("mode").addEventListener("click", () => whenReady(() => set3d(!state.is3d)));
   $("height").addEventListener("input", (e) => {
     $("height-out").textContent = `${e.target.value}×`;
     map.setTerrain({ source: "dem", exaggeration: Number(e.target.value) });
@@ -233,15 +520,58 @@
   $("toggle-panel").addEventListener("click", () => setPanel(document.body.classList.contains("no-panel")));
 
   const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false });
-  map.on("mousemove", "hit", (e) => {
+  // Points sit on top of the trails, so they get the pointer first.
+  const pointAt = ({ x, y }) => {
+    if (!ready) return;
+    const f = map.queryRenderedFeatures([[x - 4, y - 4], [x + 4, y + 4]], { layers: ["dots", "icons"] })[0];
+    return f && points[f.properties.i];
+  };
+  function showPoint(p) {
+    popup.remove();
+    const el = document.createElement("div");
+    el.innerHTML = '<b></b><p class="kind"></p><p class="rate"><img alt=""><span></span></p><p class="alert"></p><p class="note"></p><p class="far"></p><p class="go"><a target="_blank" rel="noopener">Driving directions</a></p>';
+    const q = (s) => el.querySelector(s), say = (s, text) => { q(s).hidden = !text; (q(`${s} span`) ?? q(s)).textContent = text || ""; };
+    const [id, metres, place] = p.near.find(([t]) => t === state.selected) ?? p.near.find(([t]) => state.shown.has(t));
+    const mile = place === null ? null : page.mileOn(id, place).toFixed(1).replace(".0", "");
+    const level = p.layer === "water" && LEVELS.find((l) => l.id === levelOf(p)), name = byId.get(id).name;
+    q("b").textContent = p.name || p.kind;
+    say(".kind", p.name && p.name !== p.kind ? p.kind : "");
+    if (level) q(".rate img").src = level.icon;
+    say(".rate", level && `${level.means[0].toUpperCase()}${level.means.slice(1)}${p.drains ? `. It drains ${p.drains < 0.1 ? "less than 0.1" : p.drains < 10 ? p.drains.toFixed(1) : Math.round(p.drains).toLocaleString("en-US")} square miles of land.` : "."}`);
+    say(".alert", p.bad ? p.note : "");
+    say(".note", [p.ford && "No bridge is mapped here, so you may have to wade.", !p.bad && p.note, level && !p.bad && p.kind !== "Drinking water" && "Treat it before you drink."].filter(Boolean).join(" "));
+    say(".far", `${mile === null ? "" : `Mile ${mile} of the ${name}, `}${away(metres)}${mile === null ? ` from the ${name}` : ""}`);
+    q(".go").hidden = p.layer !== "parking";
+    q("a").href = `https://www.google.com/maps/dir/?api=1&destination=${p.at[1]},${p.at[0]}`;
+    pointPopup.setLngLat(p.at).setDOMContent(el).addTo(map);
+    openPoint = p;
+  }
+  map.on("mousemove", (e) => {
+    if (flight.playing) return;
+    const p = pointAt(e.point);
+    if (!p) return;
     map.getCanvas().style.cursor = "pointer";
-    popup.setLngLat(e.lngLat).setText(e.features[0].properties.name).addTo(map);
+    if (p === openPoint) popup.remove(); else popup.setLngLat(p.at).setText(p.name || p.kind).addTo(map);
   });
-  map.on("mouseleave", "hit", () => { map.getCanvas().style.cursor = ""; popup.remove(); });
-  map.on("click", "hit", (e) => { popup.remove(); select(e.features[0].properties.id); });
+  for (const id of ["dots", "icons"]) map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; popup.remove(); });
+  map.on("click", (e) => { const p = pointAt(e.point); if (p) showPoint(p); else pointPopup.remove(); });
+
+  map.on("mousemove", "hit", (e) => {
+    if (flight.playing || pointAt(e.point)) return;
+    map.getCanvas().style.cursor = "pointer";
+    const { id, name } = e.features[0].properties, route = page.routeOf(id);
+    // On the chosen trail, say which mile this is and point it out on the chart.
+    const found = id === state.selected ? mileAt(route, e.lngLat.toArray()) : null;
+    const close = found && found.metres < 12 * (59000 / 2 ** map.getZoom());
+    if (close && !flight.on) page.hover(found.mile);
+    const road = close && page.roadAt(found.mile);
+    popup.setLngLat(e.lngLat).setText(close ? `Mile ${found.mile.toFixed(1)}, ${Math.round(heightAt(route, found.mile)).toLocaleString("en-US")} ft${road ? `, along ${road}` : ""}` : name).addTo(map);
+  });
+  map.on("mouseleave", "hit", () => { map.getCanvas().style.cursor = ""; popup.remove(); if (!flight.on) page.hover(null); });
+  map.on("click", "hit", (e) => { if (pointAt(e.point)) return; popup.remove(); if (e.features[0].properties.id !== state.selected) select(e.features[0].properties.id); });
 
   // A layer whose server cannot be reached says so instead of silently staying blank.
-  const NAMES = { satellite: "Satellite", topo: "Topo map", dem: "3D terrain", shade: "Hill shading" };
+  const NAMES = { satellite: "Satellite", topo: "Topo map", roads: "Road", dem: "3D terrain", shade: "Hill shading" };
   const failed = new Set();
   function showStatus() {
     $("status").hidden = !failed.size;
@@ -252,7 +582,6 @@
   });
   map.on("data", (e) => { if (e.tile?.state === "loaded" && failed.delete(e.sourceId)) showStatus(); });
 
-  setPanel(innerWidth > 760);
+  setPanel(!phone.matches);
   drawList();
-  map.on("load", redraw);
 }

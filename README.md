@@ -1,7 +1,24 @@
 # Backpacking Mapper
 
 An interactive map of 29 Pennsylvania backpacking trails: a flat state map and a 3D terrain
-view, with satellite, topo and hill-shading layers you can switch on and off.
+view, with satellite, topo, road and hill-shading layers you can switch on and off.
+
+- **Click a trail** for its page: an elevation chart, climb, walking time, water, camping rules,
+  shelters and campsites, parking, food and lodging, connecting trails, notices and phone numbers.
+  Drag across the chart, or type two miles, and everything on the page is worked out again for that
+  stretch.
+- **Every trail has a direction**: the way most people walk it, or the one its club or a guidebook
+  describes. *Reverse* turns the trail around, and then its miles, climb, chart and markers all count from
+  the other end.
+- **A 3D flyover** follows the trail from above, as a drone would. It is a sample, for the Old Loggers Path
+  only: press *Fly over the trail in 3D* on its page. It goes the way the trail runs, so *Reverse* turns it
+  around. Pause it to look around, jump to another mile, or pick a stretch and fly only that.
+- **Mile markers** stand every 10 miles when you are zoomed out, and every half mile up close.
+- **Road walks** are the parts of a trail with white dashes down the middle. Each trail's page lists them,
+  with the names of the roads.
+- **Points of interest** have their own layers: water, shelters, campsites, parking, vistas,
+  waterfalls, landmarks, toilets, food and supplies, and lodging.
+- **Water is rated** from a trickle that is often dry in summer to a river that always has water.
 
 ## Open it
 
@@ -14,21 +31,55 @@ connection is needed for map tiles.
 
 | What | Source |
 | --- | --- |
-| Trail routes | USGS National Transportation Dataset, and OpenStreetMap (ODbL) via Overture Maps |
-| Satellite, topo | USGS The National Map |
+| Trail routes | OpenStreetMap (ODbL), Pennsylvania DCNR, North Country Trail Association, Rachel Carson Trails Conservancy |
+| Road walks | OpenStreetMap, by way of Overture Maps |
+| Heights | USGS 3D Elevation Program |
+| Streams, rivers and lakes | USGS NHDPlus High Resolution. Polluted ones: Pennsylvania DEP |
+| Other points of interest | OpenStreetMap, National Park Service and Appalachian Trail Conservancy, North Country Trail Association, Rachel Carson Trails Conservancy, Pennsylvania DCNR and Game Commission, USGS |
+| Whose land it is | Pennsylvania DCNR and Game Commission, US Forest Service, National Park Service |
+| Trail notes, rules and notices | The trails' and agencies' own pages, copied by hand into `data/guide.js` |
+| Preferred direction | Trail clubs, agencies and guidebooks. The trail's page links to the one used |
+| Satellite, topo, roads | USGS The National Map |
 | 3D terrain, hill shading | Terrain Tiles on AWS |
 
-No route is drawn by hand. Where neither source has a trail's route, the map shows a gap and the
-trail's card says it is incomplete. "Mapped" miles can exceed the listed length when a source
-includes alternates. Only the Pennsylvania parts of multi-state trails are mapped.
+No route is drawn by hand. Only the Pennsylvania parts of multi-state trails are mapped. Miles are
+measured along the line on this map, so they can differ from guidebooks and trail signs.
 
-Use it for planning, and carry a current official map.
+### How far to trust the water ratings
 
-## Update the routes
+Each stream is rated by how much land drains into it at the trail, using USGS stream maps. The limits
+between the ratings were set with the daily records of 224 stream gauges in Pennsylvania:
+
+| Rating | Summers with a day of no flow |
+| --- | --- |
+| River or large stream | 0.2% |
+| Reliable stream | 3% |
+| Small stream | 17% |
+| Trickle | 34%, from only 8 gauges |
+
+They are estimates. Nobody has checked every stream, and in a drought even a reliable one can stop.
+Most springs, taps and wells have no rating, because no source says how reliable they are.
+
+Points of interest are only as complete as the maps they come from. Rules, closures and phone numbers
+change: the page of each trail says when its notes were read. Use the map for planning, and carry a
+current official one.
+
+## Update the data
+
+Run these in order. Only the first two need the extra packages.
 
     pip install geopandas pyarrow pyogrio scipy shapely
     python scripts/fetch_sources.py
     python scripts/build_trails.py
+    python scripts/build_profiles.py
+    python scripts/build_points.py
 
-`build_trails.py` holds the trail list and prints how much of each trail was found. If the Overture
-release in `fetch_sources.py` has expired, set `OVERTURE_RELEASE` to a current one.
+`build_trails.py` holds the trail list and prints how much of each trail was found, and how much of it
+follows roads. `build_profiles.py` adds heights and land, and `build_points.py` the points of interest,
+which can be refreshed on its own. Replies that rarely change are kept in `scripts/cache/replies/`; delete
+that folder to ask again. If the Overture release in `fetch_sources.py` has expired, set
+`OVERTURE_RELEASE` to a current one.
+
+`data/guide.js` is written by hand. After checking the trails' pages again, change its `read` date. Miles
+run the way its `way` says, so if you change that, turn the trail's checkpoints in `build_trails.py` around
+too and run the last three scripts again.

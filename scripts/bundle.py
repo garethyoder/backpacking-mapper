@@ -7,9 +7,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-page = (ROOT / "index.html").read_text()
+read = lambda name: (ROOT / name).read_text(encoding="utf-8")
+page = read("index.html")
 page = re.sub(r'<link rel="stylesheet" href="([^"]+)">',
-              lambda m: f"<style>{(ROOT / m[1]).read_text()}</style>", page)
+              lambda m: f"<style>{read(m[1])}</style>", page)
 page = re.sub(r'<script src="([^"]+)"></script>',
-              lambda m: "<script>" + (ROOT / m[1]).read_text().replace("</script", "<\\/script") + "</script>", page)
-Path(sys.argv[1]).write_text(page)
+              lambda m: "<script>" + read(m[1]).replace("</script", "<\\/script") + "</script>", page)
+Path(sys.argv[1]).write_text(page, encoding="utf-8")
