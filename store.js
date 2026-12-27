@@ -30,7 +30,7 @@ window.store = (() => {
       return attempt();
     }
   }
-  // Every site under the same github.io address shares this storage, so the names say whose they are.
+  // The names say whose they are, because at the map's old address other sites share this storage.
   const read = (key, usual) => { try { return JSON.parse(localStorage.getItem(`mapper-${key}`)) ?? usual; } catch { return usual; } };
   const write = (key, value) => { try { localStorage.setItem(`mapper-${key}`, JSON.stringify(value)); return true; } catch { return false; } };
   return {

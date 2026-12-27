@@ -9,6 +9,18 @@ list of trails. Versions are major.minor.patch, as in [Semantic Versioning](http
 
 0 as the first number means that it has not been tried on real phones yet.
 
+## 0.8.0 - 2026-12-27
+
+### Added
+- On a phone, *Saved* puts your goals, markers and hikes in a file, and opens such a file on another phone
+
+### Changed
+- The map has a new address, and the old one leads to it. If the map is on your home screen, that copy goes on working,
+  but gets no more updates. It shows how to take your things along
+
+### Fixed
+- On a phone, messages such as "Check your connection" are at the top of the map, where nothing covers them
+
 ## 0.6.0 - 2026-12-27
 
 ### Added

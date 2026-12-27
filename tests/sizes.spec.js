@@ -3,8 +3,8 @@ const { test, expect, devices, chromium, webkit } = require("@playwright/test");
 const { open } = require("./helpers.js");
 const SIZES = [["iPhone SE", webkit], ["iPhone 15 Pro Max", webkit], ["iPhone 15 Pro Max landscape", webkit], ["Galaxy S9+", chromium], ["Pixel 7", chromium], ["Pixel 7 landscape", chromium], ["iPad Mini", webkit], ["iPad Mini landscape", webkit]];
 for (const [name, engine] of SIZES) {
-  test(`${name}: every page fits, and buttons are big enough for a finger`, async () => {
-    const browser = await engine.launch(), context = await browser.newContext({ ...devices[name], deviceScaleFactor: 1, baseURL: "http://127.0.0.1:8123/" }), page = await context.newPage();
+  test(`${name}: every page fits, and buttons are big enough for a finger`, async ({ baseURL }) => {
+    const browser = await engine.launch(), context = await browser.newContext({ ...devices[name], deviceScaleFactor: 1, baseURL }), page = await context.newPage();
     try {
       const errors = await open(page);
       // The offer for the home screen, on the map, and the steps for an iPhone.
@@ -18,7 +18,21 @@ for (const [name, engine] of SIZES) {
         expect(await page.locator("#guide").evaluate((g) => g.scrollTop), "the guide starts at step 1").toBe(0);
         await page.locator("#guide-close").click();
       }
+      // A message, such as the one that there is no service. Nothing may cover it, not even the open page of a trail.
+      const covered = () => page.evaluate(() => {
+        const box = document.getElementById("status"), was = [box.textContent, box.hidden];
+        [box.textContent, box.hidden] = ["Hill shading tiles are not loading. Check your connection.", false];
+        const { left, top, right, bottom } = box.getBoundingClientRect(), found = [];
+        for (const open of [true, false]) {
+          document.querySelector(".maplibregl-ctrl-attrib").classList.toggle("maplibregl-compact-show", open);
+          for (const [x, y] of [[left + 6, top + 6], [right - 6, top + 6], [left + 6, bottom - 6], [right - 6, bottom - 6], [(left + right) / 2, (top + bottom) / 2]]) if (document.elementFromPoint(x, y) !== box) found.push(document.elementFromPoint(x, y)?.outerHTML.slice(0, 80) ?? "off the screen");
+        }
+        [box.textContent, box.hidden] = was;
+        return found;
+      });
+      expect(await covered(), "a message on the map").toEqual([]);
       await page.evaluate(() => app.select("old-loggers"));
+      expect(await covered(), "a message over an open trail").toEqual([]);
       await page.evaluate(() => { app.plan.menu(measure.spotAt(app.page.routeOf("old-loggers"), 9)); document.querySelector(".menu .main").click(); });
       for (const tab of ["trails", "plan", "saved", "walk"]) {
         await page.evaluate((t) => { app.showTab(t); if (t === "walk") { app.rehearsal.start(); app.setPanel(true); } }, tab);

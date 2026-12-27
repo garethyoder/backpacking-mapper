@@ -1,0 +1,25 @@
+# The two environments. There is no [default] on purpose: a deploy that does not say which one it means does nothing.
+#   sam deploy --config-env test
+version = 0.1
+
+[test.global.parameters]
+stack_name = "backpacking-mapper-test"
+region = "us-east-1"
+
+[test.deploy.parameters]
+parameter_overrides = "Environment=test"
+tags = "project=backpacking-mapper-test"
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+
+[prod.global.parameters]
+stack_name = "backpacking-mapper-prod"
+region = "us-east-1"
+
+[prod.deploy.parameters]
+parameter_overrides = "Environment=prod"
+tags = "project=backpacking-mapper-prod"
+capabilities = "CAPABILITY_IAM"
+resolve_s3 = true
+# Shows what would change, and waits for a yes.
+confirm_changeset = true

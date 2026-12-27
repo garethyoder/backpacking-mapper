@@ -59,20 +59,20 @@ test("the buttons on the map have the same space around their words", async ({ p
 
 test("the list slides out to the side and back in, and the map stays still", async ({ page }) => {
   const errors = await open(page, { id: null });
-  const slide = () => page.evaluate(() => new Promise((done) => {
-    const spot = () => app.map.project([-77.5, 41]).x + app.map.getContainer().getBoundingClientRect().left, before = spot(), seen = [];
+  // Goes through the animation step by step, because a busy computer can miss all of it. Then lets it run to its end.
+  const slide = () => page.evaluate(async () => {
+    const spot = () => app.map.project([-77.5, 41]).x + app.map.getContainer().getBoundingClientRect().left, before = spot(), panel = document.getElementById("panel");
     document.getElementById("toggle-panel").click();
-    const step = () => {
-      if (!document.body.classList.contains("sliding")) return done({ seen, moved: Math.abs(spot() - before) });
-      const { left, width } = document.getElementById("panel").getBoundingClientRect();
-      if (width) seen.push(left);
-      requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }));
+    const [run] = panel.getAnimations(), { duration } = run.effect.getTiming(), seen = [];
+    for (let part = 0; part <= 1; part += 0.1) { run.currentTime = part * duration; seen.push(panel.getBoundingClientRect().left); }
+    run.currentTime = 0;
+    while (document.body.classList.contains("sliding")) await new Promise(requestAnimationFrame);
+    return { seen, duration, moved: Math.abs(spot() - before) };
+  });
   for (const way of [-1, 1]) {
-    const { seen, moved } = await slide();
-    expect(seen.some((left) => left < -20 && left > -330)).toBe(true);
+    const { seen, duration, moved } = await slide();
+    expect(duration).toBeLessThanOrEqual(300);
+    expect(seen.filter((left) => left < -20 && left > -330).length).toBeGreaterThan(3);
     expect(seen.every((left, i) => !i || (left - seen[i - 1]) * way >= 0)).toBe(true);
     expect(moved).toBeLessThan(2);
   }
@@ -121,7 +121,7 @@ test("the settings are in one menu, which sends the map to a phone", async ({ pa
   expect(await page.evaluate(() => app.map.getLayoutProperty("topo", "visibility"))).toBe("visible");
   await page.getByRole("button", { name: "Send to phone" }).click();
   await expect(page.locator("#qr")).toBeVisible();
-  await expect(page.locator("#send-link")).toHaveAttribute("href", "https://garethyoder.github.io/backpacking-mapper/");
+  await expect(page.locator("#send-link")).toHaveAttribute("href", /^https:\/\/[a-z0-9.-]+\/([\w-]+\/)?$/);
   await page.keyboard.press("Escape");
   await expect(page.locator("#send")).toBeHidden();
   await expect(page.locator("#settings")).toBeVisible();

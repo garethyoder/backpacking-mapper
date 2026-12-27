@@ -1,0 +1,187 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Backpacking Mapper. Everything it has in AWS, once for test and once for prod. AGENTS.md says how to deploy it.
+
+Parameters:
+  Environment:
+    Type: String
+    AllowedValues: [test, prod]
+    Description: Comes from samconfig.toml.
+  AlertEmail:
+    Type: String
+    NoEcho: true
+    AllowedPattern: "[^@\\s]+@[^@\\s]+[.][^@\\s]+"
+    Description: Where warnings go. Given on the first deploy only. The repository is public, so it is not in any file.
+  PublishedFrom:
+    Type: String
+    Default: repo:garethyoder@7002077/backpacking-mapper@1511393388:ref:refs/heads/claude/project-thread-qrl43k
+    Description: The only branch that may publish to prod, the way GitHub names it when it signs in to AWS.
+
+Conditions:
+  IsProd: !Equals [!Ref Environment, prod]
+
+Resources:
+  # ---------- the map ----------
+  # Its files. Nobody can open this bucket directly, only CloudFront reads it.
+  SiteBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      OwnershipControls: { Rules: [{ ObjectOwnership: BucketOwnerEnforced }] }
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+  SiteBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref SiteBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: OnlyThroughThisAddress
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub "${SiteBucket.Arn}/*"
+            Condition: { StringEquals: { "AWS:SourceArn": !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Site}" } }
+          # Without this, a missing file looks like a forbidden one.
+          - Sid: SayWhatIsMissing
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:ListBucket
+            Resource: !GetAtt SiteBucket.Arn
+            Condition: { StringEquals: { "AWS:SourceArn": !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Site}" } }
+  SiteAccess:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-site"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  # The address of the map. It belongs to this one distribution: if this is ever deleted, the address is gone for good, and
+  # so are the QR code, the shared links and the copies on people's phones.
+  Site:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub "Backpacking Mapper (${Environment})"
+        DefaultRootObject: index.html
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        WebACLId: !GetAtt Firewall.Arn
+        Origins:
+          - Id: site
+            DomainName: !GetAtt SiteBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt SiteAccess.Id
+            S3OriginConfig: { OriginAccessIdentity: "" }
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          # Phones allow GPS and offline use only over https.
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          # The free plan allows only AWS's own policies. These are CachingOptimized and SecurityHeadersPolicy.
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+
+  # The free plan needs a firewall. This one stops an address that asks for far more than a visitor does: a first visit takes
+  # about 65 requests. It keeps no samples, so that nothing about visitors is stored.
+  Firewall:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      Name: !Ref AWS::StackName
+      Scope: CLOUDFRONT
+      DefaultAction: { Allow: {} }
+      VisibilityConfig: { SampledRequestsEnabled: false, CloudWatchMetricsEnabled: false, MetricName: all }
+      Rules:
+        - Name: too-many-requests
+          Priority: 0
+          Action: { Block: {} }
+          Statement: { RateBasedStatement: { AggregateKeyType: IP, EvaluationWindowSec: 300, Limit: 2000 } }
+          VisibilityConfig: { SampledRequestsEnabled: false, CloudWatchMetricsEnabled: false, MetricName: too-many-requests }
+
+  # CloudFront's $0 plan. It never bills for overuse. The distribution and the firewall are only free while they are in it, so
+  # it is part of the same stack: if AWS refuses it, both are undone too. An account can have three of these.
+  FreePlan:
+    Type: AWS::PricingPlanManager::Subscription
+    Properties:
+      PlanFamily: CloudFront
+      PlanTier: FREE
+      UsageLevel: DEFAULT
+      ResourceArns:
+        - !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Site}"
+        - !GetAtt Firewall.Arn
+
+  # ---------- cost ----------
+  # This should cost nothing. Counts only what has the tag of this stack, which has to be switched on once for billing.
+  CostWarning:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Ref AWS::StackName
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: 1, Unit: USD }
+        CostFilters: { TagKeyValue: [!Join ["$", ["user:project", !Ref "AWS::StackName"]]] }
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlertEmail }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: EMAIL, Address: !Ref AlertEmail }]
+
+  # ---------- publishing, only for prod ----------
+  # GitHub signs in to AWS for the few minutes that a publish takes. No key of the account is stored there.
+  GitHub:
+    Type: AWS::IAM::OIDCProvider
+    Condition: IsProd
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+  GitHubPublishes:
+    Type: AWS::IAM::Role
+    Condition: IsProd
+    Properties:
+      Description: Lets the main branch on GitHub replace the files of the map, and nothing else.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Ref GitHub }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": !Ref PublishedFrom
+      Policies:
+        - PolicyName: replace-the-files-of-the-map
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt SiteBucket.Arn
+              - Effect: Allow
+                Action: [s3:PutObject, s3:DeleteObject]
+                Resource: !Sub "${SiteBucket.Arn}/*"
+              - Effect: Allow
+                Action: [cloudfront:CreateInvalidation, cloudfront:GetInvalidation]
+                Resource: !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Site}"
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Ref AWS::StackId
+
+# server/publish.js reads these.
+Outputs:
+  Address:
+    Description: Where the map is
+    Value: !Sub "https://${Site.DomainName}/"
+  Bucket:
+    Description: Where its files are
+    Value: !Ref SiteBucket
+  Distribution:
+    Description: What has to forget the old files after a publish
+    Value: !Ref Site
+  PublishRole:
+    Condition: IsProd
+    Description: The secret AWS_PUBLISH_ROLE on GitHub
+    Value: !GetAtt GitHubPublishes.Arn

@@ -1,0 +1,54 @@
+# Tests the map and puts it on AWS after a merge. What is published is in server/publish.js, and what GitHub may do in AWS is
+# in server/template.yaml.
+name: Publish the map
+on:
+  push:
+    branches: [claude/project-thread-qrl43k]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # GitHub signs in to AWS with this, so there is no key to keep
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test "tests/*.test.js"
+      # The name of the role has the account number in it, and what this prints is public.
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_PUBLISH_ROLE }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - run: node server/publish.js prod
+
+  # The old address on GitHub Pages gets this version too, so that the copies on people's phones say where the map is now.
+  # Take this job out with the next version.
+  old-address:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node server/publish.js prod --into site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

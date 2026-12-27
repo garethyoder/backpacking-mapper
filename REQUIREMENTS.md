@@ -28,6 +28,7 @@ an Android phone on the trail.
 5. All of that works without service, once a trail is saved.
 6. It costs nothing to install and nothing to publish.
 7. Getting it from the computer to the phone takes a scan and a few taps.
+8. People can keep their favorites and trips in an account, share them, and tell others what they found on the trail.
 
 ## Not part of it
 
@@ -80,8 +81,9 @@ The wording follows the original requests. M1 is the first version of the map, f
 | P1 | The map works on a phone, much like onX Backcountry or AllTrails | Check on a phone | 2026-12-27 |
 | P2 | No paid app store listing | Built | 2026-12-27 |
 | P3 | It works on both iPhone and Android | Check on a phone | 2026-12-27 |
-| P4 | It is hosted for free on GitHub Pages | Built | 2026-12-27 |
+| P4 | It is hosted on AWS S3, at the address that AWS gives it for free | Built | 2026-12-27 |
 | P5 | It is tested on several kinds of devices | Built, real phones still open | 2026-12-27 |
+| P6 | The old address leads to the new one, and people can take along what they saved there | Check on a phone | 2026-12-27 |
 
 ### Walking mode
 
@@ -107,12 +109,23 @@ The wording follows the original requests. M1 is the first version of the map, f
 | --- | --- | --- | --- |
 | O1 | Maps can be saved for places without service | Check on a phone | 2026-12-27 |
 
+### Accounts and sharing
+
+| ID | Requirement | Status | Asked |
+| --- | --- | --- | --- |
+| A1 | People can create an account, with an email address and a password | Planned | 2026-12-27 |
+| A2 | The account keeps their favorites, trips and plans | Planned | 2026-12-27 |
+| A3 | Trips can be shared with other users and on social media, by a link that opens without an account | Planned | 2026-12-27 |
+| A4 | People can leave comments and pictures at points of interest. Comments show at once, and pictures after the owner has approved them | Planned | 2026-12-27 |
+| A5 | Trips can be marked as completed | Planned | 2026-12-27 |
+| A6 | It is serverless as far as possible, on AWS, so that there is no recurring cost | Planned | 2026-12-27 |
+
 ### Settings
 
 | ID | Requirement | Status | Asked |
 | --- | --- | --- | --- |
 | S1 | The settings are together in one menu in the upper right, on phones and on computers | Built | 2026-12-27 |
-| S2 | The menu has "Send to phone", with a QR code that opens the GitHub Pages address | Check on a phone | 2026-12-27 |
+| S2 | The menu has "Send to phone", with a QR code that opens the address of the map | Check on a phone | 2026-12-27 |
 | S3 | On a computer, the button that shows or hides the list of trails is in the upper right of the list while it is open, and in the upper left of the screen when it is closed | Built | 2026-12-27 |
 | S4 | The list opens and closes with a quick animation | Built | 2026-12-27 |
 | S5 | The buttons on the map look alike | Built | 2026-12-27 |
@@ -135,6 +148,8 @@ The wording follows the original requests. M1 is the first version of the map, f
 | D3 | Terms and conditions and a privacy policy come after "Carry a current official map" under the list of trails | Built | 2026-12-27 |
 | D4 | The version is to the right of the privacy policy, as major.minor.patch | Built | 2026-12-27 |
 | D5 | Every update is in the changelog, and its version matches the one on the map | Built | 2026-12-27 |
+| D6 | AWS SAM sets up everything in AWS | Built | 2026-12-27 |
+| D7 | There are two environments in AWS, `test` and `prod` | Built | 2026-12-27 |
 
 ## Done when
 
@@ -172,6 +187,7 @@ phone:
 | O1 | Save a trail, turn on airplane mode, close and open the app | The map and the trail's page appear |
 | W1 | Turn slowly on the spot, phone flat and then upright | The map follows, and agrees with the phone's own compass |
 | W4 | Walk away from the trail and back | The warning comes, and ends |
+| P6 | On a phone with the map from the old address, tap *Update*, *Save my things* and *Open the new address*. Put that on the home screen, and open the file there | Goals, markers and hikes are there, and the old copy still opens in airplane mode |
 | W5 | Walk a mile while recording, and lock the phone once | The recording shows a gap and goes on, and the battery use is acceptable |
 
 P1 and P3 are done when all of these are.
@@ -197,7 +213,7 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - On a phone, where that line is not shown, the terms and the privacy policy are in the settings (D3).
 - A closed chart comes back with a link on the trail's page, or with another trail. On a phone the chart is a part of the
   page and has only *Hide* (M15).
-- The version is 0.6.0. It becomes 1.0.0 once the map has been tried on real phones (D4).
+- The version stays below 1.0.0 until the map has been tried on real phones (D4).
 - 3D view keeps its own button in the upper left, outside the settings menu (S1).
 - The QR code opens the main map, not the trail that is on the screen (S2).
 - The offer for the home screen shows on the map until someone taps *Not now*. *Saved* always has it (H2, H3).
@@ -212,6 +228,16 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - On the map of the whole state each trail has a color of its own, because half of them have orange blazes. The blaze
   colors show once a trail is picked, or close up (T1).
 - A side trail is gray and dashed if no source tells its blazes. No color is guessed (T1).
+- S3 alone has no https, and phones allow GPS and offline use only with it. So CloudFront stands in front, in the plan of
+  AWS that costs $0 (P4).
+- At the old address, a browser with nothing saved goes straight to the new one. A copy on a home screen, or one with
+  goals, markers, hikes or saved maps, shows a notice and goes on working, because nobody should lose the map on a
+  trail. It gets no more updates (P6).
+- *Save my things* makes a file with someone's goals, markers and hikes, and the trails they turned around. Opening it
+  adds what is missing and changes nothing else. Saved maps are too big for it (P6).
+- GitHub publishes to `prod` after a merge. `test` is published by hand before it, and its icon says *PA Trails test*
+  (D7).
+- On a phone, messages are at the top of the map, because an open page would cover them further down (P1).
 
 ## Limits
 
@@ -227,6 +253,8 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - iPhones do not vibrate for a web page, so there the off-trail warning is only on the screen (W4).
 - The Roads layer cannot be saved. The topo map has roads on it (O1).
 - On an iPhone, maps saved in Safari do not carry over to the app (O1, H3).
+- The $0 plan covers 1 million requests and 100 GB a month, about 15,000 new visitors. If it stays above that, AWS may
+  slow the map down, but it sends no bill (P4).
 - The blazes are known for 253 of 713 side trails. The East Fork Trail and the South Link Trail, near the Susquehannock
   Trail System, are missing because no public map has them (T1).
 
@@ -235,7 +263,8 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - [ ] Try it on a real iPhone and a real Android phone, with the list under *On a real phone*.
 - [ ] Have someone who knows the law read the terms and the privacy policy (D3).
 - [ ] Send one real problem report, to see that it arrives (M10). The tests stop before sending.
-- [ ] Merge the pull request that brings the trail pages, side trails and phone app together.
+- [ ] Open the map from its new address on real phones, and take things along from the old one (P4, P6).
+- [ ] With the version after 0.8.0, stop publishing to the old address, in `publish.yml` (P6).
 
 ## Changes
 
@@ -253,3 +282,6 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-27 | S6 added: smaller print under the list |
 | 2026-12-27 | M15 added: a close button for the chart |
 | 2026-12-27 | D4 and D5 added: the version and the changelog |
+| 2026-12-27 | P4 changed: it was "hosted for free on GitHub Pages". So S2 no longer names GitHub Pages. P6 added: what happens at the old address |
+| 2026-12-27 | D6 and D7 added: AWS SAM, and the environments `test` and `prod` |
+| 2026-12-27 | A1 to A6 added: accounts, trips, sharing, comments and pictures. None of them is built yet |

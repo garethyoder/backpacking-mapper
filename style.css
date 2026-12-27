@@ -273,7 +273,6 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   /* One row until something is opened, so that the map stays in view. */
   #layers { max-width: calc(100% - 72px); }
   #layers button { min-height: 44px; }
-  #status { top: auto; bottom: 60px; max-width: calc(100% - 24px); width: max-content; }
   #flight { position: fixed; top: auto; bottom: 10px; left: 10px; right: 10px; }
   .flying .maplibregl-ctrl-bottom-right { bottom: 104px; }
   .flying #status { top: auto; bottom: 150px; }
@@ -349,7 +348,9 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   .no-panel[data-tab=trails]:not(.flying):not(:has(#status:not([hidden]))) #install:not([hidden]) { display: block; }
   #install { position: absolute; z-index: 2; top: 62px; left: calc(8px + env(safe-area-inset-left)); right: calc(62px + env(safe-area-inset-right)); max-width: 400px; border-radius: 8px; padding: 10px 12px 6px; background: var(--paper); box-shadow: 0 1px 6px #0005; font-size: 15px; }
   #install .row { flex-wrap: wrap; gap: 0 10px; }
-  :is(#install, .card) p { margin: 0 0 8px; }
+  :is(#install, .card) :is(p, ol) { margin: 0 0 8px; }
+  :is(#install, .card) ol { padding-left: 20px; }
+  :is(#install, .card) .row a { display: flex; align-items: center; min-height: 44px; padding: 0 6px; }
   :is(#install, .card) .main { width: auto; min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--fill); color: #fff; font-weight: 600; }
   #install .link { min-height: 44px; padding: 0 6px; }
   .day.done { opacity: 0.65; }
@@ -418,8 +419,9 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 
   .maplibregl-ctrl-bottom-right { bottom: var(--bar); }
   .no-panel.walking[data-tab=walk] .maplibregl-ctrl-bottom-right { bottom: var(--cover); }
-  #status { bottom: calc(var(--bar) + 40px); }
-  .walking #status { bottom: auto; top: 130px; }
+  /* At the top, because the credits, the scale and an open page would cover it further down. */
+  #status { top: 62px; bottom: auto; left: calc(8px + env(safe-area-inset-left)); right: calc(62px + env(safe-area-inset-right)); width: fit-content; max-width: none; transform: none; }
+  .walking #status { top: 130px; }
   #layers { left: calc(8px + env(safe-area-inset-left)); top: 8px; }
   /* The word would cost too much of a small map. It is still read aloud. */
   #settings-open { top: 8px; right: calc(10px + env(safe-area-inset-right)); width: 44px; min-height: 44px; padding: 0; justify-content: center; }
@@ -437,8 +439,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   @media (orientation: landscape) {
     #panel, .has-trail #panel, [data-tab=walk] #panel { inset: 0 auto var(--bar) 0; width: min(400px, 46vw); max-height: none; border-radius: 0; padding-left: env(safe-area-inset-left); }
     .walking[data-tab=walk].no-panel #panel { top: auto; border-radius: 0 12px 0 0; }
-    body:not(.no-panel) :is(#layers, #walk-top) { left: calc(min(400px, 46vw) + 8px); }
+    body:not(.no-panel) :is(#layers, #walk-top, #status) { left: calc(min(400px, 46vw) + 8px); }
     body:not(.no-panel) .maplibregl-ctrl-bottom-left { left: min(400px, 46vw); }
-    #status { left: auto; right: 60px; transform: none; }
   }
 }
