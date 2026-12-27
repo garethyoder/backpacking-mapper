@@ -442,7 +442,7 @@
 
   // Room for the layer box beside the trail, or for the sheet that covers the lower part of a phone's screen.
   // hooks.cover() says how much of each edge is covered.
-  const padding = () => (phone.matches ? { top: 78, bottom: hooks.cover().bottom + 24, left: hooks.cover().left + 30, right: 50 } : { top: 60, bottom: 40, left: state.is3d ? 246 : 60, right: $("settings").hidden ? 130 : 320 });
+  const padding = () => (phone.matches ? { top: 78, bottom: hooks.cover().bottom + 24, left: hooks.cover().left + 30, right: 50 } : { top: 60, bottom: 40, left: (state.is3d ? 246 : 60) + (listOpen ? 0 : listButton + 10), right: $("settings").hidden ? 130 : 320 });
   // In 3D the map library holds on to the height that the middle of the map had when a move began. If the ground there
   // loads later, the place we went to would be far too high on the screen. An empty move that is told to keep the camera
   // where it is makes the library let go. If the ground came in at the very end of the move, that takes a real one.
@@ -613,17 +613,60 @@
     page.show(id);
     document.body.classList.toggle("has-trail", Boolean(id));
     $("browse").hidden = Boolean(id);
-    setPanel(!document.body.classList.contains("no-panel"));
+    setPanel(listOpen);
     drawList(); redraw(); drawChosen();
     hooks.onSelect(id);
     if (id && zoom) moveTo(byId.get(id).bounds);
   }
 
+  let listOpen = true, sliding = null; // sliding ends the animation at once
+  let listButton = 101; // how wide the button for the list is on the map: its words, and 14 pixels on each side
+  function writeListButton() {
+    const button = $("toggle-panel"), what = state.selected ? "details" : "list", words = document.createRange();
+    button.setAttribute("aria-expanded", listOpen);
+    button.setAttribute("aria-label", listOpen ? `Hide ${what}` : `Trail ${what}`);
+    button.textContent = listOpen ? "« Hide" : `» Trail ${what}`;
+    words.selectNodeContents(button);
+    const wide = words.getBoundingClientRect().width;
+    if (listOpen || !wide) return; // a phone does not show the button
+    listButton = Math.ceil(wide) + 28;
+    document.body.style.setProperty("--list-button", `${listButton}px`);
+  }
+  phone.addEventListener("change", writeListButton);
   function setPanel(open) {
-    document.body.classList.toggle("no-panel", !open);
-    $("toggle-panel").setAttribute("aria-expanded", open);
-    $("toggle-panel").textContent = state.selected ? (open ? "Hide details" : "Trail details") : open ? "Hide list" : "Trail list";
-    map.resize();
+    sliding?.();
+    const slide = open !== listOpen && !phone.matches && !calm, { body } = document, panel = $("panel");
+    listOpen = open;
+    writeListButton();
+    body.classList.toggle("list-closed", !open);
+    // The map gets its new size in one step while the panel covers that part of it: before the panel slides out, or after
+    // it slid in. What is on the map stays where it was on the screen.
+    const fit = () => {
+      const left = $("map").getBoundingClientRect().left;
+      body.classList.toggle("no-panel", !open);
+      map.resize();
+      const moved = $("map").getBoundingClientRect().left - left;
+      if (moved && !phone.matches && !flight.on && !map.isMoving()) map.panBy([moved / 2, 0], { duration: 0 });
+      if (moved && ready) map.redraw();
+    };
+    if (!slide) fit();
+    else {
+      const how = { duration: 200, easing: "ease-out", fill: "both" }, box = $("layers"), from = box.getBoundingClientRect().left;
+      if (!open) fit();
+      body.classList.add("sliding");
+      const away = { transform: "translateX(-100%)" }, here = { transform: "none" };
+      const runs = [panel.animate(open ? [away, here] : [here, away], how),
+        // The 3D button keeps its distance from the button for the list.
+        box.animate(open ? [here, { transform: `translateX(${340 - listButton - 10}px)` }] : [{ transform: `translateX(${from - box.getBoundingClientRect().left}px)` }, here], how)];
+      sliding = () => {
+        sliding = null;
+        body.classList.remove("sliding"); // first, so that the panel takes its place beside the map again
+        if (open) fit();
+        for (const run of runs) run.cancel();
+      };
+      const mine = sliding;
+      runs[0].finished.then(() => { if (sliding === mine) mine(); }, () => {});
+    }
   }
 
   // On a phone the chart belongs to the sheet with the trail's page. Otherwise it runs under the map.
@@ -712,7 +755,7 @@
   const listed = () => trails.filter((t) => !($("hide-limited").checked && t.limited));
   $("all").addEventListener("click", () => { state.shown = new Set(listed().map((t) => t.id)); drawList(); redraw(); });
   $("none").addEventListener("click", () => { state.shown.clear(); select(null); });
-  $("toggle-panel").addEventListener("click", () => setPanel(document.body.classList.contains("no-panel")));
+  $("toggle-panel").addEventListener("click", () => setPanel(!listOpen));
 
   const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false });
   // Points sit on top of the trails, so they get the pointer first.

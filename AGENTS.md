@@ -20,6 +20,18 @@ requirement, update it in the same turn as the work, without being asked:
 End your reply with the numbers that you added or changed. The repository is public: no names, addresses, positions
 or other personal details in the document.
 
+## Every update gets a version
+
+With every change that people can notice, in the same turn:
+
+1. Raise the version in `settings.js` by major.minor.patch. `CHANGELOG.md` says what each part means.
+2. Put the same version and today's date at the top of `CHANGELOG.md`, with what changed, in words for hikers.
+
+While the newest version is not pushed yet, add to it instead of starting another. `npm test` fails if the two numbers
+differ. The version in `sw.js` is another one: publishing sets it, so that phones notice an update.
+
+## Keep the other documents true
+
 Change the README in the same turn if people use something differently now, and this file if the work itself changes.
 
 ## How it is built
@@ -52,6 +64,8 @@ are ordinary scripts that share `window`, so their order in `index.html` matters
 - **All line layers come before the first symbol layer** in `app.js`. One after it makes 3D and the flyover much slower.
 - **What depends on the zoom** is decided in `app.js`, not in the map's style, because in 3D that differs between tiles.
 - **Look at both** light and dark, computer and phone, and at a trail that is reversed or cut to a stretch.
+- **The privacy policy** in `index.html` has to stay true. If the page stores, sends or loads something new, change the
+  policy and its date in the same turn.
 - **Colors** come from the variables at the top of `style.css`, so that dark mode works.
 - **Names from map data** go into the page as text, with `el.js`, and never as HTML.
 - **If the address of the site changes,** the QR code in `index.html` needs a new drawing.

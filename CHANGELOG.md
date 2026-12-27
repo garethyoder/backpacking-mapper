@@ -1,0 +1,63 @@
+# Changelog
+
+What changed for the people who use the map, newest first. The number at the top is the one that the map shows under the
+list of trails. Versions are major.minor.patch, as in [Semantic Versioning](https://semver.org/):
+
+- **Major:** something works in a new way, or is gone, so that people have to get used to it or lose what they saved.
+- **Minor:** something new.
+- **Patch:** a fix, a correction in the data, or a small change in how something looks.
+
+0 as the first number means that it has not been tried on real phones yet.
+
+## 0.6.0 - 2026-12-27
+
+### Added
+- Terms and conditions, a privacy policy, and the version of the map
+- A button that closes the elevation chart
+- The list of trails slides in and out
+
+### Changed
+- The button for the list is in the upper right of the list, and in the upper left of the screen when the list is closed
+- The buttons on the map look alike
+- Smaller print under the list of trails
+
+## 0.5.0 - 2026-12-27
+
+### Added
+- 713 side trails, connectors and alternates, in the color of their blazes where a source gives it
+- The trail you pick stands out as the main trail, in the color of its blazes
+
+### Changed
+- The settings menu and the phone app are together with everything else
+
+### Fixed
+- The Allegheny Front Trail has yellow blazes, not orange
+- In 3D, a place picked from a list no longer ends up out of view
+- Light mode has its thin divider lines again
+
+## 0.4.0 - 2026-12-27
+
+### Added
+- The map as a phone app, with walking mode, goals for each day, markers, recorded hikes and maps for places without service
+- One menu for all settings, with a QR code that sends the map to a phone
+
+## 0.3.0 - 2026-12-27
+
+### Added
+- A 3D flyover of every trail
+- Dark mode
+- A form to report a problem
+
+## 0.2.0 - 2026-12-26
+
+### Added
+- A page for each trail, with an elevation chart, water, camping rules, parking, notices and more
+- Points of interest, and water rated by how reliable it is
+- Roads, road walks and mile markers
+- A preferred direction for each trail, and a button to reverse it
+- A 3D flyover of the Old Loggers Path
+
+## 0.1.0 - 2026-12-25
+
+### Added
+- The first map of 29 Pennsylvania backpacking trails, flat and in 3D

@@ -22,6 +22,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<button id="toggle-panel" aria-expanded="true" aria-controls="panel"></button>
 <aside id="panel" aria-label="Trails">
   <div id="browse">
     <header>
@@ -36,13 +37,15 @@
     <ul id="list"></ul>
     <footer>Routes, places and heights from © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, USGS,
       the state of Pennsylvania, the National Park Service and the trail clubs.
-      For planning only. Carry a current official map.</footer>
+      For planning only. Carry a current official map.
+      <span class="legal"><button class="link" data-opens="terms">Terms and conditions</button> <button class="link" data-opens="privacy">Privacy policy</button> <span class="version"></span></span></footer>
   </div>
   <article id="trail" aria-labelledby="trail-name" hidden>
     <header>
       <div class="row"><button id="back" class="link">‹ All trails</button> <button id="report-page" class="link">Report a problem</button></div>
       <h2 id="trail-name"></h2>
       <p id="trail-where"></p>
+      <button id="chart-show" class="link">Show elevation chart</button>
     </header>
     <div id="trail-body"></div>
   </article>
@@ -87,6 +90,7 @@
       <details id="points" open><summary>Points of interest</summary>
         <p id="zoom-hint">Zoom in to see these.</p></details>
       <button id="report-map" class="link">Report a problem</button>
+      <p class="legal"><button class="link" data-opens="terms">Terms and conditions</button> <button class="link" data-opens="privacy">Privacy policy</button> <span class="version"></span></p>
     </section>
     <section id="flight" aria-label="Flyover" hidden>
       <button id="flight-play">Pause</button>
@@ -102,7 +106,6 @@
       <button id="recenter" hidden>Recenter</button>
     </div>
     <p id="status" role="status" hidden></p>
-    <button id="toggle-panel" aria-expanded="true">Trail list</button>
   </div>
   <section id="profile" aria-label="Elevation chart" hidden>
     <form id="stretch">
@@ -113,6 +116,7 @@
       <button id="whole" type="button" class="link">Whole trail</button>
       <button id="key-toggle" type="button" class="link" aria-expanded="true" aria-controls="key">Key</button>
       <button id="fold" type="button" class="link" aria-expanded="true" aria-controls="chart">Hide</button>
+      <button id="chart-close" type="button" aria-label="Close the elevation chart" title="Close">×</button>
     </form>
     <div id="chart" role="slider" tabindex="0" aria-label="Place along the trail"></div>
     <div id="key"></div>
@@ -145,6 +149,45 @@
   <p class="small">To keep it on your phone: on an iPhone, open it in Safari, tap Share, then “Add to Home Screen”. On Android, open it in Chrome and choose “Install app” or “Add to Home screen” in the menu.</p>
   <p id="send-said" role="status"></p>
   <div class="row"><button id="send-copy">Copy link</button> <button id="send-close" class="link">Close</button></div>
+</dialog>
+<dialog id="terms" class="text" aria-labelledby="terms-title">
+  <h2 id="terms-title" tabindex="-1" autofocus>Terms and conditions</h2>
+  <p class="small">Last changed December 27, 2026</p>
+  <p>By using this map, you agree to these terms. If you do not agree, please do not use it.</p>
+  <h3>For planning only</h3>
+  <p>This is a free hobby project, not an official map and not a safety device. Do not rely on it alone to find your way, to find water or to get help. Carry a current official map and a compass, and know how to use them.</p>
+  <h3>It can be wrong</h3>
+  <p>Routes, miles, heights, blazes, shelters, parking and road walks come from public sources and can be wrong, missing or out of date. Water ratings are estimates. Any source can be dry or polluted, so treat all water before you drink it.</p>
+  <p>Trails close, and rules and phone numbers change. Check with the land manager before you go. Signs, posted rules and private property come before anything shown here.</p>
+  <h3>On the trail</h3>
+  <p>Hiking can be dangerous, and you are responsible for your own safety and choices. GPS, the compass, warnings, recordings and saved maps can fail or be off, and a phone battery can run out. In an emergency, call 911.</p>
+  <h3>No warranty</h3>
+  <p>The map is provided as it is, without any promise that it is correct, complete, safe or available. As far as the law allows, the people who make it are not liable for injury, loss or damage from using it or from not being able to use it.</p>
+  <h3>Other people’s data and sites</h3>
+  <p>The map data belongs to its sources and has their terms. Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> is under the Open Database License. We do not control the sites that this map links to.</p>
+  <h3>Reports and changes</h3>
+  <p>Reports you send are public. Send only what is true as far as you know, and nothing private. These terms can change, and the date at the top shows when they last did.</p>
+  <div class="row"><button class="shut">Close</button></div>
+</dialog>
+<dialog id="privacy" class="text" aria-labelledby="privacy-title">
+  <h2 id="privacy-title" tabindex="-1" autofocus>Privacy policy</h2>
+  <p class="small">Last changed December 27, 2026</p>
+  <p>This map has no accounts, no ads, no cookies and no tracking. The people who make it do not receive your location or anything you save in it.</p>
+  <h3>What stays on your device</h3>
+  <p>Your settings, goals, markers, recorded hikes and saved maps are kept in this browser or app only. To remove them, delete them in the app, or clear this site’s data in your browser.</p>
+  <h3>Your location</h3>
+  <p>The map asks for your location only when you use walking mode or look for trails near you, and you can say no. It is used on your device to show where you are, and is saved only if you record a hike. The compass is used in the same way.</p>
+  <h3>What others can see</h3>
+  <ul>
+    <li><b>Map pictures</b> come from the US Geological Survey and from Amazon Web Services. As with any website, they can see your internet address and which parts of the map you load. That can hint at where you are. Maps you saved do not have to be loaded again.</li>
+    <li><b>The website</b> is hosted by GitHub, which logs visitors’ internet addresses for security. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub’s privacy statement</a>.</li>
+    <li><b>Links</b> open other sites, which have their own policies. Driving directions send Google Maps the place you want to go to.</li>
+  </ul>
+  <h3>What you choose to share</h3>
+  <p>A problem report becomes public on GitHub under your account there, with the trail, the place and what you wrote. Nothing is sent until you send it on GitHub. A hike leaves your phone only if you share its file, which shows where you walked and when.</p>
+  <h3>Questions and changes</h3>
+  <p>Ask on <a href="https://github.com/garethyoder/backpacking-mapper/issues" target="_blank" rel="noopener">this map’s page on GitHub</a>. Questions there are public. If this policy changes, so does the date at the top.</p>
+  <div class="row"><button class="shut">Close</button></div>
 </dialog>
 <dialog id="report" aria-labelledby="report-title">
   <form id="report-form">
