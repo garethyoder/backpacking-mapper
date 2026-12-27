@@ -38,6 +38,19 @@ test("the settings are in one menu, which sends the map to a phone", async ({ pa
   expect(errors).toEqual([]);
 });
 
+test("side trails wear their blazes, and the settings can hide them", async ({ page }) => {
+  const errors = await open(page, { id: "loyalsock" });
+  await page.locator("summary", { hasText: "Side trails and connectors" }).click();
+  await page.locator("#trail-body li button", { hasText: "Canyon Vista Trail" }).click();
+  await expect(page.locator(".maplibregl-popup.point")).toContainText("Blue blazes");
+  const seen = () => page.evaluate(() => app.map.getLayoutProperty("sides", "visibility"));
+  expect(await seen()).toBe("visible");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.locator("#sides").uncheck();
+  expect(await seen()).toBe("none");
+  expect(errors).toEqual([]);
+});
+
 test("the flyover still starts and ends", async ({ page }) => {
   const errors = await open(page);
   await page.click("#fly");

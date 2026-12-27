@@ -8,6 +8,9 @@ Last updated: 2026-12-27
 
 ## The problem
 
+What a backpacker wants to know before a trip is spread over many club and agency pages and maps: where there is water
+and whether it can be trusted, where to sleep and park, how much climbing there is, and which line is the main trail.
+
 The trail map worked on a computer and needed a connection. On the trail it has to be in a pocket, know where
 someone is, and work without service. Listing an app in a store costs more than this project can spend.
 
@@ -18,14 +21,18 @@ an Android phone on the trail.
 
 ## Goals
 
-1. On the trail, one look answers: which way, how far to water, how far to a place to camp, how far to today's goal.
-2. All of that works without service, once a trail is saved.
-3. It costs nothing to install and nothing to publish.
-4. Getting it from the computer to the phone takes a scan and a few taps.
+1. At home, a click on a trail answers what a backpacker wants to know about it.
+2. It is always clear which line is the main trail, and what the others are.
+3. Anyone who finds a mistake can easily report it.
+4. On the trail, one look answers: which way, how far to water, how far to a place to camp, how far to today's goal.
+5. All of that works without service, once a trail is saved.
+6. It costs nothing to install and nothing to publish.
+7. Getting it from the computer to the phone takes a scan and a few taps.
 
 ## Not part of it
 
 - A paid listing in an app store (P2).
+- Trails outside Pennsylvania. Of a trail that crosses the state line, only the Pennsylvania part is mapped.
 - Replacing an official map. The water ratings are estimates, and rules and closures change.
 
 ## Requirements
@@ -36,6 +43,34 @@ an Android phone on the trail.
 | Built | Works, and passed the tests on this computer |
 | Check on a phone | Built, but only a real phone can show that it works |
 | Dropped | No longer wanted. It stays listed, with the reason |
+
+### The map and the trail pages
+
+The wording follows the original requests. M1 is the first version of the map, from before those requests.
+
+| ID | Requirement | Status | Asked |
+| --- | --- | --- | --- |
+| M1 | An interactive map of 29 Pennsylvania backpacking trails, flat and in 3D, with satellite, topo and hill shading layers | Built | First version, 2026-12-25 |
+| M2 | Roads can be switched on and off | Built | 2026-12-25 |
+| M3 | A click on a trail shows an elevation chart and all the other details that a backpacker would like to know | Built | 2026-12-25 |
+| M4 | All of that can be worked out for a chosen stretch of the trail | Built | Not asked for, added while building |
+| M5 | Points of interest, such as parking, water and shelters, have layers of their own | Built | 2026-12-25 |
+| M6 | Mile markers are a layer, with half miles up close | Built | 2026-12-25 |
+| M7 | The preferred direction of each trail is shown, and the user can reverse it | Built | 2026-12-25 |
+| M8 | Every trail has a 3D flyover. The first one was a sample, for the Old Loggers Path | Built | 2026-12-25, all trails 2026-12-27 |
+| M9 | There is a dark mode | Built | 2026-12-27 |
+| M10 | It is easy for users to report an issue or a correction | Built | 2026-12-27 |
+| M11 | Vistas are among the points of interest | Built | 2026-12-25 |
+| M12 | The map has more water and other points of interest than the first set | Built | 2026-12-25 |
+| M13 | Water shows how reliable it is, from a trickle that might dry up to a reliable stream or river | Built | 2026-12-25 |
+| M14 | Road walks are marked, because that is what people commonly do where a trail has a gap | Built | 2026-12-25 |
+
+### Trails on the map
+
+| ID | Requirement | Status | Asked |
+| --- | --- | --- | --- |
+| T1 | Side trails, connectors and alternates are on the map, in the color of the blazes that they really have, or else in a lighter shade | Built | 2026-12-27 |
+| T2 | The main trail is pronounced, so that it is clear which line is the main trail | Built | 2026-12-27 |
 
 ### Phone app
 
@@ -75,7 +110,7 @@ an Android phone on the trail.
 
 | ID | Requirement | Status | Asked |
 | --- | --- | --- | --- |
-| S1 | The settings are together in one menu in the upper right | Built | 2026-12-27 |
+| S1 | The settings are together in one menu in the upper right, on phones and on computers | Built | 2026-12-27 |
 | S2 | The menu has "Send to phone", with a QR code that opens the GitHub Pages address | Check on a phone | 2026-12-27 |
 
 ### Home screen shortcut
@@ -86,13 +121,6 @@ an Android phone on the trail.
 | H2 | On Android, a button on the page adds the icon | Check on a phone | 2026-12-27 |
 | H3 | On an iPhone, the page shows the steps, because Apple does not let a button do it | Check on a phone | 2026-12-27 |
 
-### Trails on the map
-
-| ID | Requirement | Status | Asked |
-| --- | --- | --- | --- |
-| T1 | Side trails, connectors and alternates are on the map, in the color of the blazes that they really have, or else in a lighter shade | Built, not yet in the phone app | 2026-12-27 |
-| T2 | The main trail is pronounced, so that it is clear which line is the main trail | Built, not yet in the phone app | 2026-12-27 |
-
 ### The project
 
 | ID | Requirement | Status | Asked |
@@ -100,25 +128,30 @@ an Android phone on the trail.
 | D1 | All requirements are in one product requirements document, which is updated with every new one | Built | 2026-12-27 |
 | D2 | The README and AGENTS.md describe the project as it is now | Built | 2026-12-27 |
 
-### Built before this document
-
-These come from the README and the project's history, not from the original requests, so the wording may differ
-from what was asked.
-
-| ID | Requirement | Status | Built |
-| --- | --- | --- | --- |
-| M1 | An interactive map of 29 Pennsylvania backpacking trails, flat and in 3D | Built | 2026-12-25 |
-| M2 | Satellite, topo, road and hill shading layers that can be switched on and off | Built | 2026-12-26 |
-| M3 | A page for each trail: elevation chart, climb, walking time, water, camping rules, shelters, parking, food, notices and phone numbers | Built | 2026-12-26 |
-| M4 | All of that can be worked out for a chosen stretch of the trail | Built | 2026-12-26 |
-| M5 | Points of interest, with vistas, and water rated by how reliable it is | Built | 2026-12-26 |
-| M6 | Road walks and mile markers, with half miles up close | Built | 2026-12-26 |
-| M7 | A preferred direction for every trail, and a button to reverse it | Built | 2026-12-26 |
-| M8 | A 3D flyover of every trail | Built | 2026-12-27 |
-| M9 | Dark mode, which follows the device until someone chooses | Built | 2026-12-27 |
-| M10 | A way to report a problem from any trail or place | Built | 2026-12-27 |
-
 ## Done when
+
+### On a computer
+
+Open `index.html` and go through this before a change counts as done:
+
+| For | Do this | It passes when |
+| --- | --- | --- |
+| M1 | Press *3D view* | All 29 trails are on the map, and it has hills |
+| S1 | Press *Settings* | The menu opens beside the map and stays open while the map is used |
+| M2 | Switch *Roads* on and off | Roads come and go, under the trails |
+| M3, M4 | Click a trail, then drag across its chart | Its page and chart open, and then cover only that stretch |
+| M5, M11, M12 | Zoom in on a trail and use the switches under *Points of interest* | Each kind comes and goes, vistas too |
+| M13 | Click some water points | Each says how reliable it is, or that nobody has rated it |
+| M6 | Zoom in on a trail | Markers stand every 10 miles, then 5, 1 and a half |
+| M14 | Pick the Conestoga Trail | Its road walks have dashes, a row in the chart, and a list with the names of the roads |
+| M7 | Press *Reverse* | The miles count from the other end |
+| M8 | Fly over a short trail and a long one | The camera follows the trail to its end |
+| M9 | Switch on *Dark mode* and open the map again | It is still dark |
+| M10 | Report a problem from a trail and from a place, up to the page on GitHub | Trail, mile and position are filled in |
+| T1 | Pick the Loyalsock Trail and click a thin line | It has the color of its blazes, or is gray and dashed, and says its name, length, blazes and miles |
+| T2 | Pick any trail | It is the widest line, with a dark edge, and the other trails turn pale |
+
+### On a real phone
 
 What a real phone has to show before *Check on a phone* becomes *Built*. Once on an iPhone and once on an Android
 phone:
@@ -138,7 +171,19 @@ P1 and P3 are done when all of these are.
 
 Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 
-- The computer version keeps its own layout. The phone pages show only on phones and tablets.
+- No route is drawn by hand (M1).
+- A trail's page has climb, walking time, water, camping rules, shelters, parking, food and lodging, connecting trails,
+  notices and phone numbers (M3).
+- On the map of the whole state the points of interest are hidden, because they would bury the trails (M5).
+- Water is rated by how much land drains into the stream. The limits come from 224 stream gauges. Streams that the state
+  lists as polluted have a warning (M13).
+- The direction is the one that a trail's club, agency or guidebook describes. For six trails the sources do not favor
+  one, and their pages say so (M7).
+- Trails over 27 miles are flown faster and from higher up. The flight switches on satellite photos (M8).
+- Dark mode follows the device until someone chooses (M9).
+- A report opens a filled-in issue on GitHub. Nothing is sent until the person sends it there (M10).
+- Apart from the settings menu, the computer version keeps its own layout. The phone pages show only on phones and
+  tablets (S1).
 - 3D view keeps its own button in the upper left, outside the settings menu (S1).
 - The QR code opens the main map, not the trail that is on the screen (S2).
 - The offer for the home screen shows on the map until someone taps *Not now*. *Saved* always has it (H2, H3).
@@ -156,6 +201,14 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 
 ## Limits
 
+- The water ratings are estimates, and in a drought even a reliable stream can stop. Most springs, taps and wells have no
+  rating, because no source has one (M13).
+- Points of interest are only as complete as the public maps. Nobody has mapped the Warrior Trail's shelters, or parking
+  within a mile of the Bucktail Path (M5, M12).
+- Rules, notices and phone numbers are copied by hand. Each page says when they were read (M3).
+- Road walks come from OpenStreetMap and are approximate (M14).
+- The Mason-Dixon Trail has four gaps, 71 miles in all, where it leaves Pennsylvania (M1).
+- Without a GitHub account, people can only copy the text of a report, because there is no address to send it to (M10).
 - GPS stops when the screen is off, so a recording pauses while the phone is locked (W5).
 - iPhones do not vibrate for a web page, so there the off-trail warning is only on the screen (W4).
 - The Roads layer cannot be saved. The topo map has roads on it (O1).
@@ -165,9 +218,9 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 
 ## Still open
 
-- [ ] Try it on a real iPhone and a real Android phone. The checklist is in
-      [pull request 1](https://github.com/garethyoder/backpacking-mapper/pull/1).
-- [ ] Merge that pull request.
+- [ ] Try it on a real iPhone and a real Android phone, with the list under *On a real phone*.
+- [ ] Send one real problem report, to see that it arrives (M10). The tests stop before sending.
+- [ ] Merge the pull request that brings the trail pages, side trails and phone app together.
 
 ## Changes
 
@@ -176,3 +229,6 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-27 | Document started, with the requirements so far |
 | 2026-12-27 | T1 and T2 added: side trails in the color of their blazes, and a main trail that stands out |
 | 2026-12-27 | D1 changed: it was "in one document". Now a product requirements document, with the problem, goals and what a real phone has to show. D2 added |
+| 2026-12-27 | M1 to M10 reworded to match the original requests. M1 took satellite, topo and hill shading from M2. M5 was "Points of interest, with vistas, and water rated by how reliable it is", and M6 was "Road walks and mile markers": these are now also M11, M13 and M14. The details of M3, M9 and M10 moved to *Decided while building* |
+| 2026-12-27 | M11 to M14 added, from the same requests, and what has to pass on a computer |
+| 2026-12-27 | S1 changed: it did not name computers. T1 and T2 are now in the phone app too |

@@ -30,6 +30,7 @@ are ordinary scripts that share `window`, so their order in `index.html` matters
 | File | Job |
 | --- | --- |
 | `app.js` | The map, its layers, and the list of trails |
+| `blaze.js` | The colors of the blazes, on the map and in words |
 | `trail.js`, `measure.js` | A trail's page and chart, and the math of miles and heights |
 | `fly.js`, `report.js`, `settings.js` | Flyover, problem reports, and the settings menu with the QR code |
 | `phone.js` | What only a phone has: the bar at the bottom, its pages, and updates |
@@ -37,13 +38,20 @@ are ordinary scripts that share `window`, so their order in `index.html` matters
 | `plan.js`, `record.js`, `practice.js` | Goals and markers, recorded hikes, practice walk and phone check |
 | `offline.js`, `store.js`, `sw.js` | Saved maps, what the phone keeps, and opening without service |
 | `install.js` | The offer to put the map on the home screen |
-| `data/`, `scripts/` | Trail data, and the Python scripts that build it |
+| `data/`, `scripts/` | Trail data, and the Python scripts that build it. The README has their order |
 
 ## Rules
 
 - **The computer version keeps its layout.** Phone features show only for `(max-width: 900px), (pointer: coarse)`.
 - **A new file that `index.html` loads** also goes into the list in `sw.js`, or it is missing without service. A test
   checks this.
+- **It has to open as a file.** People double-click `index.html`, so nothing may depend on a server. Data files are
+  scripts that set a variable on `window`.
+- **Do not edit built data.** Of the files in `data/`, only `guide.js` is written by hand. Change the script behind the
+  others and run it again. Blaze colors that only a club, park or forest tells go into `scripts/blazes.py`.
+- **All line layers come before the first symbol layer** in `app.js`. One after it makes 3D and the flyover much slower.
+- **What depends on the zoom** is decided in `app.js`, not in the map's style, because in 3D that differs between tiles.
+- **Look at both** light and dark, computer and phone, and at a trail that is reversed or cut to a stretch.
 - **Colors** come from the variables at the top of `style.css`, so that dark mode works.
 - **Names from map data** go into the page as text, with `el.js`, and never as HTML.
 - **If the address of the site changes,** the QR code in `index.html` needs a new drawing.
@@ -57,12 +65,16 @@ are ordinary scripts that share `window`, so their order in `index.html` matters
     npm test
     npm run test:phones
 
+On a computer, also go through *Done when* in REQUIREMENTS.md.
+
 `npm test` checks the math and the data and takes seconds. `npm run test:phones` checks simulated phones, eight screen
 sizes and the computer version, and takes a minute or two. Run both before you push code. On a busy computer the
 simulated iPhone gets slow and can time out: run it again with fewer workers before you blame the code, and find the
 cause if it fails again. GPS, compass, camera, battery and installing need a real phone, so say that they are untested.
 
 ## Publish
+
+The repository is public, and so is the email address in a commit. Use the GitHub no-reply address of earlier commits.
 
 A push to the branches named in `.github/workflows/pages.yml` runs `npm test`'s checks and puts the site on
 https://garethyoder.github.io/backpacking-mapper/. Installed copies then offer an update. The owner merges pull
