@@ -1,7 +1,11 @@
 # Backpacking Mapper
 
 An interactive map of 29 Pennsylvania backpacking trails: a flat state map and a 3D terrain
-view, with satellite, topo, road and hill-shading layers you can switch on and off.
+view, with satellite, topo, road and hill-shading layers you can switch on and off. It also works as a free app on
+an iPhone or Android phone, with a walking mode and maps for places without service.
+
+[REQUIREMENTS.md](REQUIREMENTS.md) lists what it has to do and how far along that is. [AGENTS.md](AGENTS.md) is for
+working on the code.
 
 - **Click a trail** for its page: an elevation chart, climb, walking time, water, camping rules,
   shelters and campsites, parking, food and lodging, connecting trails, notices and phone numbers.
@@ -37,11 +41,11 @@ internet connection is needed for map tiles.
 ## On a phone
 
 On a computer, choose *Settings*, then *Send to phone*, and scan the code. Or open
-**https://garethyoder.github.io/backpacking-mapper/** on the phone. Then put it on your home screen. It is free, and it is
-not in any app store.
+**https://garethyoder.github.io/backpacking-mapper/** on the phone. Then put it on your home screen. It is free, and
+it is not in any app store.
 
-- **iPhone:** open the link in Safari and tap *Show me how* on the map. Apple does not let a button do it. Save your maps in the app that you
-  open from the new icon, not in Safari: the two do not share them.
+- **iPhone:** open the link in Safari and tap *Show me how* on the map. Apple does not let a button do it.
+  Save your maps in the app that you open from the new icon, not in Safari: the two do not share them.
 - **Android:** open the link in Chrome and tap *Add to home screen* on the map. Chrome allows that after
   about half a minute on the page.
 
@@ -107,8 +111,8 @@ current official one.
     npm test
     npm run test:phones
 
-The first set checks the math. The second one walks a trail on a simulated iPhone and Android phone, and needs
-`npx playwright install chromium webkit` once. A real phone still has to show that the compass, GPS and battery do
+The first set checks the math and the data. The second one walks a trail on a simulated iPhone and Android phone,
+checks eight screen sizes and the computer version, and needs `npx playwright install chromium webkit` once. A real phone still has to show that the compass, GPS and battery do
 what they should. Every push to the main branch is tested and published by `.github/workflows/pages.yml`. If you add
 a file to `index.html`, add it to the list in `sw.js` too, or it will be missing without service.
 
