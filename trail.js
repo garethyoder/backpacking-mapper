@@ -1,18 +1,13 @@
 "use strict";
 // One trail's page in the side panel, and its elevation chart. app.js owns the map and is told what to show.
-window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onSection, onTurn, onHover, onGo, onPoint, onFly }) {
+window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onSection, onTurn, onHover, onGo, onPoint, onFly, backward = [], saveBox = () => null, goalButton = () => null }) {
   const { names, phones, trails: profiles } = window.PROFILE_DATA;
   const { read, trails: guides } = window.GUIDE;
   const { route: makeRoute, heightAt, spotAt, between, ground, gap, clamp } = window.measure;
   const trails = new Map(window.TRAIL_DATA.trails.map((t) => [t.id, t])), roadNames = window.TRAIL_DATA.roads;
   const $ = (id) => document.getElementById(id);
 
-  // Text goes in as text, never as HTML: many of the names come from public map data.
-  const h = (tag, set = {}, ...kids) => {
-    const el = Object.assign(document.createElement(tag), set);
-    el.append(...kids.flat(3).filter((k) => k || k === 0));
-    return el;
-  };
+  const h = window.el;
   const svg = (tag, set = {}, ...kids) => {
     const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [k, v] of Object.entries(set)) el.setAttribute(k, v);
@@ -35,7 +30,7 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
   };
 
   // Miles in the data files run the preferred way. A trail that is turned around counts them from its other end.
-  const turned = new Set(), routes = new Map();
+  const turned = new Set(backward), routes = new Map();
   function routeOf(id) {
     if (!routes.has(id)) routes.set(id, makeRoute(trails.get(id), profiles[id].feet, turned.has(id)));
     return routes.get(id);
@@ -99,7 +94,7 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
   };
 
   function numbers() {
-    const g = ground(now.route, now.from, now.to), hours = g.miles / 2 + g.up / 2000;
+    const g = ground(now.route, now.from, now.to), hours = window.ahead.hours(g);
     const tile = (value, label) => h("div", {}, h("b", {}, value), h("small", {}, label));
     const days = [12, 8].map((pace) => Math.ceil(g.miles / pace));
     const quarters = Math.max(1, Math.round(hours * 4));
@@ -190,7 +185,7 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
 
   function beds() {
     const found = of("shelter", "camp");
-    return found.length > 0 && group("beds", `Shelters and campsites (${found.length})`, list(found.map((s) => place(s)), "places"),
+    return found.length > 0 && group("beds", `Shelters and campsites (${found.length})`, list(found.map((s) => place(s, goalButton(s.p, now.trail.id))), "places"),
       h("p", { className: "small" }, "Shown on public maps. Check the camping rules above: some may be private, need a reservation or be closed."));
   }
 
@@ -305,6 +300,7 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
     const { trail: t, guide: g } = now, body = $("trail-body");
     body.replaceChildren(...[
       flyover(),
+      saveBox(now.trail.id, whole() ? null : [now.from, now.to].map((mile) => Math.round(turnMile(now.trail.id, mile) * 100) / 100).sort((a, b) => a - b)),
       g.alerts && h("section", { className: "alert" }, h("h3", {}, "Notices"), g.alerts.map((a) => h("p", {}, h("b", {}, `${a.when}. `), note(a.text), " ", link("Source", a.link))), h("p", { className: "small" }, `Read on ${read}. Check for newer ones before you go.`)),
       t.limited && !now.guide.allow?.["*"] && h("p", { className: "alert" }, "Few legal places to camp. Plan each night before you go."),
       direction(), numbers(), facts(), water(), camping(), beds(), parking(), food(), roads(), connections(), sights(), planning(), byMile(),
@@ -479,11 +475,24 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
     onSection(whole() ? null : between(now.route, now.from, now.to));
     $("profile").scrollIntoView({ block: "nearest" });
   }
+  // Everything about a trail that someone walking it needs, whether or not its page is open.
+  const known = new Map();
+  function about(id) {
+    if (!known.has(id)) { const { trail, guide, route, stops, land } = load(id); known.set(id, { trail, guide, route, stops, land, loop: window.ahead.isLoop(trail, route) }); }
+    return known.get(id);
+  }
+  // Whose land a mile is on, and whether camping is allowed there.
+  function campAt(id, mile) {
+    const { land } = about(id), { name, camp } = land.find((l) => mile <= l.to) ?? land[land.length - 1];
+    return { name: name || "Private or other land", camp, means: CAMP[camp].means };
+  }
+
   // Walk the trail the other way. A stretch that was picked out stays where it is on the ground.
   function turnAround() {
     const { trail: { id }, from, to, route: { miles } } = now, all = whole();
     if (!turned.delete(id)) turned.add(id);
     routes.delete(id);
+    known.delete(id);
     unpoint();
     now = load(id);
     if (!all) Object.assign(now, { from: miles - to, to: miles - from });
@@ -538,7 +547,11 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
     hover(mile) { if (now && plot && mile !== null && mile >= now.from && mile <= now.to) point(mile); else if (now) unpoint(); },
     // The flight is at this mile. Someone who is pointing at the chart comes first, but a finger that is long gone does not.
     follow(mile) { if (now && plot && !chart.matches(mouse.matches ? ":hover, :focus-visible" : ":focus-visible")) point(clamp(mile, now.from, now.to)); },
-    routeOf, mileOn, roadsOf,
+    routeOf, mileOn, roadsOf, about, campAt, turnMile,
+    turn: () => now && turnAround(),
+    redraw: draw,
+    refresh: () => now && writePage(),
+    get turned() { return [...turned]; },
     // Which way the miles of a trail are counted now.
     wayOf(id) { const { go } = guides[id].way; return turned.has(id) ? opposite(go) : go; },
     // The road that the trail being shown follows at this mile, if it does.

@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5a41">
+<meta name="apple-mobile-web-app-title" content="PA Trails">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="color-scheme" content="light dark">
 <script>
   // Before anything is drawn, so that a dark page does not start with a white flash.
@@ -45,6 +50,9 @@
     </header>
     <div id="trail-body"></div>
   </article>
+  <section id="walk" class="tab" aria-label="Walk" hidden></section>
+  <section id="plan" class="tab" aria-label="Plan" hidden></section>
+  <section id="saved" class="tab" aria-label="Saved" hidden></section>
 </aside>
 <main>
   <div id="stage">
@@ -78,6 +86,11 @@
       <span id="flight-text"></span>
       <label>Speed <select id="flight-speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
     </section>
+    <div id="walk-top"></div>
+    <div id="walk-tools" hidden>
+      <button id="compass" aria-label="Turn the map with me" aria-pressed="true"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2l4 10H8z" fill="#c62828"/><path d="M12 22l4-10H8z" fill="#8b968f"/></svg></button>
+      <button id="recenter" hidden>Recenter</button>
+    </div>
     <p id="status" role="status" hidden></p>
     <button id="toggle-panel" aria-expanded="true">Trail list</button>
   </div>
@@ -95,6 +108,13 @@
     <div id="key"></div>
   </section>
 </main>
+<nav id="tabs" aria-label="Main">
+  <button data-tab="trails"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 9 7l4 7 2-3 6 8z"/></svg>Trails</button>
+  <button data-tab="walk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19 21l-7-4-7 4z"/></svg>Walk</button>
+  <button data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5V21.5M6 4h12l-3 4 3 4H6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Plan</button>
+  <button data-tab="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Saved</button>
+</nav>
+<div id="toast" role="status" hidden></div>
 <dialog id="report" aria-labelledby="report-title">
   <form id="report-form">
     <h2 id="report-title">Report a problem or correction</h2>
@@ -122,10 +142,19 @@
 <script src="data/profiles.js"></script>
 <script src="data/points.js"></script>
 <script src="data/guide.js"></script>
+<script src="el.js"></script>
 <script src="measure.js"></script>
+<script src="ahead.js"></script>
+<script src="store.js"></script>
+<script src="offline.js"></script>
 <script src="trail.js"></script>
 <script src="fly.js"></script>
 <script src="report.js"></script>
 <script src="app.js"></script>
+<script src="record.js"></script>
+<script src="plan.js"></script>
+<script src="walk.js"></script>
+<script src="practice.js"></script>
+<script src="phone.js"></script>
 </body>
 </html>

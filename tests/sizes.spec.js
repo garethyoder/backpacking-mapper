@@ -1,0 +1,33 @@
+"use strict";
+const { test, expect, devices, chromium, webkit } = require("@playwright/test");
+const { open } = require("./helpers.js");
+const SIZES = [["iPhone SE", webkit], ["iPhone 15 Pro Max", webkit], ["iPhone 15 Pro Max landscape", webkit], ["Galaxy S9+", chromium], ["Pixel 7", chromium], ["Pixel 7 landscape", chromium], ["iPad Mini", webkit], ["iPad Mini landscape", webkit]];
+for (const [name, engine] of SIZES) {
+  test(`${name}: every page fits, and buttons are big enough for a finger`, async () => {
+    const browser = await engine.launch(), context = await browser.newContext({ ...devices[name], deviceScaleFactor: 1, baseURL: "http://127.0.0.1:8123/" }), page = await context.newPage();
+    try {
+      const errors = await open(page);
+      await page.evaluate(() => { app.plan.menu(measure.spotAt(app.page.routeOf("old-loggers"), 9)); document.querySelector(".menu .main").click(); });
+      for (const tab of ["trails", "plan", "saved", "walk"]) {
+        await page.evaluate((t) => { app.showTab(t); if (t === "walk") { app.rehearsal.start(); app.setPanel(true); } }, tab);
+        await page.waitForTimeout(250);
+        const bad = await page.evaluate(() => {
+          const found = [], seen = (el) => el.getClientRects().length > 0;
+          if (document.documentElement.scrollWidth > innerWidth) found.push("the page is wider than the screen");
+          for (const b of document.querySelectorAll("#tabs button, .tab button:not(.link):not(.grip), #walk-tools button, #walk-top button, .save button:not(.link)")) {
+            const r = b.getBoundingClientRect();
+            if (!seen(b)) continue;
+            if (r.height < 39.5) found.push(`${b.textContent} is only ${r.height} high`);
+            if (r.left < -1 || r.right > innerWidth + 1) found.push(`${b.textContent} is off the screen`);
+            if (b.scrollWidth > b.clientWidth + 1) found.push(`${b.textContent} does not fit`);
+          }
+          const panel = document.getElementById("panel").getBoundingClientRect(), bar = document.getElementById("tabs").getBoundingClientRect();
+          if (panel.height && panel.bottom > bar.top + 1) found.push("the page goes under the bar");
+          return found;
+        });
+        expect(bad, tab).toEqual([]);
+      }
+      expect(errors).toEqual([]);
+    } finally { await browser.close(); }
+  });
+}

@@ -4,11 +4,13 @@
   const { points } = window.POINT_DATA;
   const { spotAt, mileAt, heightAt, between, away } = window.measure;
   const $ = (id) => document.getElementById(id);
-  const phone = matchMedia("(max-width: 900px)");
+  const phone = matchMedia("(max-width: 900px), (pointer: coarse)");
   const PA = [[-80.6, 39.65], [-74.6, 42.35]];
-  const USGS = "https://basemap.nationalmap.gov/arcgis/rest/services/";
   const COLORS = ["#c2185b", "#d84315", "#6a1b9a", "#1565c0", "#a3480b", "#00695c", "#ad1f1f", "#4527a0"];
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // What the parts that only a phone has (phone.js) want to be told or asked.
+  const hooks = { letGo() {}, turning: () => false, goal: () => null, mine() {}, chartHome: () => null, onSelect() {}, onTurn() {}, cover: () => null };
 
   const state = { shown: new Set(trails.map((t) => t.id)), selected: null, stretch: null, is3d: false, orbiting: false };
 
@@ -85,8 +87,10 @@
   const collection = (features = []) => ({ type: "FeatureCollection", features });
 
   // ---------- map ----------
-  const raster = (service) => ({
-    type: "raster", tiles: [`${USGS}${service}/MapServer/tile/{z}/{y}/{x}`], tileSize: 256, maxzoom: 16,
+  // Tiles that can be saved go through offline.js, which looks on the phone first.
+  maplibregl.addProtocol("kept", window.offline.tile);
+  const raster = (name) => ({
+    type: "raster", tiles: [`kept://${name}/{z}/{x}/{y}`], tileSize: 256, maxzoom: 16,
     attribution: 'Maps: <a href="https://www.usgs.gov/programs/national-geospatial-program/national-map">USGS The National Map</a>',
   });
   // The USGS roads service draws each tile on request. The numbers are its road and road-label
@@ -96,7 +100,7 @@
     tiles: ["https://carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer/export?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&dpi=96&format=png32&transparent=true&layers=show:2,3,8,9,16,17,18,19,20,21,22,29,30,31,32,33,35&f=image"],
   };
   const dem = () => ({
-    type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+    type: "raster-dem", tiles: ["kept://terrain/{z}/{x}/{y}"],
     encoding: "terrarium", tileSize: 256, maxzoom: 14,
     attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain Tiles</a>',
   });
@@ -110,7 +114,7 @@
       style: {
         version: 8,
         sources: {
-          satellite: raster("USGSImageryOnly"), topo: raster("USGSTopo"), roads, dem: dem(), shade: dem(),
+          satellite: raster("satellite"), topo: raster("topo"), roads, dem: dem(), shade: dem(),
           state: { type: "geojson", data: shape("MultiLineString", outline) },
           trails: {
             type: "geojson", attribution: "© OpenStreetMap contributors, USGS, state agencies and trail clubs",
@@ -123,6 +127,9 @@
           way: { type: "geojson", data: collection() },
           miles: { type: "geojson", data: collection() },
           points: { type: "geojson", data: pointData() },
+          track: { type: "geojson", data: collection() },
+          me: { type: "geojson", data: collection() },
+          mine: { type: "geojson", data: collection() },
         },
         layers: [
           { id: "ground", type: "background", paint: { "background-color": "#e4e8dc" } },
@@ -139,6 +146,10 @@
           { id: "roadwalks", type: "line", source: "roadwalks", minzoom: 8, paint: { "line-color": "#fff", "line-dasharray": [3, 2] } },
           // Arrowheads along the chosen trail show which way its miles run.
           { id: "way", type: "symbol", source: "way", layout: { "symbol-placement": "line", "symbol-spacing": 120, "icon-image": ["concat", "way ", ["get", "color"]], "icon-allow-overlap": true, "icon-ignore-placement": true, "icon-padding": 0 } },
+          // Where someone walked, and how sure the phone is of where they are.
+          { id: "track-casing", type: "line", source: "track", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#fff", "line-width": 6, "line-opacity": 0.8 } },
+          { id: "track", type: "line", source: "track", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#0b57d0", "line-width": 3 } },
+          { id: "me", type: "fill", source: "me", paint: { "fill-color": "#1a73e8", "fill-opacity": 0.14 } },
           { id: "hit", type: "line", source: "trails", paint: { "line-color": "#000", "line-opacity": 0, "line-width": 18 } },
           // Nothing at state scale, where points would bury the routes; then dots; then icons.
           // Streams that may be dry wait until there is room for them.
@@ -148,6 +159,7 @@
           { id: "miles", type: "symbol", source: "miles", layout: { visibility: "none", "icon-padding": 1, "symbol-sort-key": ["case", every(10), 0, every(5), 1, every(1), 2, 3] } },
           { id: "chosen-miles", type: "symbol", source: "miles", layout: { visibility: "none", "icon-image": ["concat", "post ", ["get", "marker"]], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true } },
           { id: "icons", type: "symbol", source: "points", minzoom: 10, filter: ["step", ["zoom"], [">=", ["get", "rate"], 2], 12, true], layout: { "icon-image": ["get", "icon"], "symbol-sort-key": ["match", ["get", "layer"], "shelter", 0, "camp", 1, "water", ["-", 6, ["get", "rate"]], "parking", 3, 2], "icon-size": ["interpolate", ["linear"], ["zoom"], 10, 0.7, 14, 1], "icon-padding": 0, "icon-allow-overlap": ["step", ["zoom"], false, 13, true] } },
+          { id: "mine", type: "symbol", source: "mine", layout: { "icon-image": ["get", "icon"], "icon-anchor": "bottom", "icon-allow-overlap": true, "icon-ignore-placement": true } },
         ],
         sky: { "sky-color": "#8fbbe0", "horizon-color": "#e8eef0", "fog-color": "#e8eef0", "fog-ground-blend": 0.7 },
       },
@@ -166,14 +178,26 @@
   });
   // Mile markers and arrowheads are drawn when the map first needs them, in the trail's own color.
   map.on("styleimagemissing", ({ id }) => {
-    const [what, color, text] = id.split(" ");
-    if (!["way", "mile", "post"].includes(what)) return;
+    const [what, color, ...words] = id.split(" "), text = words.join(" ");
+    if (!["way", "mile", "post", "goal", "pin"].includes(what)) return;
     const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
     if (what === "way") {
       canvas.width = canvas.height = 44;
       c.beginPath(); c.moveTo(8, 6); c.lineTo(38, 22); c.lineTo(8, 38); c.lineTo(15, 22); c.closePath();
       c.lineJoin = "round"; c.strokeStyle = "#fff"; c.lineWidth = 7; c.stroke();
       c.fillStyle = color; c.fill();
+    } else if (what === "pin") {
+      canvas.width = 52; canvas.height = 64;
+      c.beginPath(); c.arc(26, 25, 21, Math.PI * 0.8, Math.PI * 0.2); c.lineTo(26, 61); c.closePath();
+      c.fillStyle = color; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 4; c.lineJoin = "round"; c.stroke();
+      c.beginPath(); c.arc(26, 24, 8, 0, 7); c.fillStyle = "#fff"; c.fill();
+    } else if (what === "goal") {
+      c.font = "700 26px system-ui, sans-serif";
+      canvas.width = Math.ceil(c.measureText(text).width) + 28; canvas.height = 72;
+      const x = canvas.width / 2;
+      c.beginPath(); c.roundRect(3, 3, canvas.width - 6, 44, 12); c.moveTo(x - 11, 46); c.lineTo(x, 68); c.lineTo(x + 11, 46);
+      c.strokeStyle = "#fff"; c.lineWidth = 6; c.lineJoin = "round"; c.stroke(); c.fillStyle = color; c.fill();
+      c.font = "700 26px system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillStyle = "#fff"; c.fillText(text, x, 26);
     } else {
       // Half miles are lighter than whole ones.
       const half = text.includes("."), font = `${half ? 500 : 700} 22px system-ui, sans-serif`;
@@ -228,7 +252,7 @@
       el.style.visibility = best ? "visible" : "hidden";
     }
   }
-  map.on("moveend", () => { if (!flight.playing) placeLabels(); });
+  map.on("moveend", () => { if (!flight.playing && !hooks.turning()) placeLabels(); });
   const showHint = () => {
     const zoom = map.getZoom();
     $("zoom-hint").hidden = zoom >= 12;
@@ -337,15 +361,17 @@
   }
 
   // Room for the layer box beside the trail, or for the sheet that covers the lower part of a phone's screen.
-  const sheet = () => (document.body.classList.contains("no-panel") ? 80 : $("panel").offsetHeight + 24);
-  const padding = () => (phone.matches ? { top: 78, bottom: sheet(), left: 30, right: 50 } : { top: 50, bottom: 40, left: 246, right: 130 });
+  // hooks.cover() says how much of each edge is covered.
+  const padding = () => (phone.matches ? { top: 78, bottom: hooks.cover().bottom + 24, left: hooks.cover().left + 30, right: 50 } : { top: 50, bottom: 40, left: 246, right: 130 });
   function moveTo(bounds) {
     stopOrbit();
+    hooks.letGo();
     const camera = map.cameraForBounds(bounds, { padding: padding(), maxZoom: 14 });
     map.easeTo({ ...camera, pitch: state.is3d ? 62 : 0, bearing: state.is3d ? map.getBearing() || -20 : 0, duration: calm ? 0 : 1400 });
   }
   function goTo(spot, zoom = 12, lower = 0) {
     stopOrbit();
+    hooks.letGo();
     flight.pause();
     const { top, bottom, left, right } = padding();
     map.easeTo({ center: spot, zoom: Math.max(map.getZoom(), zoom), offset: [(left - right) / 2, (top - bottom) / 2 + lower], duration: calm ? 0 : 900 });
@@ -412,7 +438,7 @@
     if (!on) { drawChosen(); placeLabels(); }
   }
   function fly(from, to) {
-    stopOrbit(); popup.remove(); pointPopup.remove();
+    stopOrbit(); hooks.letGo(); popup.remove(); pointPopup.remove();
     before ??= { is3d: state.is3d, sheet: phone.matches, bare: !$("satellite").checked && !$("topo").checked };
     if (!state.is3d) showTerrain(true);
     if (before.bare && !flight.on) $("satellite").click();
@@ -449,10 +475,13 @@
 
   const page = window.trailPage({
     points, kinds: POINTS, levels: LEVELS, levelOf,
+    backward: phone.matches ? window.store.read("turned", []) : [],
+    saveBox: (id, part) => phone.matches && window.offline.box(id, part, page.turnMile),
+    goalButton: (p, id) => phone.matches && hooks.goal(p, id),
     icon: (p) => ICONS[iconOf(p)].icon,
     onPick: (id) => select(id, Boolean(id)),
     onSection: (lines) => { flight.end(); state.stretch = lines; redraw(); drawChosen(); moveTo(lines ? boundsOf(lines) : byId.get(state.selected).bounds); },
-    onTurn: (from, to) => { drawMiles(); drawChosen(); placeLabels(); if (openPoint) showPoint(openPoint); if (flight.on) flight.turn(page.routeOf(state.selected), from, to); },
+    onTurn: (from, to) => { drawMiles(); drawChosen(); placeLabels(); if (openPoint) showPoint(openPoint); if (flight.on) flight.turn(page.routeOf(state.selected), from, to); hooks.onTurn(state.selected); },
     onHover: (spot) => { if (flight.on) return; if (spot) here.setLngLat(spot).addTo(map); else here.remove(); },
     onGo: (spot, mile) => { if (flight.on) flight.seek(mile); else goTo(spot); },
     onFly: (from, to) => whenReady(() => fly(from, to)),
@@ -470,6 +499,7 @@
     $("browse").hidden = Boolean(id);
     setPanel(!document.body.classList.contains("no-panel"));
     drawList(); redraw(); drawChosen();
+    hooks.onSelect(id);
     if (id && zoom) moveTo(byId.get(id).bounds);
   }
 
@@ -482,7 +512,8 @@
 
   // On a phone the chart belongs to the sheet with the trail's page. Otherwise it runs under the map.
   function placeChart() {
-    if (phone.matches) $("trail-body").before($("profile"));
+    const home = phone.matches && hooks.chartHome();
+    if (home) { if ($("profile").parentElement !== home) home.append($("profile")); } else if (phone.matches) $("trail-body").before($("profile"));
     else document.querySelector("main").append($("profile"));
   }
   phone.addEventListener("change", placeChart);
@@ -574,7 +605,7 @@
   function showPoint(p) {
     popup.remove();
     const el = document.createElement("div");
-    el.innerHTML = '<b></b><p class="kind"></p><p class="rate"><img alt=""><span></span></p><p class="alert"></p><p class="note"></p><p class="far"></p><p class="go"><a target="_blank" rel="noopener">Driving directions</a></p><p><button class="link report">Report a problem</button></p>';
+    el.innerHTML = '<b></b><p class="kind"></p><p class="rate"><img alt=""><span></span></p><p class="alert"></p><p class="note"></p><p class="far"></p><p class="go"><a target="_blank" rel="noopener">Driving directions</a></p><p class="acts"><button class="link report">Report a problem</button></p>';
     const q = (s) => el.querySelector(s), say = (s, text) => { q(s).hidden = !text; (q(`${s} span`) ?? q(s)).textContent = text || ""; };
     const [id, metres, place] = p.near.find(([t]) => t === state.selected) ?? p.near.find(([t]) => state.shown.has(t));
     const mile = place === null ? null : page.mileOn(id, place).toFixed(1).replace(".0", "");
@@ -589,6 +620,8 @@
     q(".go").hidden = p.layer !== "parking";
     q(".report").addEventListener("click", () => askReport({ id, at: mile === null ? null : Number(mile), point: p }));
     q("a").href = `https://www.google.com/maps/dir/?api=1&destination=${p.at[1]},${p.at[0]}`;
+    const goal = phone.matches && hooks.goal(p, id);
+    if (goal) q(".acts").prepend(goal);
     pointPopup.setLngLat(p.at).setDOMContent(el).addTo(map);
     openPoint = p;
   }
@@ -600,7 +633,8 @@
     if (p === openPoint) popup.remove(); else popup.setLngLat(p.at).setText(p.name || p.kind).addTo(map);
   });
   for (const id of ["dots", "icons"]) map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; popup.remove(); });
-  map.on("click", (e) => { const p = pointAt(e.point); if (p) showPoint(p); else pointPopup.remove(); });
+  const mineAt = ({ x, y }) => ready && map.queryRenderedFeatures([[x - 6, y - 6], [x + 6, y + 6]], { layers: ["mine"] })[0];
+  map.on("click", (e) => { const own = mineAt(e.point); if (own) { pointPopup.remove(); return hooks.mine(own.properties); } const p = pointAt(e.point); if (!p) return pointPopup.remove(); if (phone.matches) goTo(p.at, 0, 90); showPoint(p); });
 
   map.on("mousemove", "hit", (e) => {
     if (flight.playing || pointAt(e.point)) return;
@@ -614,20 +648,27 @@
     popup.setLngLat(e.lngLat).setText(close ? `Mile ${found.mile.toFixed(1)}, ${Math.round(heightAt(route, found.mile)).toLocaleString("en-US")} ft${road ? `, along ${road}` : ""}` : name).addTo(map);
   });
   map.on("mouseleave", "hit", () => { map.getCanvas().style.cursor = ""; popup.remove(); if (!flight.on) page.hover(null); });
-  map.on("click", "hit", (e) => { if (pointAt(e.point)) return; popup.remove(); if (e.features[0].properties.id !== state.selected) select(e.features[0].properties.id); });
+  map.on("click", "hit", (e) => { if (pointAt(e.point) || mineAt(e.point) || hooks.turning()) return; popup.remove(); if (e.features[0].properties.id !== state.selected) select(e.features[0].properties.id); });
 
   // A layer whose server cannot be reached says so instead of silently staying blank.
   const NAMES = { satellite: "Satellite", topo: "Topo map", roads: "Road", dem: "3D terrain", shade: "Hill shading" };
   const failed = new Set();
   function showStatus() {
     $("status").hidden = !failed.size;
-    $("status").textContent = `${[...failed].map((id) => NAMES[id]).join(" and ")} tiles are not loading. Check your connection.`;
+    // With no service, the tiles that are missing are the ones nobody saved.
+    if (!navigator.onLine) $("status").textContent = "There is no service, and this part of the map is not saved.";
+    else $("status").textContent = `${[...failed].map((id) => NAMES[id]).join(" and ")} tiles are not loading. Check your connection.`;
   }
   map.on("error", (e) => {
+    // The map shows a coarser tile here, from what was saved.
+    if (e.error?.name === "Covered" || e.error?.message === "covered") return;
     if (NAMES[e.sourceId]) { failed.add(e.sourceId); showStatus(); } else console.error(e.error);
   });
   map.on("data", (e) => { if (e.tile?.state === "loaded" && failed.delete(e.sourceId)) showStatus(); });
+  // The map does not ask again by itself for what it could not get.
+  addEventListener("online", () => { for (const id of failed) map.refreshTiles?.(id); failed.clear(); showStatus(); });
 
   setPanel(!phone.matches);
   drawList();
+  window.app = { map, page, state, trails, byId, points, phone, calm, hooks, flight, select, goTo, moveTo, setPanel, set3d, boundsOf, whenReady, placeLabels, placeChart, showPoint, turnOn, shape, collection, pointPopup, levels: LEVELS, levelOf, icon: (p) => ICONS[iconOf(p)].icon };
 }

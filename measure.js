@@ -39,19 +39,44 @@ window.measure = (() => {
     return [0, 1].map((d) => line[low][d] + (line[high][d] - line[low][d]) * k);
   }
 
-  // The mile closest to a place, and how many metres away it is.
-  function mileAt({ legs }, [lon, lat]) {
-    let best = { metres: Infinity, mile: 0 };
+  // The mile closest to a place, and how many metres away it is. Some trails come back close to themselves, or walk
+  // the same path twice. There, `near`, the mile someone was at a moment ago, decides which of the two it is.
+  function mileAt({ legs, miles }, [lon, lat], near = null, loop = false) {
+    let best = { metres: Infinity, mile: 0 }, least = Infinity;
+    const jump = (mile) => {
+      if (near === null) return 0;
+      const far = Math.abs(mile - near);
+      return Math.min(60, 40 * (loop ? Math.min(far, miles - far) : far));
+    };
     for (const { from, to, line, reach } of legs) {
       for (let n = 1; n < line.length; n++) {
         const ax = (line[n - 1][0] - lon) * KX, ay = (line[n - 1][1] - lat) * KY;
         const dx = (line[n][0] - line[n - 1][0]) * KX, dy = (line[n][1] - line[n - 1][1]) * KY;
         const k = clamp(-(ax * dx + ay * dy) / (dx * dx + dy * dy || 1), 0, 1), metres = Math.hypot(ax + k * dx, ay + k * dy);
-        if (metres < best.metres) best = { metres, mile: from + ((to - from) * (reach[n - 1] + k * (reach[n] - reach[n - 1]))) / reach[reach.length - 1] };
+        if (metres >= least) continue;
+        const mile = from + ((to - from) * (reach[n - 1] + k * (reach[n] - reach[n - 1]))) / reach[reach.length - 1], cost = metres + jump(mile);
+        if (cost < least) { least = cost; best = { metres, mile }; }
       }
     }
     return best;
   }
+
+  // The closest place on any of some lines, and how many metres away it is.
+  function nearest(lines, [lon, lat]) {
+    let best = { metres: Infinity, spot: null };
+    for (const line of lines) {
+      for (let n = 1; n < line.length; n++) {
+        const ax = (line[n - 1][0] - lon) * KX, ay = (line[n - 1][1] - lat) * KY;
+        const dx = (line[n][0] - line[n - 1][0]) * KX, dy = (line[n][1] - line[n - 1][1]) * KY;
+        const k = clamp(-(ax * dx + ay * dy) / (dx * dx + dy * dy || 1), 0, 1), metres = Math.hypot(ax + k * dx, ay + k * dy);
+        if (metres < best.metres) best = { metres, spot: [0, 1].map((d) => line[n - 1][d] + k * (line[n][d] - line[n - 1][d])) };
+      }
+    }
+    return best;
+  }
+  const metresBetween = (a, b) => Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY);
+  // Which way one place lies from another: 0 is north, 90 is east.
+  const bearing = (a, b) => ((Math.atan2((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) * 180) / Math.PI + 360) % 360;
 
   // The part of the route between two miles, as one line for each leg it touches.
   const between = (route, from, to) => route.legs.filter((leg) => leg.to > from && leg.from < to).map((leg) => {
@@ -107,5 +132,5 @@ window.measure = (() => {
   // How far off the trail a place is, in a straight line.
   const away = (metres) => (metres < 50 ? "on the trail" : metres < 320 ? `${(Math.round((metres * 3.281) / 50) * 50).toLocaleString("en-US")} feet away` : `${(metres / 1609).toFixed(1)} miles away`);
 
-  return { route, heightAt, spotAt, mileAt, between, climb, ground, gap, away, clamp };
+  return { route, heightAt, spotAt, mileAt, nearest, metresBetween, bearing, between, climb, ground, gap, away, clamp };
 })();

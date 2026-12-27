@@ -11,6 +11,8 @@ read = lambda name: (ROOT / name).read_text(encoding="utf-8")
 page = read("index.html")
 page = re.sub(r'<link rel="stylesheet" href="([^"]+)">',
               lambda m: f"<style>{read(m[1])}</style>", page)
+# A single file cannot be installed, so it has no use for these.
+page = re.sub(r'<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>\n', "", page)
 page = re.sub(r'<script src="([^"]+)"></script>',
               lambda m: "<script>" + read(m[1]).replace("</script", "<\\/script") + "</script>", page)
 Path(sys.argv[1]).write_text(page, encoding="utf-8")

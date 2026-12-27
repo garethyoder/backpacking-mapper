@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "description": "Only for the tests. The map itself needs nothing installed.",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "test:phones": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2"
+  }
+}

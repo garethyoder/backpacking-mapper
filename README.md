@@ -27,10 +27,38 @@ view, with satellite, topo, road and hill-shading layers you can switch on and o
 
 ## Open it
 
-Open `index.html` in a browser. There is nothing to install or build, and no API key. An internet
-connection is needed for map tiles.
+On a computer, open `index.html` in a browser. There is nothing to install or build, and no API key. An
+internet connection is needed for map tiles.
 
 `python scripts/bundle.py map.html` writes the same map as a single file you can send to someone.
+
+## On a phone
+
+Open **https://garethyoder.github.io/backpacking-mapper/** and put it on your home screen. It is free, and it is
+not in any app store.
+
+- **iPhone:** open the link in Safari, tap Share, then *Add to Home Screen*. Save your maps in the app that you
+  open from the new icon, not in Safari: the two do not share them.
+- **Android:** open the link in Chrome, go to *Saved* and tap *Install*, or use *Add to Home screen* in the menu.
+
+What it does there:
+
+- **Save for offline**, on each trail's page, keeps the topo map and hill shading on the phone, and satellite if you
+  want it. Pick a stretch first to save only that part. The trails, water, camps and notes are always on the phone.
+- **Walk** turns the map with you. It shows how far it is to the next water, camp and your goal, warns you when you
+  leave the trail, and can record your hike.
+- **Plan** has a goal for each day. Hold your finger on the map, or tap a camp, to set one. The same way you can add
+  your own markers.
+- **Saved** has your maps, hikes (as GPX files) and markers. *Practice walk* shows how walking mode works without
+  leaving the couch, and *Phone check* shows what the phone measures.
+
+Things to know:
+
+- GPS works only while the app is open and the screen is on, so a recording pauses when the phone locks. *Keep the
+  screen on* helps, but uses battery. On an iPhone it needs iOS 18.4 or later.
+- The Roads layer cannot be saved. The topo map has roads on it.
+- Your position, goals, markers and hikes stay on the phone. If you delete the app, they are gone. While you have
+  service, the map servers see which tiles you look at.
 
 ## Where the data comes from
 
@@ -68,6 +96,17 @@ Most springs, taps and wells have no rating, because no source says how reliable
 Points of interest are only as complete as the maps they come from. Rules, closures and phone numbers
 change: the page of each trail says when its notes were read. Use the map for planning, and carry a
 current official one.
+
+## Test and publish
+
+    npm install
+    npm test
+    npm run test:phones
+
+The first set checks the math. The second one walks a trail on a simulated iPhone and Android phone, and needs
+`npx playwright install chromium webkit` once. A real phone still has to show that the compass, GPS and battery do
+what they should. Every push to the main branch is tested and published by `.github/workflows/pages.yml`. If you add
+a file to `index.html`, add it to the list in `sw.js` too, or it will be missing without service.
 
 ## Update the data
 

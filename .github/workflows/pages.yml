@@ -1,0 +1,39 @@
+# Tests the map and puts it on https://garethyoder.github.io/backpacking-mapper/
+name: Publish the map
+on:
+  push:
+    # mobile-app is only for trying the phone version before it is merged. Take it out once that branch is gone.
+    branches: [claude/project-thread-qrl43k, mobile-app]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node --test "tests/*.test.js"
+      # Only what the map needs. The version tells phones that there is something new.
+      - run: |
+          mkdir site
+          cp -r index.html style.css manifest.webmanifest data vendor icons site/
+          for file in *.js; do [ "$file" = playwright.config.js ] || cp "$file" site/; done
+          sed -i "s/VERSION = \"dev\"/VERSION = \"$(date -u +%Y-%m-%d)-${GITHUB_SHA::7}\"/" site/sw.js
+          grep -q "VERSION = \"20" site/sw.js
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
