@@ -20,8 +20,10 @@ view, with satellite, topo, road and hill-shading layers you can switch on and o
 - **Points of interest** have their own layers: water, shelters, campsites, parking, vistas,
   waterfalls, landmarks, toilets, food and supplies, and lodging.
 - **Water is rated** from a trickle that is often dry in summer to a river that always has water.
-- **Dark mode** follows your device until you switch it on or off above the trail list.
-- **Report a problem** is on the trail list, on every trail's page and on every place you click. It opens a
+- **Settings**, in the upper right, has the map layers, points of interest, dark mode and *Send to phone*, which
+  shows a QR code to scan.
+- **Dark mode** follows your device until you switch it on or off in the settings.
+- **Report a problem** is in the settings, on every trail's page and on every place you click. It opens a
   GitHub issue with the trail, mile and position already filled in. Without a GitHub account you can copy the
   text and send it another way.
 
@@ -34,7 +36,8 @@ internet connection is needed for map tiles.
 
 ## On a phone
 
-Open **https://garethyoder.github.io/backpacking-mapper/** and put it on your home screen. It is free, and it is
+On a computer, choose *Settings*, then *Send to phone*, and scan the code. Or open
+**https://garethyoder.github.io/backpacking-mapper/** on the phone. Then put it on your home screen. It is free, and it is
 not in any app store.
 
 - **iPhone:** open the link in Safari, tap Share, then *Add to Home Screen*. Save your maps in the app that you

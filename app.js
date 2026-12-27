@@ -109,7 +109,7 @@
   const whenReady = (what) => { if (ready) what(); else map.once("style.load", what); };
   try {
     map = new maplibregl.Map({
-      container: "map", bounds: PA, fitBoundsOptions: { padding: phone.matches ? 24 : { top: 24, bottom: 24, left: 240, right: 70 } }, maxPitch: 80, maxZoom: 17, minZoom: 5,
+      container: "map", bounds: PA, fitBoundsOptions: { padding: phone.matches ? 24 : { top: 24, bottom: 24, left: 40, right: 70 } }, maxPitch: 80, maxZoom: 17, minZoom: 5,
       attributionControl: { compact: true },
       style: {
         version: 8,
@@ -362,7 +362,7 @@
 
   // Room for the layer box beside the trail, or for the sheet that covers the lower part of a phone's screen.
   // hooks.cover() says how much of each edge is covered.
-  const padding = () => (phone.matches ? { top: 78, bottom: hooks.cover().bottom + 24, left: hooks.cover().left + 30, right: 50 } : { top: 50, bottom: 40, left: 246, right: 130 });
+  const padding = () => (phone.matches ? { top: 78, bottom: hooks.cover().bottom + 24, left: hooks.cover().left + 30, right: 50 } : { top: 60, bottom: 40, left: state.is3d ? 246 : 60, right: $("settings").hidden ? 130 : 320 });
   function moveTo(bounds) {
     stopOrbit();
     hooks.letGo();

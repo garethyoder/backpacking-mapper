@@ -17,6 +17,26 @@ test("on a computer nothing of the phone's pages shows, and the trail page works
   expect(errors).toEqual([]);
 });
 
+test("the settings are in one menu, which sends the map to a phone", async ({ page }) => {
+  const errors = await open(page);
+  await expect(page.locator("#settings")).toBeHidden();
+  await page.getByRole("button", { name: "Settings" }).click();
+  for (const name of ["Dark mode", "Satellite", "Topo map", "Parking"]) await expect(page.locator("#settings").getByLabel(name, { exact: true })).toBeVisible();
+  await page.locator("#settings").getByLabel("Dark mode").check();
+  expect(await page.evaluate(() => document.documentElement.dataset.look)).toBe("dark");
+  await page.locator("#settings").getByLabel("Topo map").check();
+  expect(await page.evaluate(() => app.map.getLayoutProperty("topo", "visibility"))).toBe("visible");
+  await page.getByRole("button", { name: "Send to phone" }).click();
+  await expect(page.locator("#qr")).toBeVisible();
+  await expect(page.locator("#send-link")).toHaveAttribute("href", "https://garethyoder.github.io/backpacking-mapper/");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#send")).toBeHidden();
+  await expect(page.locator("#settings")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#settings")).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test("the flyover still starts and ends", async ({ page }) => {
   const errors = await open(page);
   await page.click("#fly");
