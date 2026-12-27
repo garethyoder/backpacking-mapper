@@ -160,6 +160,7 @@
   map.on("style.load", () => {
     for (const [id, p] of Object.entries(ICONS)) map.addImage(id, drawIcon(p).getContext("2d").getImageData(0, 0, ICON, ICON), { pixelRatio: 2 });
     ready = true;
+    paintLook();
     map.getSource("roadwalks").setData(collection(trails.flatMap(({ id }) => page.roadsOf(id).map(({ from, to }) => shape("MultiLineString", between(page.routeOf(id), from, to), { id })))));
     redraw(); drawMiles(); drawChosen();
   });
@@ -196,7 +197,8 @@
     const longest = t.lines.reduce((a, b) => (b.length > a.length ? b : a));
     const el = document.createElement("div");
     el.textContent = t.name;
-    el.style.cssText = `font:600 12.5px system-ui,sans-serif;color:${t.color};pointer-events:none;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff,0 0 4px #fff`;
+    el.className = "name";
+    el.style.setProperty("--trail", t.color);
     // The middle of the trail is the best place for its name. The others are for when something is in the way there.
     const spots = Array.from({ length: 19 }, (_, i) => longest[Math.floor((longest.length - 1) * (0.5 + (i % 2 ? 0.05 : -0.05) * Math.ceil(i / 2)))]);
     return { trail: t, el, spots, marker: new maplibregl.Marker({ element: el, anchor: "bottom", offset: [0, -6] }).setLngLat(spots[0]).addTo(map) };
@@ -248,6 +250,32 @@
   }
   showHint();
 
+  // ---------- light and dark ----------
+  // The parts of the look that belong to the map. The rest is in style.css.
+  const LOOKS = {
+    light: { ground: "#e4e8dc", shadow: "#46584c", shine: "#ffffff", state: "#33453b", edge: "#ffffff", topo: 1, sky: { "sky-color": "#8fbbe0", "horizon-color": "#e8eef0", "fog-color": "#e8eef0" } },
+    dark: { ground: "#222c27", shadow: "#070b09", shine: "#55675d", state: "#a5b2a9", edge: "#46544c", topo: 0.72, sky: { "sky-color": "#0f1a26", "horizon-color": "#2c3a42", "fog-color": "#2c3a42" } },
+  };
+  const look = () => LOOKS[document.documentElement.dataset.look];
+  function paintLook() {
+    if (!ready) return;
+    const { ground, shadow, shine, state: line, topo, sky } = look(), dark = topo < 1;
+    map.setPaintProperty("ground", "background-color", ground);
+    map.setPaintProperty("shade", "hillshade-shadow-color", shadow);
+    map.setPaintProperty("shade", "hillshade-highlight-color", shine);
+    map.setPaintProperty("state", "line-color", line);
+    map.setPaintProperty("topo", "raster-brightness-max", topo);
+    // The roads come as a picture with black names. On dark ground, turn it into its negative and put the colors back.
+    const negative = dark && !$("satellite").checked && !$("topo").checked;
+    for (const [name, value] of [["raster-brightness-min", negative ? 1 : 0], ["raster-brightness-max", negative ? 0 : 1], ["raster-hue-rotate", negative ? 180 : 0]]) map.setPaintProperty("roads", name, value);
+    map.setSky({ ...sky, "fog-ground-blend": 0.7 });
+  }
+  function setLook(name) {
+    document.documentElement.dataset.look = name;
+    $("dark").checked = name === "dark";
+    paintLook(); redraw();
+  }
+
   // ---------- drawing state ----------
   let openPoint = null;
   const pointPopup = new maplibregl.Popup({ className: "point", maxWidth: "290px", offset: 12, closeOnClick: false });
@@ -262,8 +290,9 @@
     map.setPaintProperty("line", "line-width", main(3, 1.5, heavy));
     map.setPaintProperty("casing", "line-width", main(5, 3, heavy + 4));
     // The other trails turn pale, not see-through: a see-through line has dark spots where it meets itself.
-    const color = ["to-color", ["get", "color"]];
-    map.setPaintProperty("line", "line-color", state.selected ? ["case", chosen, color, ["interpolate", ["linear"], 0.55, 0, ["to-color", "#fff"], 1, color]] : color);
+    const color = ["to-color", ["get", "color"]], { edge } = look();
+    map.setPaintProperty("line", "line-color", state.selected ? ["case", chosen, color, ["interpolate", ["linear"], 0.55, 0, ["to-color", edge], 1, color]] : color);
+    map.setPaintProperty("casing", "line-color", state.selected ? ["case", chosen, "#fff", edge] : "#fff");
     map.setPaintProperty("roadwalks", "line-width", ["case", chosen, 2, 1.3]);
     spaceMarkers();
     placeLabels();
@@ -355,12 +384,12 @@
   spot.className = "here";
   const flight = window.flyover({
     map, calm, lift: () => Number($("height").value), onPlay: lighten,
-    onMove(mile, tell) {
+    onMove(mile, tell, crossing) {
       const route = page.routeOf(state.selected), { x, y } = map.project(spotAt(route, mile));
       spot.style.transform = `translate(${x}px, ${y}px)`;
       if (!tell) return;
       page.follow(mile);
-      $("flight-text").textContent = `Mile ${mile.toFixed(1)}, ${Math.round(heightAt(route, mile)).toLocaleString("en-US")} ft`;
+      $("flight-text").textContent = crossing ? "Skipping: outside PA" : `Mile ${mile.toFixed(1)}, ${Math.round(heightAt(route, mile)).toLocaleString("en-US")} ft`;
     },
     onEnd() {
       document.body.classList.remove("flying");
@@ -491,10 +520,26 @@
   for (const id of ["base", "points"]) $(id).open = !phone.matches;
   $("miles").addEventListener("change", () => { spaceMarkers(); placeLabels(); });
   for (const id of ["satellite", "topo", "shade", "roads", "roadwalks"]) {
-    $(id).addEventListener("change", () => map.setLayoutProperty(id, "visibility", $(id).checked ? "visible" : "none"));
+    $(id).addEventListener("change", () => { map.setLayoutProperty(id, "visibility", $(id).checked ? "visible" : "none"); paintLook(); });
     $(`${id}-opacity`)?.addEventListener("input", (e) => map.setPaintProperty(id, "raster-opacity", e.target.value / 100));
   }
   $("names").addEventListener("change", placeLabels);
+  // The look follows the device until someone chooses one here.
+  $("dark").checked = document.documentElement.dataset.look === "dark";
+  $("dark").addEventListener("change", (e) => {
+    const name = e.target.checked ? "dark" : "light";
+    setLook(name);
+    try { localStorage.setItem("look", name); } catch { /* it then lasts until the page is closed */ }
+  });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+    let chosen = null;
+    try { chosen = localStorage.getItem("look"); } catch { /* nothing was kept */ }
+    if (!chosen) setLook(e.matches ? "dark" : "light");
+  });
+  const report = window.reporter({ trails, wayOf: page.wayOf, spotOf: (id, mile) => { const route = page.routeOf(id); return spotAt(route, Math.min(mile, route.miles)); } });
+  const askReport = (about) => { flight.pause(); report.open(about); };
+  $("report-map").addEventListener("click", () => askReport());
+  $("report-page").addEventListener("click", () => askReport({ id: state.selected }));
   $("mode").addEventListener("click", () => whenReady(() => set3d(!state.is3d)));
   $("height").addEventListener("input", (e) => {
     $("height-out").textContent = `${e.target.value}×`;
@@ -529,7 +574,7 @@
   function showPoint(p) {
     popup.remove();
     const el = document.createElement("div");
-    el.innerHTML = '<b></b><p class="kind"></p><p class="rate"><img alt=""><span></span></p><p class="alert"></p><p class="note"></p><p class="far"></p><p class="go"><a target="_blank" rel="noopener">Driving directions</a></p>';
+    el.innerHTML = '<b></b><p class="kind"></p><p class="rate"><img alt=""><span></span></p><p class="alert"></p><p class="note"></p><p class="far"></p><p class="go"><a target="_blank" rel="noopener">Driving directions</a></p><p><button class="link report">Report a problem</button></p>';
     const q = (s) => el.querySelector(s), say = (s, text) => { q(s).hidden = !text; (q(`${s} span`) ?? q(s)).textContent = text || ""; };
     const [id, metres, place] = p.near.find(([t]) => t === state.selected) ?? p.near.find(([t]) => state.shown.has(t));
     const mile = place === null ? null : page.mileOn(id, place).toFixed(1).replace(".0", "");
@@ -542,6 +587,7 @@
     say(".note", [p.ford && "No bridge is mapped here, so you may have to wade.", !p.bad && p.note, level && !p.bad && p.kind !== "Drinking water" && "Treat it before you drink."].filter(Boolean).join(" "));
     say(".far", `${mile === null ? "" : `Mile ${mile} of the ${name}, `}${away(metres)}${mile === null ? ` from the ${name}` : ""}`);
     q(".go").hidden = p.layer !== "parking";
+    q(".report").addEventListener("click", () => askReport({ id, at: mile === null ? null : Number(mile), point: p }));
     q("a").href = `https://www.google.com/maps/dir/?api=1&destination=${p.at[1]},${p.at[0]}`;
     pointPopup.setLngLat(p.at).setDOMContent(el).addTo(map);
     openPoint = p;

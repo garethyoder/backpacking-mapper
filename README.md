@@ -10,15 +10,20 @@ view, with satellite, topo, road and hill-shading layers you can switch on and o
 - **Every trail has a direction**: the way most people walk it, or the one its club or a guidebook
   describes. *Reverse* turns the trail around, and then its miles, climb, chart and markers all count from
   the other end.
-- **A 3D flyover** follows the trail from above, as a drone would. It is a sample, for the Old Loggers Path
-  only: press *Fly over the trail in 3D* on its page. It goes the way the trail runs, so *Reverse* turns it
-  around. Pause it to look around, jump to another mile, or pick a stretch and fly only that.
+- **A 3D flyover** follows any trail from above, as a drone would: press *Fly over the trail in 3D* on its
+  page. It goes the way the trail runs, so *Reverse* turns it around. Pause it to look around, jump to
+  another mile, or pick a stretch and fly only that. Trails over 27 miles are flown faster and from higher
+  up; a shorter stretch of one is flown lower and slower.
 - **Mile markers** stand every 10 miles when you are zoomed out, and every half mile up close.
 - **Road walks** are the parts of a trail with white dashes down the middle. Each trail's page lists them,
   with the names of the roads.
 - **Points of interest** have their own layers: water, shelters, campsites, parking, vistas,
   waterfalls, landmarks, toilets, food and supplies, and lodging.
 - **Water is rated** from a trickle that is often dry in summer to a river that always has water.
+- **Dark mode** follows your device until you switch it on or off above the trail list.
+- **Report a problem** is on the trail list, on every trail's page and on every place you click. It opens a
+  GitHub issue with the trail, mile and position already filled in. Without a GitHub account you can copy the
+  text and send it another way.
 
 ## Open it
 

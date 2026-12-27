@@ -28,10 +28,10 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
   // ---------- the trail being shown ----------
   let now = null;
   const CAMP = {
-    yes: { color: "#2e8b57", key: "Allowed", means: "camping allowed" },
-    limited: { color: "#d9a21b", key: "Limited", means: "camping only in marked places or by permit" },
-    no: { color: "#a3341f", key: "Not allowed", means: "no camping" },
-    ask: { color: "#b9bfb4", key: "Ask first", means: "ask before you camp" },
+    yes: { key: "Allowed", means: "camping allowed" },
+    limited: { key: "Limited", means: "camping only in marked places or by permit" },
+    no: { key: "Not allowed", means: "no camping" },
+    ask: { key: "Ask first", means: "ask before you camp" },
   };
 
   // Miles in the data files run the preferred way. A trail that is turned around counts them from its other end.
@@ -111,12 +111,10 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
         whole() && days[1] > 1 && now.guide.allow?.["*"] !== "no" ? `, or ${days[0] === days[1] ? days[0] : `${days[0]} to ${days[1]}`} days at 8 to 12 miles a day.` : "."));
   }
 
-  // The flyover is a sample, for one trail so far.
-  const FLYOVERS = new Set(["old-loggers"]);
   function flyover() {
     const go = h("button", { id: "fly" }, `Fly over ${whole() ? "the trail" : "this stretch"} in 3D`);
     go.addEventListener("click", () => onFly(now.from, now.to));
-    return FLYOVERS.has(now.trail.id) && go;
+    return go;
   }
 
   const opposite = (go) => (/clockwise/.test(go) ? (go === "clockwise" ? "counterclockwise" : "clockwise") : go.split(" to ").reverse().join(" to "));
@@ -330,7 +328,8 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
     const bottom = lanes.roads + 6, x = (mile) => LEFT + ((mile - from) / (to - from)) * (width - LEFT - RIGHT);
     const g = ground(route, from, to), step = stepFor(Math.max(g.high - g.low, 300), 3, [100, 200, 500, 1000]);
     const low = Math.floor(g.low / step) * step, high = Math.max(Math.ceil(g.high / step) * step, low + 300), y = (feet) => floor - ((feet - low) / (high - low)) * tall;
-    const { color } = now.trail, out = svg("svg", { width, height: bottom + 18, "aria-hidden": "true" });
+    chart.style.setProperty("--trail", now.trail.color);
+    const out = svg("svg", { width, height: bottom + 18, "aria-hidden": "true" });
     const text = (words, set) => { const el = svg("text", set); el.textContent = words; return el; };
 
     for (let feet = low; feet <= high; feet += step) out.append(svg("line", { x1: LEFT, x2: width - RIGHT, y1: y(feet), y2: y(feet), class: "grid" }), text(`${n(feet)}${feet + step > high ? " ft" : ""}`, { x: LEFT - 8, y: y(feet) + 4, class: "end" }));
@@ -355,7 +354,7 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
         for (const j of a === b ? [a] : [Math.min(a, b), Math.max(a, b)]) dots.push(`${clamp(x(leg.from + j * per), LEFT, width - RIGHT).toFixed(1)},${y(leg.heights[j]).toFixed(1)}`);
       }
       const ends = [Math.max(from, leg.from), Math.min(to, leg.to)].map((m) => x(m).toFixed(1));
-      out.append(svg("path", { d: `M${ends[0]},${floor}L${dots.join("L")}L${ends[1]},${floor}Z`, fill: color, "fill-opacity": 0.12 }), svg("path", { d: `M${dots.join("L")}`, fill: "none", stroke: color, "stroke-width": 2, "stroke-linejoin": "round" }));
+      out.append(svg("path", { d: `M${ends[0]},${floor}L${dots.join("L")}L${ends[1]},${floor}Z`, style: "fill: var(--own); fill-opacity: var(--shade, 0.12)" }), svg("path", { d: `M${dots.join("L")}`, fill: "none", style: "stroke: var(--own)", "stroke-width": 2, "stroke-linejoin": "round" }));
       if (leg.to < route.miles && leg.to < to) out.append(svg("line", { x1: ends[1], x2: ends[1], y1: TOP, y2: bottom, class: "break" }));
     }
 
@@ -365,20 +364,20 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
     for (const { p, mile } of of("water").sort((a, b) => (a.p.rate ?? 0) - (b.p.rate ?? 0))) {
       const px = clamp(x(mile), LEFT + 1, width - RIGHT - 1), level = levels.find((l) => l.id === levelOf(p));
       if (p.bad) out.append(svg("path", { d: `M${px - 3},${lanes.water - 8}l6,6m0,-6l-6,6`, class: "bad" }));
-      else if (p.rate) out.append(svg("line", { x1: px, x2: px, y1: lanes.water, y2: lanes.water - TICK[p.rate], stroke: level.color, "stroke-width": 2 }));
-      else out.append(svg("circle", { cx: clamp(px, LEFT + 4, width - RIGHT - 4), cy: lanes.water - 5, r: 3, fill: "#fff", stroke: level.color, "stroke-width": 1.75 }));
+      else if (p.rate) out.append(svg("line", { x1: px, x2: px, y1: lanes.water, y2: lanes.water - TICK[p.rate], style: `stroke: var(--${level.id})`, "stroke-width": 2 }));
+      else out.append(svg("circle", { cx: clamp(px, LEFT + 4, width - RIGHT - 4), cy: lanes.water - 5, r: 3, style: "fill: var(--field); stroke: var(--w3)", "stroke-width": 1.75 }));
     }
     for (const { p, mile } of of("camp", "shelter").filter((s) => !s.p.kind.startsWith("Unconfirmed")).sort((a, b) => (a.p.layer < b.p.layer ? -1 : 1))) {
       const px = clamp(x(mile), LEFT + 5, width - RIGHT - 5), base = lanes.beds;
-      out.append(svg("path", { d: p.layer === "camp" ? `M${px - 5},${base}h10l-5,-10z` : `M${px - 5},${base}v-6l5,-5l5,5v6z`, fill: kinds[p.layer].color, class: "mark" }));
+      out.append(svg("path", { d: p.layer === "camp" ? `M${px - 5},${base}h10l-5,-10z` : `M${px - 5},${base}v-6l5,-5l5,5v6z`, style: `fill: var(--${p.layer})`, class: "mark" }));
     }
     for (const w of roadWalks()) out.append(svg("rect", { x: x(w.from), y: lanes.roads - LANE.roads, width: Math.max(1, x(w.to) - x(w.from)), height: LANE.roads, class: "road" }));
     for (const l of clip(now.land)) {
       const a = x(l.from), wide = Math.max(1, x(l.to) - a - 1);
-      out.append(svg("rect", { x: a, y: lanes.camp - LANE.camp, width: wide, height: LANE.camp, fill: l.camp === "no" ? "url(#no-camping)" : CAMP[l.camp].color }));
+      out.append(svg("rect", { x: a, y: lanes.camp - LANE.camp, width: wide, height: LANE.camp, fill: l.camp === "no" ? "url(#no-camping)" : `var(--${l.camp})` }));
     }
-    const hatch = svg("pattern", { id: "no-camping", width: 5, height: 5, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, svg("rect", { width: 5, height: 5, fill: CAMP.no.color }), svg("rect", { width: 1.6, height: 5, fill: "#fbfaf5" }));
-    cross = svg("g", { class: "cross", visibility: "hidden" }, svg("line", { y1: TOP, y2: bottom }), svg("circle", { r: 4.5, fill: color }));
+    const hatch = svg("pattern", { id: "no-camping", width: 5, height: 5, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, svg("rect", { width: 5, height: 5, style: "fill: var(--no)" }), svg("rect", { width: 1.6, height: 5, style: "fill: var(--paper)" }));
+    cross = svg("g", { class: "cross", visibility: "hidden" }, svg("line", { y1: TOP, y2: bottom }), svg("circle", { r: 4.5, style: "fill: var(--own)" }));
     out.append(svg("defs", {}, hatch), cross);
     plot = { x, y, width, floor, bottom, mile: (px) => clamp(from + ((px - LEFT) / (width - LEFT - RIGHT)) * (to - from), from, to) };
     chart.replaceChildren(out, tip);
@@ -386,8 +385,8 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
   }
 
   function writeKey() {
-    const water = (level) => { const el = svg("svg", { width: 10, height: 20 }); el.append(level.id === "spring" ? svg("circle", { cx: 5, cy: 14, r: 3, fill: "#fff", stroke: level.color, "stroke-width": 1.75 }) : svg("line", { x1: 5, x2: 5, y1: 19, y2: 19 - TICK[level.rate], stroke: level.color, "stroke-width": 2 })); return h("span", {}, el, level.short); };
-    const bed = (layer, d, name) => { const el = svg("svg", { width: 12, height: 12 }); el.append(svg("path", { d, fill: kinds[layer].color })); return h("span", {}, el, name); };
+    const water = (level) => { const el = svg("svg", { width: 10, height: 20 }); el.append(level.id === "spring" ? svg("circle", { cx: 5, cy: 14, r: 3, style: "fill: var(--field); stroke: var(--w3)", "stroke-width": 1.75 }) : svg("line", { x1: 5, x2: 5, y1: 19, y2: 19 - TICK[level.rate], style: `stroke: var(--${level.id})`, "stroke-width": 2 })); return h("span", {}, el, level.short); };
+    const bed = (layer, d, name) => { const el = svg("svg", { width: 12, height: 12 }); el.append(svg("path", { d, style: `fill: var(--${layer})` })); return h("span", {}, el, name); };
     const bad = svg("svg", { width: 10, height: 12 });
     bad.append(svg("path", { d: "M2,3l6,6m0,-6l-6,6", class: "bad" }));
     $("key").replaceChildren(
@@ -540,6 +539,8 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
     // The flight is at this mile. Someone who is pointing at the chart comes first, but a finger that is long gone does not.
     follow(mile) { if (now && plot && !chart.matches(mouse.matches ? ":hover, :focus-visible" : ":focus-visible")) point(clamp(mile, now.from, now.to)); },
     routeOf, mileOn, roadsOf,
+    // Which way the miles of a trail are counted now.
+    wayOf(id) { const { go } = guides[id].way; return turned.has(id) ? opposite(go) : go; },
     // The road that the trail being shown follows at this mile, if it does.
     roadAt: (mile) => roadAt(mile)?.name,
   };

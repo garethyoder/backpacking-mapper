@@ -3,6 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<script>
+  // Before anything is drawn, so that a dark page does not start with a white flash.
+  {
+    let look = null;
+    try { look = localStorage.getItem("look"); } catch { /* nothing was kept */ }
+    document.documentElement.dataset.look = look ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  }
+</script>
 <title>Pennsylvania backpacking map</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
@@ -18,6 +27,10 @@
         <label class="check"><input id="hide-limited" type="checkbox"> Overnight trails only</label>
         <span><button id="all" class="link">Show all</button> <button id="none" class="link">Hide all</button></span>
       </div>
+      <div class="row">
+        <label class="check"><input id="dark" type="checkbox"> Dark mode</label>
+        <button id="report-map" class="link">Report a problem</button>
+      </div>
     </header>
     <ul id="list"></ul>
     <footer>Routes, places and heights from © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, USGS,
@@ -26,7 +39,7 @@
   </div>
   <article id="trail" aria-labelledby="trail-name" hidden>
     <header>
-      <button id="back" class="link">‹ All trails</button>
+      <div class="row"><button id="back" class="link">‹ All trails</button> <button id="report-page" class="link">Report a problem</button></div>
       <h2 id="trail-name"></h2>
       <p id="trail-where"></p>
     </header>
@@ -82,6 +95,28 @@
     <div id="key"></div>
   </section>
 </main>
+<dialog id="report" aria-labelledby="report-title">
+  <form id="report-form">
+    <h2 id="report-title">Report a problem or correction</h2>
+    <label>About <select id="report-trail"></select></label>
+    <p id="report-place"></p>
+    <label id="report-where">Mile, if you know it <input id="report-mile" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label>What is it about? <select id="report-kind" required>
+      <option value="">Choose one</option>
+      <option value="Water">Water: dry, moved or missing</option>
+      <option value="Closure">Trail closed, detour or bridge out</option>
+      <option value="Route">Route is wrong on the map</option>
+      <option value="Place">Shelter, campsite, parking or other place</option>
+      <option value="Rules">Camping rules, permits or phone numbers</option>
+      <option value="Map">The map does not work properly</option>
+      <option value="Other">Something else</option></select></label>
+    <label>What did you find, and what should it say? <textarea id="report-text" rows="5" maxlength="1500" required></textarea></label>
+    <label>Date you were there, if you were <input id="report-date" type="date"></label>
+    <p class="small">Reports are public. They go to this map’s page on GitHub, which needs a free account. You can read yours over there before you send it.</p>
+    <p id="report-said" role="status"></p>
+    <div class="row"><button id="report-send" class="main">Continue to GitHub</button> <button id="report-copy">Copy the text</button> <button id="report-close" type="button" class="link">Close</button></div>
+  </form>
+</dialog>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="data/trails.js"></script>
 <script src="data/profiles.js"></script>
@@ -90,6 +125,7 @@
 <script src="measure.js"></script>
 <script src="trail.js"></script>
 <script src="fly.js"></script>
+<script src="report.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
