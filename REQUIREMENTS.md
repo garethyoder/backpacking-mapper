@@ -64,6 +64,7 @@ The wording follows the original requests. M1 is the first version of the map, f
 | M12 | The map has more water and other points of interest than the first set | Built | 2026-12-25 |
 | M13 | Water shows how reliable it is, from a trickle that might dry up to a reliable stream or river | Built | 2026-12-25 |
 | M14 | Road walks are marked, because that is what people commonly do where a trail has a gap | Built | 2026-12-25 |
+| M15 | The elevation chart has a close button, to the right of *Hide* | Built | 2026-12-27 |
 
 ### Trails on the map
 
@@ -112,6 +113,10 @@ The wording follows the original requests. M1 is the first version of the map, f
 | --- | --- | --- | --- |
 | S1 | The settings are together in one menu in the upper right, on phones and on computers | Built | 2026-12-27 |
 | S2 | The menu has "Send to phone", with a QR code that opens the GitHub Pages address | Check on a phone | 2026-12-27 |
+| S3 | On a computer, the button that shows or hides the list of trails is in the upper right of the list while it is open, and in the upper left of the screen when it is closed | Built | 2026-12-27 |
+| S4 | The list opens and closes with a quick animation | Built | 2026-12-27 |
+| S5 | The buttons on the map look alike | Built | 2026-12-27 |
+| S6 | The sources, terms and privacy lines under the list are in small print | Built | 2026-12-27 |
 
 ### Home screen shortcut
 
@@ -127,6 +132,9 @@ The wording follows the original requests. M1 is the first version of the map, f
 | --- | --- | --- | --- |
 | D1 | All requirements are in one product requirements document, which is updated with every new one | Built | 2026-12-27 |
 | D2 | The README and AGENTS.md describe the project as it is now | Built | 2026-12-27 |
+| D3 | Terms and conditions and a privacy policy come after "Carry a current official map" under the list of trails | Built | 2026-12-27 |
+| D4 | The version is to the right of the privacy policy, as major.minor.patch | Built | 2026-12-27 |
+| D5 | Every update is in the changelog, and its version matches the one on the map | Built | 2026-12-27 |
 
 ## Done when
 
@@ -138,6 +146,7 @@ Open `index.html` and go through this before a change counts as done:
 | --- | --- | --- |
 | M1 | Press *3D view* | All 29 trails are on the map, and it has hills |
 | S1 | Press *Settings* | The menu opens beside the map and stays open while the map is used |
+| S3 | Press *Hide*, then *Trail list* | The list goes and comes back, and the button moves from its corner to the map's |
 | M2 | Switch *Roads* on and off | Roads come and go, under the trails |
 | M3, M4 | Click a trail, then drag across its chart | Its page and chart open, and then cover only that stretch |
 | M5, M11, M12 | Zoom in on a trail and use the switches under *Points of interest* | Each kind comes and goes, vistas too |
@@ -184,6 +193,11 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - A report opens a filled-in issue on GitHub. Nothing is sent until the person sends it there (M10).
 - Apart from the settings menu, the computer version keeps its own layout. The phone pages show only on phones and
   tablets (S1).
+- With a trail open, the same button hides and shows the trail's page. The 3D button moves over for it (S3).
+- On a phone, where that line is not shown, the terms and the privacy policy are in the settings (D3).
+- A closed chart comes back with a link on the trail's page, or with another trail. On a phone the chart is a part of the
+  page and has only *Hide* (M15).
+- The version is 0.6.0. It becomes 1.0.0 once the map has been tried on real phones (D4).
 - 3D view keeps its own button in the upper left, outside the settings menu (S1).
 - The QR code opens the main map, not the trail that is on the screen (S2).
 - The offer for the home screen shows on the map until someone taps *Not now*. *Saved* always has it (H2, H3).
@@ -219,6 +233,7 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 ## Still open
 
 - [ ] Try it on a real iPhone and a real Android phone, with the list under *On a real phone*.
+- [ ] Have someone who knows the law read the terms and the privacy policy (D3).
 - [ ] Send one real problem report, to see that it arrives (M10). The tests stop before sending.
 - [ ] Merge the pull request that brings the trail pages, side trails and phone app together.
 
@@ -232,3 +247,9 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-27 | M1 to M10 reworded to match the original requests. M1 took satellite, topo and hill shading from M2. M5 was "Points of interest, with vistas, and water rated by how reliable it is", and M6 was "Road walks and mile markers": these are now also M11, M13 and M14. The details of M3, M9 and M10 moved to *Decided while building* |
 | 2026-12-27 | M11 to M14 added, from the same requests, and what has to pass on a computer |
 | 2026-12-27 | S1 changed: it did not name computers. T1 and T2 are now in the phone app too |
+| 2026-12-27 | S3 added: where the button for the list is |
+| 2026-12-27 | D3 added: terms and conditions, and a privacy policy |
+| 2026-12-27 | S4 and S5 added: the animation of the list, and buttons that match |
+| 2026-12-27 | S6 added: smaller print under the list |
+| 2026-12-27 | M15 added: a close button for the chart |
+| 2026-12-27 | D4 and D5 added: the version and the changelog |

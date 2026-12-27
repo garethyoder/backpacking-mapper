@@ -18,6 +18,98 @@ test("on a computer nothing of the phone's pages shows, and the trail page works
   expect(errors).toEqual([]);
 });
 
+test("the button for the list is in the corner of the panel, then in the corner of the map", async ({ page }) => {
+  const errors = await open(page, { id: null }), button = page.locator("#toggle-panel"), box = (at) => page.locator(at).boundingBox();
+  const inPanel = async () => { const [b, p] = [await button.boundingBox(), await box("#panel")]; expect(p.x + p.width - b.x - b.width).toBeLessThan(20); expect(b.y).toBeLessThan(20); };
+  await inPanel();
+  await button.click();
+  await expect(page.locator("#panel")).toBeHidden();
+  await expect(page.locator("body")).not.toHaveClass(/sliding/);
+  const [b, l] = [await button.boundingBox(), await box("#layers")];
+  expect(Math.max(b.x, b.y)).toBeLessThan(20);
+  expect(l.x).toBeGreaterThan(b.x + b.width);
+  await button.click();
+  await page.getByRole("button", { name: /Old Loggers Path/ }).click();
+  await inPanel();
+  expect(errors).toEqual([]);
+});
+
+test("the buttons on the map have the same space around their words", async ({ page }) => {
+  const errors = await open(page, { id: null });
+  await page.click("#toggle-panel");
+  for (const id of [null, "loyalsock"]) {
+    if (id) await page.evaluate((id) => app.select(id), id);
+    await expect(page.locator("#toggle-panel")).toHaveText(id ? "» Trail details" : "» Trail list");
+    await page.waitForTimeout(300); // the button grows to its new words
+    const seen = await page.evaluate(() => ["toggle-panel", "mode", "settings-open"].map((id) => {
+      const button = document.getElementById(id), words = document.createRange(), b = button.getBoundingClientRect();
+      words.selectNodeContents(button);
+      const w = words.getBoundingClientRect();
+      return { left: w.left - b.left, right: b.right - w.right, top: b.top, height: b.height, from: b.left, to: b.right };
+    }));
+    for (const { left, right, top, height } of seen) {
+      expect(Math.abs(left - 14)).toBeLessThan(1.1);
+      expect(Math.abs(right - 14)).toBeLessThan(1.1);
+      expect([top, height]).toEqual([10, 40]);
+    }
+    expect(Math.abs(seen[1].from - seen[0].to - 10)).toBeLessThan(1.1);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("the list slides out to the side and back in, and the map stays still", async ({ page }) => {
+  const errors = await open(page, { id: null });
+  const slide = () => page.evaluate(() => new Promise((done) => {
+    const spot = () => app.map.project([-77.5, 41]).x + app.map.getContainer().getBoundingClientRect().left, before = spot(), seen = [];
+    document.getElementById("toggle-panel").click();
+    const step = () => {
+      if (!document.body.classList.contains("sliding")) return done({ seen, moved: Math.abs(spot() - before) });
+      const { left, width } = document.getElementById("panel").getBoundingClientRect();
+      if (width) seen.push(left);
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }));
+  for (const way of [-1, 1]) {
+    const { seen, moved } = await slide();
+    expect(seen.some((left) => left < -20 && left > -330)).toBe(true);
+    expect(seen.every((left, i) => !i || (left - seen[i - 1]) * way >= 0)).toBe(true);
+    expect(moved).toBeLessThan(2);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("the chart can be closed, and comes back from the trail's page or with another trail", async ({ page }) => {
+  const errors = await open(page), chart = page.locator("main > #profile"), show = page.getByRole("button", { name: "Show elevation chart" });
+  const high = () => page.evaluate(() => app.map.getContainer().offsetHeight), before = await high();
+  await expect(show).toBeHidden();
+  await page.getByRole("button", { name: "Close the elevation chart" }).click();
+  await expect(chart).toBeHidden();
+  expect(await high()).toBeGreaterThan(before + 100);
+  await show.click();
+  await expect(chart).toBeVisible();
+  await expect(page.locator("#chart svg")).toBeVisible();
+  await page.click("#chart-close");
+  await page.evaluate(() => app.select("loyalsock"));
+  await expect(chart).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the terms and the privacy policy open from under the list", async ({ page }) => {
+  const errors = await open(page, { id: null });
+  const [policy, version] = [await page.locator("#browse footer").getByRole("button", { name: "Privacy policy" }).boundingBox(), page.locator("#browse footer .version")];
+  await expect(version).toHaveText(/^Version \d+\.\d+\.\d+$/);
+  expect((await version.boundingBox()).x).toBeGreaterThan(policy.x + policy.width);
+  expect(Math.abs((await version.boundingBox()).y - policy.y)).toBeLessThan(policy.height);
+  for (const [name, id] of [["Terms and conditions", "terms"], ["Privacy policy", "privacy"]]) {
+    await page.locator("#browse footer").getByRole("button", { name }).click();
+    await expect(page.locator(`#${id}`)).toBeVisible();
+    await page.locator(`#${id} .shut`).click();
+    await expect(page.locator(`#${id}`)).toBeHidden();
+  }
+  expect(errors).toEqual([]);
+});
+
 test("the settings are in one menu, which sends the map to a phone", async ({ page }) => {
   const errors = await open(page);
   await expect(page.locator("#settings")).toBeHidden();

@@ -546,6 +546,10 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
     $("fold").setAttribute("aria-expanded", !folded);
     draw();
   });
+  // Only where the chart runs under the map. On a phone it is a part of the trail's page.
+  const closeChart = (yes) => document.body.classList.toggle("chart-closed", yes);
+  $("chart-close").addEventListener("click", () => { closeChart(true); $("chart-show").focus({ preventScroll: true }); });
+  $("chart-show").addEventListener("click", () => { closeChart(false); $("chart-close").focus({ preventScroll: true }); });
   const showKey = (show) => { $("key").hidden = !show; $("key-toggle").setAttribute("aria-expanded", show); };
   $("key-toggle").addEventListener("click", () => showKey($("key").hidden));
   showKey(innerWidth > 900);
@@ -562,6 +566,7 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
       now = load(id);
       at = null;
       tip.hidden = true;
+      closeChart(false);
       $("trail-name").replaceChildren(swatch(now.guide.blaze, true), now.trail.name);
       $("trail-where").textContent = now.trail.where;
       showSection();

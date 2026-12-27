@@ -5,7 +5,7 @@ view, with satellite, topo, road and hill-shading layers you can switch on and o
 an iPhone or Android phone, with a walking mode and maps for places without service.
 
 [REQUIREMENTS.md](REQUIREMENTS.md) lists what it has to do and how far along that is. [AGENTS.md](AGENTS.md) is for
-working on the code.
+working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each version.
 
 - **Click a trail** for its page: an elevation chart, climb, walking time, water, camping rules,
   shelters and campsites, parking, food and lodging, connecting trails, notices and phone numbers.
@@ -31,6 +31,8 @@ working on the code.
 - **Settings**, in the upper right, has the map layers, points of interest, dark mode and *Send to phone*, which
   shows a QR code to scan.
 - **Dark mode** follows your device until you switch it on or off in the settings.
+- **Hide** and **Trail list**, in the upper left on a computer, close and open the list of trails.
+- **Terms and conditions** and the **privacy policy** are under the list of trails, and on a phone in the settings.
 - **Report a problem** is in the settings, on every trail's page and on every place you click. It opens a
   GitHub issue with the trail, mile and position already filled in. Without a GitHub account you can copy the
   text and send it another way.
