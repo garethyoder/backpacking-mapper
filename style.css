@@ -59,6 +59,7 @@ input[type=range] { accent-color: var(--on); width: 100%; }
 #list small { color: var(--soft); font-size: 13px; }
 #list .where { grid-column: 1 / -1; }
 #list .empty { display: block; padding: 20px 16px; color: var(--soft); }
+.pull { display: none; }
 #browse footer { padding: 8px 16px 6px; font-size: 11px; line-height: 1.4; color: var(--soft); border-top: 1px solid var(--line); }
 
 /* ---------- side panel: one trail ---------- */
@@ -130,7 +131,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 #settings { z-index: 6; top: 58px; right: 10px; width: 262px; max-height: calc(100% - 70px); overflow-y: auto; overscroll-behavior: contain; padding: 12px; font-size: 14px; }
 #settings > .check { display: flex; margin-top: 6px; min-height: 36px; }
 #settings > .link { margin-top: 6px; border-top: 1px solid var(--line); width: 100%; text-align: left; padding-top: 10px; }
-#layers button, #send-open { width: 100%; padding: 0 14px; min-height: 40px; border: 1px solid var(--fill); border-radius: 6px; background: var(--fill); color: #fff; font-weight: 600; }
+#layers button, #send-open, #share-map { width: 100%; padding: 0 14px; min-height: 40px; border: 1px solid var(--fill); border-radius: 6px; background: var(--fill); color: #fff; font-weight: 600; }
 /* The buttons on the map look alike: 3D view, the one for the list, and Settings. */
 #layers #mode[aria-pressed=false] { background: none; color: inherit; border: 0; border-radius: 8px; }
 #layers button[aria-pressed=true] { background: var(--field); color: var(--on); border-color: var(--on); }
@@ -287,6 +288,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 #send { width: min(380px, calc(100% - 24px)); padding: 16px 18px; }
 #qr { display: block; width: min(260px, 100%); margin: 12px auto 0; border-radius: 6px; }
 #send-link { overflow-wrap: anywhere; font-weight: 600; }
+#share-map { display: none; }
 #send .small { color: var(--soft); font-size: 13px; }
 #send-copy { min-height: 40px; padding: 0 14px; border: 1px solid var(--on); border-radius: 6px; background: var(--field); color: var(--on); font-weight: 600; }
 .maplibregl-ctrl-top-right { top: 48px; }
@@ -314,6 +316,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   body { --in-panel: 0px; }
   #settings .legal { display: flex; font-size: 13.5px; } /* the footer of the list is not there on a phone */
   .legal .link { min-height: 40px; }
+  .pull { display: block; width: 44px; height: 5px; margin: -8px auto 10px; border-radius: 3px; background: var(--edge); }
   body, main { overscroll-behavior: none; }
   #map, #tabs, #walk { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   button { touch-action: manipulation; }
@@ -430,7 +433,8 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   #settings .check { min-height: 40px; }
   #settings input[type=checkbox] { width: 22px; height: 22px; }
   #settings .levels .check { min-height: 36px; }
-  #send-open { min-height: 44px !important; }
+  #send-open { display: none; }
+  #share-map { display: block; min-height: 44px; }
   .flying :is(#settings-open, #settings) { display: none; }
   .maplibregl-ctrl-top-right { right: env(safe-area-inset-right); }
   #flight { bottom: calc(10px + env(safe-area-inset-bottom)); }

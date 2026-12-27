@@ -4,7 +4,7 @@
 const VERSION = "dev";
 const OURS = "backpacking-mapper-"; // other sites under the same address have files here too
 const NAME = `${OURS}${VERSION}`;
-const FILES = ["./", "style.css", "vendor/maplibre-gl.css", "vendor/maplibre-gl.js", "data/trails.js", "data/profiles.js", "data/points.js", "data/sides.js", "data/guide.js",
+const FILES = ["./", "style.css", "vendor/maplibre-gl.css", "vendor/maplibre-gl.js", "data/trails.js", "data/profiles.js", "data/points.js", "data/sides.js", "data/states.js", "data/guide.js",
   "el.js", "blaze.js", "measure.js", "ahead.js", "store.js", "offline.js", "backup.js", "install.js", "trail.js", "fly.js", "report.js", "app.js", "settings.js", "record.js", "plan.js", "walk.js", "practice.js", "phone.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 

@@ -26,6 +26,7 @@
 <aside id="panel" aria-label="Trails">
   <div id="browse">
     <header>
+      <i class="pull" aria-hidden="true"></i>
       <h1>Pennsylvania backpacking trails</h1>
       <label class="search"><span class="sr">Find a trail</span>
         <input id="search" type="search" placeholder="Find a trail or place" autocomplete="off"></label>
@@ -67,6 +68,7 @@
     <button id="settings-open" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15.5" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8.5" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span>Settings</span></button>
     <section id="settings" aria-label="Settings" hidden>
       <button id="send-open">Send to phone</button>
+      <button id="share-map">Share</button>
       <label class="check"><input id="dark" type="checkbox"> Dark mode</label>
       <details id="base" open><summary>Map layers</summary>
         <div class="layer"><label class="check"><input id="satellite" type="checkbox"> Satellite</label>
@@ -184,7 +186,7 @@
     <li><b>Links</b> open other sites, which have their own policies. Driving directions send Google Maps the place you want to go to.</li>
   </ul>
   <h3>What you choose to share</h3>
-  <p>A problem report becomes public on GitHub under your account there, with the trail, the place and what you wrote. Nothing is sent until you send it on GitHub. A hike leaves your phone only if you share its file, which shows where you walked and when. “Save my things” puts your goals, markers and all of your hikes in one file, so choose with care who gets it.</p>
+  <p>A problem report becomes public on GitHub under your account there, with the trail, the place and what you wrote. Nothing is sent until you send it on GitHub. <i>Share</i> in the settings passes only the address of this map to the app you pick. A hike leaves your phone only if you share its file, which shows where you walked and when. “Save my things” puts your goals, markers and all of your hikes in one file, so choose with care who gets it.</p>
   <h3>Questions and changes</h3>
   <p>Ask on <a href="https://github.com/garethyoder/backpacking-mapper/issues" target="_blank" rel="noopener">this map’s page on GitHub</a>. Questions there are public. If this policy changes, so does the date at the top.</p>
   <div class="row"><button class="shut">Close</button></div>
@@ -216,6 +218,7 @@
 <script src="data/profiles.js"></script>
 <script src="data/points.js"></script>
 <script src="data/sides.js"></script>
+<script src="data/states.js"></script>
 <script src="data/guide.js"></script>
 <script src="el.js"></script>
 <script src="blaze.js"></script>

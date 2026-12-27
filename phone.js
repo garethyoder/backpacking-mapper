@@ -55,6 +55,45 @@
   }).observe($("panel"));
   phone.addEventListener("change", () => { if (!phone.matches) { walker.stop(); showTab("trails"); } });
 
+  // Swiping down closes the list of trails. If the list is scrolled down, the finger scrolls it up first.
+  {
+    const panel = $("panel"), list = $("list");
+    let from = null, pulled = 0, last = null;
+    const back = () => { panel.style.transition = app.calm ? "" : "transform 0.18s ease-out"; panel.style.transform = ""; };
+    $("browse").addEventListener("touchstart", (e) => {
+      if (from && pulled) back();
+      const { clientX: x, clientY: y } = e.touches[0];
+      from = phone.matches && e.touches.length === 1 && !(list.contains(e.target) && list.scrollTop > 0) ? { x, y } : null;
+      pulled = 0;
+    }, { passive: true });
+    $("browse").addEventListener("touchmove", (e) => {
+      if (!from) return;
+      const { clientX: x, clientY: y } = e.touches[0], down = y - from.y;
+      // The first few pixels tell whether this is a pull down or something else.
+      if (!pulled) {
+        if (e.touches.length > 1 || down < 0 || Math.abs(x - from.x) > Math.max(down, 6)) { from = null; return; }
+        if (e.cancelable) e.preventDefault(); // or the phone starts to scroll, and takes the finger away from us
+        if (down < 6) return;
+        panel.style.transition = "none";
+      } else if (e.cancelable) e.preventDefault();
+      last = { ...(last?.now ?? { y, at: e.timeStamp }), now: { y, at: e.timeStamp } };
+      pulled = Math.max(down, 1);
+      panel.style.transform = `translateY(${pulled}px)`;
+    }, { passive: false });
+    const done = (e) => {
+      if (!from || !pulled) { from = last = null; return; }
+      const speed = last && last.now.at > last.at ? (last.now.y - last.y) / (last.now.at - last.at) : 0; // pixels in a millisecond
+      const close = e.type === "touchend" && (pulled > 90 || (pulled > 24 && speed > 0.5));
+      from = last = null; pulled = 0;
+      if (!close) { back(); return; }
+      const shut = () => { panel.style.transition = panel.style.transform = ""; app.setPanel(false); };
+      if (app.calm) { shut(); return; }
+      const slide = panel.animate([{ transform: panel.style.transform }, { transform: "translateY(100%)" }], { duration: 160, easing: "ease-out", fill: "forwards" });
+      slide.finished.then(() => { shut(); slide.cancel(); }, shut);
+    };
+    for (const event of ["touchend", "touchcancel"]) $("browse").addEventListener(event, done);
+  }
+
   // Holding a finger on the map. Not every phone tells the page about it, so this counts the time itself.
   let hold = 0;
   const letGo = () => { clearTimeout(hold); hold = 0; };

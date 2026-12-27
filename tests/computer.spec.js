@@ -119,6 +119,7 @@ test("the settings are in one menu, which sends the map to a phone", async ({ pa
   expect(await page.evaluate(() => document.documentElement.dataset.look)).toBe("dark");
   await page.locator("#settings").getByLabel("Topo map").check();
   expect(await page.evaluate(() => app.map.getLayoutProperty("topo", "visibility"))).toBe("visible");
+  await expect(page.locator("#share-map")).toBeHidden();
   await page.getByRole("button", { name: "Send to phone" }).click();
   await expect(page.locator("#qr")).toBeVisible();
   await expect(page.locator("#send-link")).toHaveAttribute("href", /^https:\/\/[a-z0-9.-]+\/([\w-]+\/)?$/);
@@ -172,4 +173,26 @@ test("a new version waits for a yes", async ({ page, request }) => {
   await Promise.all([page.waitForEvent("load"), page.locator("#toast").getByText("Update").click()]);
   await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(["backpacking-mapper-two"]);
   await request.get("__version/");
+});
+
+test("the other states have outlines, in light and dark, and Pennsylvania keeps its own", async ({ page }) => {
+  const errors = await open(page, { id: null });
+  const seen = (lng, lat, zoom) => page.evaluate(async ([center, z]) => {
+    app.map.jumpTo({ center, zoom: z });
+    await new Promise((ok) => app.map.once("idle", ok));
+    return app.map.queryRenderedFeatures({ layers: ["states"] }).length;
+  }, [[lng, lat], zoom]);
+  expect(await seen(-74.3, 41.2, 9)).toBeGreaterThan(0); // New York and New Jersey
+  expect(await seen(-109.05, 37, 7)).toBeGreaterThan(0); // Four Corners
+  expect(await seen(-155.6, 19.6, 7)).toBeGreaterThan(0); // Hawaii
+  expect(await seen(-77.7, 41, 9)).toBe(0); // the middle of Pennsylvania
+  const color = () => page.evaluate(() => ["state", "states"].map((id) => app.map.getPaintProperty(id, "line-color")));
+  const [light, same] = await color();
+  expect(same).toBe(light);
+  await page.getByRole("button", { name: "Settings" }).click();
+  await page.locator("#settings").getByLabel("Dark mode").check();
+  const [dark, too] = await color();
+  expect(too).toBe(dark);
+  expect(dark).not.toBe(light);
+  expect(errors).toEqual([]);
 });

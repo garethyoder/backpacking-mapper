@@ -53,13 +53,12 @@ for (const [name, engine] of SIZES) {
         });
         expect(bad, tab).toEqual([]);
       }
-      // The settings fit above the bar, over the walking sheet, and a code fits on the screen.
+      // The settings fit above the bar, over the walking sheet, and have Share in the place of the code.
       await page.getByRole("button", { name: "Settings" }).click();
       const fits = (id) => page.evaluate((name) => { const r = document.getElementById(name).getBoundingClientRect(), bar = name === "settings" ? document.getElementById("tabs").getBoundingClientRect().top : innerHeight; return r.width > 100 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= bar + 1; }, id);
       expect(await fits("settings")).toBe(true);
-      await page.getByRole("button", { name: "Send to phone" }).click();
-      expect(await fits("send")).toBe(true);
-      await page.locator("#send-close").click();
+      await expect(page.locator("#send-open")).toBeHidden();
+      expect((await page.locator("#share-map").boundingBox()).height).toBeGreaterThanOrEqual(43.5);
       expect(errors).toEqual([]);
     } finally { await browser.close(); }
   });
