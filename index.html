@@ -67,6 +67,13 @@
         <div class="layer"><label class="check"><input id="names" type="checkbox" checked> Trail names</label></div>
         <div class="layer"><label class="check"><input id="miles" type="checkbox" checked> <span>Mile markers <small id="miles-hint"></small></span></label></div>
         <div class="layer"><label class="check"><input id="roadwalks" type="checkbox" checked> Road walks <i class="sample"></i></label></div>
+        <div class="layer"><label class="check"><input id="sides" type="checkbox" checked> <span>Side trails <small id="lines-hint">zoom in or pick a trail</small></span></label></div>
+        <div id="lines" hidden>
+          <p id="lines-main"></p>
+          <p id="lines-side"><span>Side trail</span></p>
+          <p id="lines-plain"><span>Blazes not known</span></p>
+          <small>Colors match the blazes</small>
+        </div>
       </details>
       <details id="points" open><summary>Points of interest</summary>
         <p id="zoom-hint">Zoom in to see these.</p></details>
@@ -121,7 +128,9 @@
 <script src="data/trails.js"></script>
 <script src="data/profiles.js"></script>
 <script src="data/points.js"></script>
+<script src="data/sides.js"></script>
 <script src="data/guide.js"></script>
+<script src="blaze.js"></script>
 <script src="measure.js"></script>
 <script src="trail.js"></script>
 <script src="fly.js"></script>

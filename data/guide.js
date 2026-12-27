@@ -6,6 +6,7 @@
 //        "*" covers the whole trail, "private" is private or other land, and anything else is the start of a name.
 // way: the direction most people or guides take, and why. The miles in the data files run this way. Where the
 //      sources do not favor one, `either` is set, and this is only the direction shown first.
+// blaze: the color for the map, as in blaze.js. "yellow/red" is yellow with some red on it.
 // In the text, {44} is mile 44 counted that way. The page counts it from the other end when someone turns the
 // trail around, so write directions as places ("near PA 56"), not as "first" or "last".
 window.GUIDE = {
@@ -13,6 +14,7 @@ window.GUIDE = {
   trails: {
     "mid-state": {
       level: "Easy to strenuous",
+      blaze: "orange",
       blazes: "Orange. Two together mark a turn. Side trails have other colors.",
       start: "Maryland line near PA 326 (South Black Valley Road)",
       end: "New York line, north of Cowanesque Lake",
@@ -27,6 +29,7 @@ window.GUIDE = {
       links: [["Mid State Trail Association", "https://hike-mst.org/"]],
     },
     appalachian: {
+      blaze: "white",
       blazes: "White, 2 by 6 inches. Side trails are blue.",
       start: "Maryland line at Pen Mar",
       end: "Interstate 80 bridge at Delaware Water Gap",
@@ -42,6 +45,7 @@ window.GUIDE = {
       links: [["Appalachian Trail Conservancy, 717-258-5771", "https://appalachiantrail.org/experience/hike-the-trail/explore-by-state/pennsylvania/"], ["Appalachian Trail camping rules", "https://appalachiantrail.org/experience/hike-the-trail/essential-skills/camping-shelters/camping-regulations/"]],
     },
     "north-country": {
+      blaze: "blue",
       blazes: "Blue",
       start: "New York line, beside Allegheny Reservoir",
       end: "Ohio line near PA 251",
@@ -55,6 +59,7 @@ window.GUIDE = {
     },
     tuscarora: {
       level: "Moderate",
+      blaze: "blue",
       blazes: "Blue",
       start: "Appalachian Trail on Blue Mountain, at Deans Gap",
       end: "Maryland line, south of McConnellsburg",
@@ -68,7 +73,8 @@ window.GUIDE = {
     },
     "donut-hole": {
       level: "Moderate to strenuous",
-      blazes: "Orange",
+      blaze: "orange",
+      blazes: "Orange. Many other paths in Sproul State Forest are old fire trails that have no blazes.",
       start: "Jericho, about a quarter mile north of PA 120",
       end: "Farrandsville, near Lock Haven",
       way: { go: "west to east", why: "Keystone Trails Association describes it this way.", link: "https://www.kta-hike.org/donut-hole-trail.html" },
@@ -83,6 +89,7 @@ window.GUIDE = {
     },
     susquehannock: {
       level: "Easy to strenuous",
+      blaze: "orange",
       blazes: "Orange, 2 by 6 inches",
       start: "Susquehannock State Forest office on US 6",
       way: { go: "clockwise", why: "The mile markers on the trail and the guidebooks run this way.", link: "https://thetrek.co/susquehannock-trail-system-85-mile-escape-in-the-pennsylvania-wilds/" },
@@ -90,11 +97,13 @@ window.GUIDE = {
         "Allow at least a week for the whole loop.",
         "It goes through Ole Bull and Patterson State Parks, the village of Cross Fork and the large, remote Hammersley Wild Area. It crosses PA 44 and PA 144 twice each.",
         "Linked trails: the West Branch and East Fork trails cut across the loop for shorter trips. The North Link and South Link trails go to the Black Forest Trail.",
+        "Of those four, the public data behind this map has only parts of the West Branch and North Link trails. Get the trail club’s map for the rest.",
       ],
       alerts: [{ when: "No date given", text: "Left Branch Young Woman’s Creek Road is gated about a mile north of North Bend. You can drive to that part of the forest only from the north. The road crosses the trail near mile {36}.", link: "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-forests/find-a-forest/sproul/advisories" }],
       links: [["Susquehannock Trail Club", "https://stc-hike.org/"]],
     },
     "standing-stone": {
+      blaze: "orange",
       blazes: "Orange",
       start: "Cowans Gap State Park, on the Tuscarora Trail",
       end: "Mid State Trail, north of Alan Seeger Natural Area",
@@ -110,6 +119,7 @@ window.GUIDE = {
     },
     quehanna: {
       level: "Strenuous",
+      blaze: "orange",
       blazes: "Orange. Connector trails are blue and side trails yellow.",
       start: "Parker Dam State Park",
       way: { go: "counterclockwise", why: "Most people go this way, and so do the guidebook and maps. The steeper north half comes later, when your pack is lighter.", link: "https://thetrek.co/the-quehanna-trail-finding-solitude-in-the-pennsylvania-wilds/" },
@@ -123,6 +133,7 @@ window.GUIDE = {
       links: [["Hiking in Moshannon State Forest", "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-forests/find-a-forest/moshannon/hiking"]],
     },
     "laurel-highlands": {
+      blaze: "yellow",
       blazes: "Yellow, 2 by 5 inches, about every 100 feet. Trails to shelters and parking are blue.",
       start: "Ohiopyle",
       end: "PA 56 near Seward",
@@ -140,6 +151,7 @@ window.GUIDE = {
     },
     loyalsock: {
       level: "Strenuous",
+      blaze: "yellow/red",
       blazes: "Yellow with a red stripe. Side trails are yellow with a red X, and paths in from roads have blue disks.",
       start: "PA 87, 8.6 miles north of Interstate 180 at Montoursville",
       end: "Mead Road, off US 220 near Ringdale",
@@ -156,7 +168,8 @@ window.GUIDE = {
     },
     "chuck-keiper": {
       level: "Strenuous",
-      blazes: "Orange. The Cranberry Swamp loop is yellow.",
+      blaze: "orange",
+      blazes: "Orange. The Cranberry Swamp loop is yellow. Many other paths in Sproul State Forest are old fire trails that have no blazes.",
       start: "PA 144 at Swamp Branch Road",
       way: { go: "counterclockwise", why: "Usually described this way.", link: "https://www.hikingproject.com/trail/7104304/chuck-keiper-trail" },
       know: [
@@ -170,19 +183,21 @@ window.GUIDE = {
     },
     "black-forest": {
       level: "Moderate to strenuous",
+      blaze: "orange",
       blazes: "Orange",
       start: "Slate Run, off PA 414",
       way: { go: "counterclockwise", why: "One guide recommends this to get the plainer woods and the many crossings of County Line Branch done first.", link: "https://intothebackcountryguides.com/trail-guides/black-forest-trail-backpacking-guide" },
       know: [
         "It climbs in and out of Pine Creek Gorge several times. Many of the climbs are very steep, with dozens of vistas.",
         "Two more trailheads are on PA 44, on top of the plateau.",
-        "Linked trails: the North Link and South Link trails go to the Susquehannock Trail System, and the T-Squared Trail to the Donut Hole Trail.",
+        "Linked trails: the North Link and South Link trails go to the Susquehannock Trail System, and the T-Squared Trail to the Donut Hole Trail. The South Link Trail and most of the North Link Trail are missing from the public data behind this map.",
       ],
       maps: [["Trail map", "https://elibrary.dcnr.pa.gov/GetDocument?docId=3527528&DocName=Black%20Forest%20Trail%202019%20D12%20Tiadaghton.pdf"]],
       links: [["Hiking in Tiadaghton State Forest", "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-forests/find-a-forest/tiadaghton/hiking"]],
     },
     "allegheny-front": {
-      blazes: "Orange",
+      blaze: "yellow",
+      blazes: "Yellow. Parts that are shared with bicycles, horses or skiers also have red or blue ones, and a few old orange ones are left.",
       start: "PA 504, east of Black Moshannon State Park",
       way: { go: "clockwise", why: "Usually described this way, and it splits well into three days. The other way climbs more gradually.", link: "https://intothebackcountryguides.com/trail-guides/allegheny-front-trail-backpacking-guide" },
       know: [
@@ -193,6 +208,7 @@ window.GUIDE = {
       links: [["Hiking in Moshannon State Forest", "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-forests/find-a-forest/moshannon/hiking"]],
     },
     gerard: {
+      blaze: "yellow",
       blazes: "Yellow. Connecting loops are white.",
       start: "Petroleum Centre, Oil Creek State Park",
       way: { go: "counterclockwise", why: "Suggested for a trip of two days, because the Wolfkiel Run shelters then come a little past halfway.", link: "https://www.publiclands.com/blog/a/pittsburgh-backpacking-gerard-hiking-trail-oil-creek-state-park" },
@@ -207,6 +223,7 @@ window.GUIDE = {
       links: [["Shelter areas and reservations", "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-parks/find-a-park/oil-creek-state-park/stay"]],
     },
     "tracy-ridge": {
+      blaze: "gray",
       blazes: "Gray. The part on the North Country Trail is blue.",
       start: "Tracy Ridge Recreation Area, off PA 321",
       way: { go: "counterclockwise", why: "The sources for this map do not favor one.", either: true },
@@ -219,6 +236,7 @@ window.GUIDE = {
     },
     bucktail: {
       level: "Moderate",
+      blaze: "orange",
       blazes: "Orange",
       start: "East Cowley Run Road, by Sizerville State Park",
       end: "Grove Street in Sinnemahoning, off PA 120",
@@ -234,6 +252,7 @@ window.GUIDE = {
     },
     "thunder-swamp": {
       level: "Moderate",
+      blaze: "orange",
       blazes: "Orange",
       start: "PA 402, about 15 miles north of Stroudsburg",
       way: { go: "clockwise", why: "Usually described this way.", link: "https://en.wikipedia.org/wiki/Thunder_Swamp_Trail" },
@@ -247,6 +266,7 @@ window.GUIDE = {
     },
     "west-rim": {
       level: "Moderate",
+      blaze: "orange",
       blazes: "Orange",
       start: "PA 414 near Blackwell",
       end: "Colton Point Road, just south of US 6 at Ansonia",
@@ -262,6 +282,7 @@ window.GUIDE = {
     },
     "old-loggers": {
       level: "Easy to moderate",
+      blaze: "orange",
       blazes: "Orange",
       start: "Masten, 2.7 miles southwest of Ellenton",
       way: { go: "clockwise", why: "One guide recommends this to save the scenic Rock Run area for last. The other way is common too.", link: "https://intothebackcountryguides.com/trail-guides/old-loggers-path-backpacking-guide" },
@@ -275,6 +296,7 @@ window.GUIDE = {
     },
     "lost-turkey": {
       level: "Easy to moderate",
+      blaze: "red",
       blazes: "Red, 2 by 6 inches. Orange diamonds mark a snowmobile trail on part of the same path.",
       start: "PA 56, across from Babcock Picnic Area",
       end: "Blue Knob State Park, near the ski area",
@@ -290,6 +312,7 @@ window.GUIDE = {
     },
     pinchot: {
       level: "Strenuous on the state’s list. The forest’s own page says easy to moderate.",
+      blaze: "orange",
       blazes: "Orange",
       start: "Bear Lake Road trailhead, west of Pittston Road",
       way: { go: "clockwise", why: "The guidebook runs this way.", link: "https://intothebackcountryguides.com/trail-guides/pinchot-trail-system-backpacking-guide" },
@@ -301,6 +324,7 @@ window.GUIDE = {
       links: [["Hiking in Pinchot State Forest", "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-forests/find-a-forest/pinchot/hiking"]],
     },
     raccoon: {
+      blaze: "green",
       blazes: "Green",
       start: "Raccoon Park Road, Raccoon Creek State Park",
       way: { go: "clockwise", why: "On a trip of two days from the east end of the park, the first day is shorter counterclockwise, and the second is shorter clockwise.", link: "https://www.publiclands.com/blog/a/backpacking-in-raccoon-creek-state-park", either: true },
@@ -315,6 +339,7 @@ window.GUIDE = {
     },
     saylor: {
       level: "Easy",
+      blaze: "orange",
       blazes: "Orange",
       start: "Babcock Picnic Area on PA 56",
       way: { go: "clockwise", why: "Usually described this way.", link: "https://en.wikipedia.org/wiki/John_P._Saylor_Trail" },
@@ -327,6 +352,7 @@ window.GUIDE = {
       links: [["Hiking in Gallitzin State Forest", "https://www.pa.gov/agencies/dcnr/recreation/where-to-go/state-forests/find-a-forest/gallitzin/hiking"]],
     },
     "mason-dixon": {
+      blaze: "blue",
       blazes: "Blue",
       start: "Whiskey Springs, on the Appalachian Trail",
       end: "Chadds Ford, where US 1 crosses the Brandywine",
@@ -338,6 +364,7 @@ window.GUIDE = {
       links: [["Mason-Dixon Trail System", "https://masondixontrail.wixsite.com/mdts"]],
     },
     "horse-shoe": {
+      blaze: "yellow",
       blazes: "Yellow. Side trails are white.",
       start: "Valley Forge, at PA 23 and PA 252",
       end: "Appalachian Trail on Stony Mountain",
@@ -351,6 +378,7 @@ window.GUIDE = {
     },
     baker: {
       level: "Moderate to strenuous",
+      blaze: "yellow",
       blazes: "Yellow. Paths to shelters are red.",
       start: "Schenley, on the Armstrong Trail",
       end: "Muzette Road, about 4 miles north of Vowinckel",
@@ -370,6 +398,7 @@ window.GUIDE = {
       links: [["Rachel Carson Trails Conservancy, 412-475-8881", "https://www.rachelcarsontrails.org/trails/baker-trail/"]],
     },
     conestoga: {
+      blaze: "orange",
       blazes: "Orange",
       start: "River Road by the PA 372 bridge, on the Mason-Dixon Trail",
       end: "US 322, on the Horse-Shoe Trail",
@@ -383,6 +412,7 @@ window.GUIDE = {
       links: [["Lancaster Hiking Club", "https://www.lancasterhikingclub.com/"]],
     },
     "rachel-carson": {
+      blaze: "yellow",
       blazes: "Yellow",
       start: "Harrison Hills Park, on Freeport Road",
       end: "Harmony Trail, near Wexford",
@@ -397,6 +427,7 @@ window.GUIDE = {
       links: [["Rachel Carson Trails Conservancy, 412-475-8881", "https://www.rachelcarsontrails.org/trails/rachel-carson-trail/"]],
     },
     warrior: {
+      blaze: "yellow",
       blazes: "Yellow, with red mileposts",
       start: "Greensboro, on the Monongahela River",
       end: "West Virginia line at Green Valley Road",
