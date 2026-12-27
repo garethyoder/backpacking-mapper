@@ -11,6 +11,10 @@ working on the code.
   shelters and campsites, parking, food and lodging, connecting trails, notices and phone numbers.
   Drag across the chart, or type two miles, and everything on the page is worked out again for that
   stretch.
+- **The main trail stands out, in the color of its blazes.** Pick a trail and it is drawn wide, with a dark edge.
+  Its side trails, connectors and alternates are thin lines in the color of their own blazes. A dashed gray line
+  is a side trail without blazes, or one whose color no source tells. Click one for its name, length, blazes and
+  the miles where it meets the main trail, or find it in the list on the trail's page.
 - **Every trail has a direction**: the way most people walk it, or the one its club or a guidebook
   describes. *Reverse* turns the trail around, and then its miles, climb, chart and markers all count from
   the other end.
@@ -19,7 +23,7 @@ working on the code.
   another mile, or pick a stretch and fly only that. Trails over 27 miles are flown faster and from higher
   up; a shorter stretch of one is flown lower and slower.
 - **Mile markers** stand every 10 miles when you are zoomed out, and every half mile up close.
-- **Road walks** are the parts of a trail with white dashes down the middle. Each trail's page lists them,
+- **Road walks** are the parts of a trail with dashes down the middle. Each trail's page lists them,
   with the names of the roads.
 - **Points of interest** have their own layers: water, shelters, campsites, parking, vistas,
   waterfalls, landmarks, toilets, food and supplies, and lodging.
@@ -73,6 +77,7 @@ Things to know:
 | What | Source |
 | --- | --- |
 | Trail routes | OpenStreetMap (ODbL), Pennsylvania DCNR, North Country Trail Association, Rachel Carson Trails Conservancy |
+| Side trails and their blazes | OpenStreetMap, National Park Service and Appalachian Trail Conservancy, Pennsylvania DCNR, Mid State Trail Association, North Country Trail Association. Colors that only a club's, park's or forest's page tells are copied by hand into `scripts/blazes.py` |
 | Road walks | OpenStreetMap, by way of Overture Maps |
 | Heights | USGS 3D Elevation Program |
 | Streams, rivers and lakes | USGS NHDPlus High Resolution. Polluted ones: Pennsylvania DEP |
@@ -101,6 +106,15 @@ between the ratings were set with the daily records of 224 stream gauges in Penn
 They are estimates. Nobody has checked every stream, and in a drought even a reliable one can stop.
 Most springs, taps and wells have no rating, because no source says how reliable they are.
 
+### How far to trust the blaze colors
+
+No color is guessed. The map shows 713 side trails, and a source tells the blazes of 253 of them. Sources can be
+out of date, and trails do get new blazes, so trust the ones on the trees. A few official connectors are missing
+or have gaps, because no public map has them: the East Fork Trail and the South Link Trail near the Susquehannock
+Trail System, for example.
+
+### Everything else
+
 Points of interest are only as complete as the maps they come from. Rules, closures and phone numbers
 change: the page of each trail says when its notes were read. Use the map for planning, and carry a
 current official one.
@@ -125,13 +139,14 @@ Run these in order. Only the first two need the extra packages.
     python scripts/build_trails.py
     python scripts/build_profiles.py
     python scripts/build_points.py
+    python scripts/build_sides.py
 
 `build_trails.py` holds the trail list and prints how much of each trail was found, and how much of it
 follows roads. `build_profiles.py` adds heights and land, and `build_points.py` the points of interest,
-which can be refreshed on its own. Replies that rarely change are kept in `scripts/cache/replies/`; delete
-that folder to ask again. If the Overture release in `fetch_sources.py` has expired, set
-`OVERTURE_RELEASE` to a current one.
+which can be refreshed on its own. `build_sides.py` finds the side trails and uses what the others wrote.
+Replies that rarely change are kept in `scripts/cache/replies/`; delete that folder to ask again. If the
+Overture release in `fetch_sources.py` has expired, set `OVERTURE_RELEASE` to a current one.
 
-`data/guide.js` is written by hand. After checking the trails' pages again, change its `read` date. Miles
-run the way its `way` says, so if you change that, turn the trail's checkpoints in `build_trails.py` around
-too and run the last three scripts again.
+`data/guide.js` and `scripts/blazes.py` are written by hand. After checking the trails' pages again, change
+the `read` date in the guide. Miles run the way its `way` says, so if you change that, turn the trail's
+checkpoints in `build_trails.py` around too and run the last four scripts again.

@@ -15,7 +15,7 @@ window.reporter = function ({ trails, wayOf, spotOf }) {
     $("report-form").reset();
     trail.value = id;
     mile.value = at ?? "";
-    $("report-kind").value = !point ? "" : point.layer === "water" ? "Water" : "Place";
+    $("report-kind").value = !point ? "" : { water: "Water", side: "Route" }[point.layer] ?? "Place";
     said.textContent = "";
     show();
     form.showModal();

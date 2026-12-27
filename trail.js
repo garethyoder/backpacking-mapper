@@ -1,8 +1,9 @@
 "use strict";
 // One trail's page in the side panel, and its elevation chart. app.js owns the map and is told what to show.
-window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onSection, onTurn, onHover, onGo, onPoint, onFly, backward = [], saveBox = () => null, goalButton = () => null }) {
+window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPick, onSection, onTurn, onHover, onGo, onPoint, onSide, onFly, backward = [], saveBox = () => null, goalButton = () => null }) {
   const { names, phones, trails: profiles } = window.PROFILE_DATA;
   const { read, trails: guides } = window.GUIDE;
+  const { say, swatch, list: words } = window.blazes;
   const { route: makeRoute, heightAt, spotAt, between, ground, gap, clamp } = window.measure;
   const trails = new Map(window.TRAIL_DATA.trails.map((t) => [t.id, t])), roadNames = window.TRAIL_DATA.roads;
   const $ = (id) => document.getElementById(id);
@@ -57,6 +58,8 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
         const own = allow["*"] ?? (names[name] ? allow[Object.keys(allow).find((k) => names[name].startsWith(k))] : allow.private);
         return { name: names[name], camp: own ?? usual };
       }),
+      // The side trails, in the order they are met. A few official ones are not joined to the trail in the map data.
+      sides: sides.flatMap((s) => s.meets.filter(([t]) => t === id).map(([, ...at]) => ({ s, at: at.map((mile) => mileOn(id, mile)).sort((a, b) => a - b) }))).sort((a, b) => (a.at[0] ?? Infinity) - (b.at[0] ?? Infinity)),
       roads: roadsOf(id),
       meets: stretches(id, meets.map(([other, from, to]) => [from, to, other]), (other) => ({ other })),
     };
@@ -126,7 +129,7 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
   function facts() {
     const { trail: t, guide: g } = now, ends = [g.start, g.end];
     if (g.end && turned.has(t.id)) ends.reverse();
-    const rows = [["Listed length", t.miles.replace("DCNR: ", "the state says ").replace(/^[\d.]+\+?( to [\d.]+)?/, "$& miles")], ["Type", t.kind], ["Start (mile 0)", ends[0]], ["End", ends[1]], ["Blazes", g.blazes], ["Route from", t.sources.map((s) => SOURCES[s] ?? s).join(" and ")], ["Difficulty", g.level && `${g.level}${/\./.test(g.level) ? "" : " (state rating)"}`]];
+    const rows = [["Listed length", t.miles.replace("DCNR: ", "the state says ").replace(/^[\d.]+\+?( to [\d.]+)?/, "$& miles")], ["Type", t.kind], ["Start (mile 0)", ends[0]], ["End", ends[1]], ["Blazes", [swatch(g.blaze, true), " ", g.blazes]], ["Route from", t.sources.map((s) => SOURCES[s] ?? s).join(" and ")], ["Difficulty", g.level && `${g.level}${/\./.test(g.level) ? "" : " (state rating)"}`]];
     return h("dl", {}, rows.filter(([, v]) => v).map(([k, v]) => [h("dt", {}, k), h("dd", {}, v)]));
   }
 
@@ -254,6 +257,25 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
     return rows.length > 0 && group("meets", `Connecting trails (${new Set(now.meets.map(({ other }) => other)).size})`, list(rows));
   }
 
+  const long = (v) => (v < 0.1 ? `${Math.round(v * 52.8) * 100 || 100} feet` : miles(v));
+  const sideName = (s) => s.name || "Path without a name";
+  const aboutSide = (s) => `${long(s.miles)}, ${say(s.blaze)}`;
+  function sideTrails() {
+    const found = now.sides.filter(({ at }) => (at.length ? at.some((mile) => inside({ mile })) : whole()));
+    const rows = found.map(({ s, at }) => {
+      const where = !at.length ? "" : at.length > 4 ? `Mile ${mi(at[0])} to ${mi(at[at.length - 1])}, in ${at.length} places: ` : `Mile ${words(at.map(mi))}: `;
+      const go = h("button", { className: "place" }, swatch(s.blaze), h("span", {}, h("b", {}, sideName(s)), h("small", {}, where, aboutSide(s))));
+      go.addEventListener("click", () => onSide(s));
+      return h("li", {}, go, s.note && h("p", {}, s.note));
+    });
+    const forest = clip(now.land).some((l) => /State Forest$/.test(l.name));
+    return group("sides", `Side trails and connectors (${found.length || "none"})`,
+      h("p", {}, found.length ? "Paths that branch off from the main trail, cut across it or go around a part of it. Pick one to see it on the map." : "No side trails are mapped on this stretch."),
+      found.length > 0 && [list(rows, "places"),
+        h("p", { className: "small" }, "Blaze colors come from state parks and forests, trail clubs and OpenStreetMap. Where none of them gives one, the line is gray and dashed. Not every path here is kept up, so check a current map before you count on one."),
+        forest && h("p", { className: "small" }, "In state forests, yellow blazes usually mean a path for hikers only, red ones a path that is shared with bicycles and horses, and blue ones a ski trail. ", link("Source", "https://hike-mst.org/index.php/resources/forms/224-blazing-questions"))]);
+  }
+
   function sights() {
     const found = of("vista", "waterfall", "landmark");
     return found.length > 0 && group("sights", `Vistas and landmarks (${found.length})`, list(found.map((s) => place(s)), "places"));
@@ -286,6 +308,7 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
     for (const l of clip(now.land)) rows.push([l.from, h("em", {}, `${l.name || "Private or other land"}: ${CAMP[l.camp].means}`)]);
     for (const r of clip(now.roads)) rows.push([r.from, h("em", {}, `Along ${r.name} until mile ${mi(r.to)}`)]);
     for (const { other, from, to } of now.meets) if (from >= now.from && from <= now.to) rows.push([from, h("em", {}, `${trails.get(other).name} ${to - from >= 0.3 ? `joins until mile ${mi(to)}` : "meets here"}`)]);
+    for (const { s, at } of now.sides) for (const mile of at) if (inside({ mile })) rows.push([mile, h("span", {}, swatch(s.blaze), `${sideName(s)}: side trail, ${aboutSide(s)}`)]);
     rows.sort((a, b) => a[0] - b[0]);
     const el = group("table", "Mile by mile"), fill = () => {
       if (el.open && !el.querySelector("table")) el.append(h("table", {}, h("thead", {}, h("tr", {}, ["Mile", "Feet", "What is there"].map((t) => h("th", { scope: "col" }, t)))),
@@ -303,7 +326,7 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
       saveBox(now.trail.id, whole() ? null : [now.from, now.to].map((mile) => Math.round(turnMile(now.trail.id, mile) * 100) / 100).sort((a, b) => a - b)),
       g.alerts && h("section", { className: "alert" }, h("h3", {}, "Notices"), g.alerts.map((a) => h("p", {}, h("b", {}, `${a.when}. `), note(a.text), " ", link("Source", a.link))), h("p", { className: "small" }, `Read on ${read}. Check for newer ones before you go.`)),
       t.limited && !now.guide.allow?.["*"] && h("p", { className: "alert" }, "Few legal places to camp. Plan each night before you go."),
-      direction(), numbers(), facts(), water(), camping(), beds(), parking(), food(), roads(), connections(), sights(), planning(), byMile(),
+      direction(), numbers(), facts(), water(), camping(), beds(), parking(), food(), roads(), connections(), sideTrails(), sights(), planning(), byMile(),
       h("p", { className: "small" }, `Miles are measured along the line on this map, so they can differ from guidebooks and trail signs. Trail notes are from the trails’ own pages, read on ${read}. For planning only: carry a current official map.`),
     ].flat().filter(Boolean));
   }
@@ -324,7 +347,7 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
     const bottom = lanes.roads + 6, x = (mile) => LEFT + ((mile - from) / (to - from)) * (width - LEFT - RIGHT);
     const g = ground(route, from, to), step = stepFor(Math.max(g.high - g.low, 300), 3, [100, 200, 500, 1000]);
     const low = Math.floor(g.low / step) * step, high = Math.max(Math.ceil(g.high / step) * step, low + 300), y = (feet) => floor - ((feet - low) / (high - low)) * tall;
-    chart.style.setProperty("--trail", now.trail.color);
+    chart.style.setProperty("--trail", now.trail.paint.ink);
     const out = svg("svg", { width, height: bottom + 18, "aria-hidden": "true" });
     const text = (words, set) => { const el = svg("text", set); el.textContent = words; return el; };
 
@@ -530,6 +553,7 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
   writeKey();
 
   return {
+    sideName, aboutSide, long,
     // Shows a trail, or hides the page when there is none.
     show(id) {
       $("trail").hidden = $("profile").hidden = !id;
@@ -538,7 +562,7 @@ window.trailPage = function ({ points, kinds, levels, levelOf, icon, onPick, onS
       now = load(id);
       at = null;
       tip.hidden = true;
-      $("trail-name").textContent = now.trail.name;
+      $("trail-name").replaceChildren(swatch(now.guide.blaze, true), now.trail.name);
       $("trail-where").textContent = now.trail.where;
       showSection();
       $("trail").scrollTop = $("trail-body").scrollTop = 0;
