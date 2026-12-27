@@ -66,6 +66,7 @@ The wording follows the original requests. M1 is the first version of the map, f
 | M13 | Water shows how reliable it is, from a trickle that might dry up to a reliable stream or river | Built | 2026-12-25 |
 | M14 | Road walks are marked, because that is what people commonly do where a trail has a gap | Built | 2026-12-25 |
 | M15 | The elevation chart has a close button, to the right of *Hide* | Built | 2026-12-27 |
+| M16 | The map has the dotted outlines of all the states | Built | 2026-12-27 |
 
 ### Trails on the map
 
@@ -125,11 +126,13 @@ The wording follows the original requests. M1 is the first version of the map, f
 | ID | Requirement | Status | Asked |
 | --- | --- | --- | --- |
 | S1 | The settings are together in one menu in the upper right, on phones and on computers | Built | 2026-12-27 |
-| S2 | The menu has "Send to phone", with a QR code that opens the address of the map | Check on a phone | 2026-12-27 |
+| S2 | On a computer, the menu has "Send to phone", with a QR code that opens the address of the map | Check on a phone | 2026-12-27 |
 | S3 | On a computer, the button that shows or hides the list of trails is in the upper right of the list while it is open, and in the upper left of the screen when it is closed | Built | 2026-12-27 |
 | S4 | The list opens and closes with a quick animation | Built | 2026-12-27 |
 | S5 | The buttons on the map look alike | Built | 2026-12-27 |
 | S6 | The sources, terms and privacy lines under the list are in small print | Built | 2026-12-27 |
+| S7 | On a phone, the menu has "Share" in the place of "Send to phone" | Check on a phone | 2026-12-27 |
+| S8 | On a phone, the list of trails closes with a swipe down | Check on a phone | 2026-12-27 |
 
 ### Home screen shortcut
 
@@ -182,7 +185,9 @@ phone:
 
 | For | Do this | It passes when |
 | --- | --- | --- |
-| S2 | Scan the code under *Send to phone* | The map opens in the phone's browser |
+| S2 | Scan the code under *Send to phone* on the computer | The map opens in the phone's browser |
+| S8 | Swipe down on the list of trails, from its top and after scrolling | At its top it follows the finger and closes. Further down it scrolls first |
+| S7 | Press *Settings*, then *Share* | The phone's own share menu opens, and the link that it sends opens the map |
 | H1, H2, H3 | Add the map to the home screen from the banner | It opens from its icon, full screen, with nothing under the notch |
 | O1 | Save a trail, turn on airplane mode, close and open the app | The map and the trail's page appear |
 | W1 | Turn slowly on the spot, phone flat and then upright | The map follows, and agrees with the phone's own compass |
@@ -216,6 +221,12 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - The version stays below 1.0.0 until the map has been tried on real phones (D4).
 - 3D view keeps its own button in the upper left, outside the settings menu (S1).
 - The QR code opens the main map, not the trail that is on the screen (S2).
+- *Share* sends the link to the main map, with no trail or position in it. Where a browser has no share menu, it copies the
+  link (S7).
+- The swipe starts anywhere on the list. If the list is scrolled down, it scrolls up first. A short, slow pull lets it
+  spring back. *Trails* in the bar opens it again (S8).
+- The other states have a thinner outline than Pennsylvania. Far from Pennsylvania the lines are less exact, and small
+  islands are left out, to keep the app small (M16).
 - The offer for the home screen shows on the map until someone taps *Not now*. *Saved* always has it (H2, H3).
 - A saved map reaches about a mile to each side of the trail, but only half a mile at the closest zoom, to keep
   downloads small (O1).
@@ -264,7 +275,7 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - [ ] Have someone who knows the law read the terms and the privacy policy (D3).
 - [ ] Send one real problem report, to see that it arrives (M10). The tests stop before sending.
 - [ ] Open the map from its new address on real phones, and take things along from the old one (P4, P6).
-- [ ] With the version after 0.8.0, stop publishing to the old address, in `publish.yml` (P6).
+- [x] With the version after 0.8.0, stop publishing to the old address, in `publish.yml` (P6).
 
 ## Changes
 
@@ -285,3 +296,5 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-27 | P4 changed: it was "hosted for free on GitHub Pages". So S2 no longer names GitHub Pages. P6 added: what happens at the old address |
 | 2026-12-27 | D6 and D7 added: AWS SAM, and the environments `test` and `prod` |
 | 2026-12-27 | A1 to A6 added: accounts, trips, sharing, comments and pictures. None of them is built yet |
+| 2026-12-27 | S7 added: "Share" on phones. S2 changed: it was in the menu on phones too |
+| 2026-12-27 | M16 and S8 added: outlines of all the states, and a swipe that closes the list |

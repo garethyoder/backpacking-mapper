@@ -28,10 +28,11 @@ working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each vers
 - **Points of interest** have their own layers: water, shelters, campsites, parking, vistas,
   waterfalls, landmarks, toilets, food and supplies, and lodging.
 - **Water is rated** from a trickle that is often dry in summer to a river that always has water.
-- **Settings**, in the upper right, has the map layers, points of interest, dark mode and *Send to phone*, which
-  shows a QR code to scan.
+- **Settings**, in the upper right, has the map layers, points of interest, and dark mode. On a computer it also has *Send
+  to phone*, which shows a QR code to scan. On a phone it has *Share* instead, which sends the map's link to someone.
 - **Dark mode** follows your device until you switch it on or off in the settings.
-- **Hide** and **Trail list**, in the upper left on a computer, close and open the list of trails.
+- **Hide** and **Trail list**, in the upper left on a computer, close and open the list of trails. On a phone, swipe the
+  list down to close it, and tap *Trails* to open it again.
 - **Terms and conditions** and the **privacy policy** are under the list of trails, and on a phone in the settings.
 - **Report a problem** is in the settings, on every trail's page and on every place you click. It opens a
   GitHub issue with the trail, mile and position already filled in. Without a GitHub account you can copy the
@@ -143,7 +144,7 @@ there, and [AGENTS.md](AGENTS.md) says how to change it.
 
 ## Update the data
 
-Run these in order. Only the first two need the extra packages.
+Run these in order. The first two and the last one need the extra packages.
 
     pip install geopandas pyarrow pyogrio scipy shapely
     python scripts/fetch_sources.py
@@ -151,13 +152,15 @@ Run these in order. Only the first two need the extra packages.
     python scripts/build_profiles.py
     python scripts/build_points.py
     python scripts/build_sides.py
+    python scripts/build_states.py
 
 `build_trails.py` holds the trail list and prints how much of each trail was found, and how much of it
 follows roads. `build_profiles.py` adds heights and land, and `build_points.py` the points of interest,
 which can be refreshed on its own. `build_sides.py` finds the side trails and uses what the others wrote.
+`build_states.py` draws the outlines of the other states, from the US Census Bureau.
 Replies that rarely change are kept in `scripts/cache/replies/`; delete that folder to ask again. If the
 Overture release in `fetch_sources.py` has expired, set `OVERTURE_RELEASE` to a current one.
 
 `data/guide.js` and `scripts/blazes.py` are written by hand. After checking the trails' pages again, change
 the `read` date in the guide. Miles run the way its `way` says, so if you change that, turn the trail's
-checkpoints in `build_trails.py` around too and run the last four scripts again.
+checkpoints in `build_trails.py` around too and run the scripts after it, up to `build_sides.py`, again.

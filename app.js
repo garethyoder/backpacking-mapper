@@ -131,6 +131,7 @@
         sources: {
           satellite: raster("satellite"), topo: raster("topo"), roads, dem: dem(), shade: dem(),
           state: { type: "geojson", data: shape("MultiLineString", outline) },
+          states: { type: "geojson", data: shape("MultiLineString", window.STATE_LINES) },
           trails: {
             type: "geojson", attribution: "© OpenStreetMap contributors, USGS, state agencies and trail clubs",
             // Only the main route. What else belongs to a trail is among the side trails.
@@ -153,6 +154,7 @@
           { id: "topo", type: "raster", source: "topo", layout: { visibility: "none" } },
           { id: "shade", type: "hillshade", source: "shade", paint: { "hillshade-exaggeration": 0.45, "hillshade-shadow-color": "#46584c" } },
           { id: "roads", type: "raster", source: "roads", layout: { visibility: "none" } },
+          { id: "states", type: "line", source: "states", paint: { "line-color": "#33453b", "line-width": 1.2, "line-dasharray": [3, 2] } },
           { id: "state", type: "line", source: "state", paint: { "line-color": "#33453b", "line-width": 2, "line-dasharray": [3, 2] } },
           // Side trails are thin lines under the main ones: a rim, the color of their blazes, and bands across it for a
           // second color, as on the blaze itself. The ones without a known color are dashed.
@@ -330,7 +332,7 @@
     map.setPaintProperty("ground", "background-color", ground);
     map.setPaintProperty("shade", "hillshade-shadow-color", shadow);
     map.setPaintProperty("shade", "hillshade-highlight-color", shine);
-    map.setPaintProperty("state", "line-color", line);
+    for (const id of ["state", "states"]) map.setPaintProperty(id, "line-color", line);
     map.setPaintProperty("topo", "raster-brightness-max", topo);
     // The roads come as a picture with black names. On dark ground, turn it into its negative and put the colors back.
     const negative = dark && !$("satellite").checked && !$("topo").checked;
