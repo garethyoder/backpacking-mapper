@@ -2,48 +2,194 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f5a41">
+<meta name="apple-mobile-web-app-title" content="PA Trails">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="color-scheme" content="light dark">
+<script>
+  // Before anything is drawn, so that a dark page does not start with a white flash.
+  {
+    let look = null;
+    try { look = localStorage.getItem("look"); } catch { /* nothing was kept */ }
+    document.documentElement.dataset.look = look ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  }
+</script>
 <title>Pennsylvania backpacking map</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <aside id="panel" aria-label="Trails">
-  <header>
-    <h1>Pennsylvania backpacking trails</h1>
-    <label class="search"><span class="sr">Find a trail</span>
-      <input id="search" type="search" placeholder="Find a trail or place" autocomplete="off"></label>
-    <div class="row">
-      <label class="check"><input id="hide-limited" type="checkbox"> Overnight trails only</label>
-      <span><button id="all" class="link">Show all</button> <button id="none" class="link">Hide all</button></span>
-    </div>
-  </header>
-  <ul id="list"></ul>
-  <footer>Routes: USGS and © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, via Overture Maps.
-    For planning only. Carry a current official map.</footer>
+  <div id="browse">
+    <header>
+      <h1>Pennsylvania backpacking trails</h1>
+      <label class="search"><span class="sr">Find a trail</span>
+        <input id="search" type="search" placeholder="Find a trail or place" autocomplete="off"></label>
+      <div class="row">
+        <label class="check"><input id="hide-limited" type="checkbox"> Overnight trails only</label>
+        <span><button id="all" class="link">Show all</button> <button id="none" class="link">Hide all</button></span>
+      </div>
+    </header>
+    <ul id="list"></ul>
+    <footer>Routes, places and heights from © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, USGS,
+      the state of Pennsylvania, the National Park Service and the trail clubs.
+      For planning only. Carry a current official map.</footer>
+  </div>
+  <article id="trail" aria-labelledby="trail-name" hidden>
+    <header>
+      <div class="row"><button id="back" class="link">‹ All trails</button> <button id="report-page" class="link">Report a problem</button></div>
+      <h2 id="trail-name"></h2>
+      <p id="trail-where"></p>
+    </header>
+    <div id="trail-body"></div>
+  </article>
+  <section id="walk" class="tab" aria-label="Walk" hidden></section>
+  <section id="plan" class="tab" aria-label="Plan" hidden></section>
+  <section id="saved" class="tab" aria-label="Saved" hidden></section>
 </aside>
 <main>
-  <div id="map"></div>
-  <section id="layers" aria-label="Map layers">
-    <button id="mode" aria-pressed="false">3D view</button>
-    <div class="layer"><label class="check"><input id="satellite" type="checkbox"> Satellite</label>
-      <input id="satellite-opacity" type="range" min="10" max="100" value="100" aria-label="Satellite strength"></div>
-    <div class="layer"><label class="check"><input id="topo" type="checkbox"> Topo map</label>
-      <input id="topo-opacity" type="range" min="10" max="100" value="100" aria-label="Topo strength"></div>
-    <div class="layer"><label class="check"><input id="shade" type="checkbox" checked> Hill shading</label></div>
-    <div class="layer"><label class="check"><input id="names" type="checkbox" checked> Trail names</label></div>
-    <div id="controls-3d" hidden>
-      <label>Height <output id="height-out">1.5×</output>
-        <input id="height" type="range" min="1" max="4" step="0.5" value="1.5"></label>
-      <button id="orbit" aria-pressed="false">Circle around</button>
+  <div id="stage">
+    <div id="map"></div>
+    <section id="layers" aria-label="3D view">
+      <button id="mode" aria-pressed="false">3D view</button>
+      <div id="controls-3d" hidden>
+        <label>Height <output id="height-out">1.5×</output>
+          <input id="height" type="range" min="1" max="4" step="0.5" value="1.5"></label>
+        <button id="orbit" aria-pressed="false">Circle around</button>
+      </div>
+    </section>
+    <button id="settings-open" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15.5" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8.5" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span>Settings</span></button>
+    <section id="settings" aria-label="Settings" hidden>
+      <button id="send-open">Send to phone</button>
+      <label class="check"><input id="dark" type="checkbox"> Dark mode</label>
+      <details id="base" open><summary>Map layers</summary>
+        <div class="layer"><label class="check"><input id="satellite" type="checkbox"> Satellite</label>
+          <input id="satellite-opacity" type="range" min="10" max="100" value="100" aria-label="Satellite strength"></div>
+        <div class="layer"><label class="check"><input id="topo" type="checkbox"> Topo map</label>
+          <input id="topo-opacity" type="range" min="10" max="100" value="100" aria-label="Topo strength"></div>
+        <div class="layer"><label class="check"><input id="roads" type="checkbox"> Roads</label>
+          <input id="roads-opacity" type="range" min="10" max="100" value="100" aria-label="Roads strength"></div>
+        <div class="layer"><label class="check"><input id="shade" type="checkbox" checked> Hill shading</label></div>
+        <div class="layer"><label class="check"><input id="names" type="checkbox" checked> Trail names</label></div>
+        <div class="layer"><label class="check"><input id="miles" type="checkbox" checked> <span>Mile markers <small id="miles-hint"></small></span></label></div>
+        <div class="layer"><label class="check"><input id="roadwalks" type="checkbox" checked> Road walks <i class="sample"></i></label></div>
+        <div class="layer"><label class="check"><input id="sides" type="checkbox" checked> <span>Side trails <small id="lines-hint">zoom in or pick a trail</small></span></label></div>
+        <div id="lines" hidden>
+          <p id="lines-main"></p>
+          <p id="lines-side"><span>Side trail</span></p>
+          <p id="lines-plain"><span>Blazes not known</span></p>
+          <small>Colors match the blazes</small>
+        </div>
+      </details>
+      <details id="points" open><summary>Points of interest</summary>
+        <p id="zoom-hint">Zoom in to see these.</p></details>
+      <button id="report-map" class="link">Report a problem</button>
+    </section>
+    <section id="flight" aria-label="Flyover" hidden>
+      <button id="flight-play">Pause</button>
+      <button id="flight-end">End</button>
+      <input id="flight-place" type="range" step="0.05" aria-label="Place along the trail">
+      <span id="flight-text"></span>
+      <label>Speed <select id="flight-speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
+    </section>
+    <div id="walk-top"></div>
+    <section id="install" aria-label="Home screen" hidden></section>
+    <div id="walk-tools" hidden>
+      <button id="compass" aria-label="Turn the map with me" aria-pressed="true"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2l4 10H8z" fill="#c62828"/><path d="M12 22l4-10H8z" fill="#8b968f"/></svg></button>
+      <button id="recenter" hidden>Recenter</button>
     </div>
+    <p id="status" role="status" hidden></p>
+    <button id="toggle-panel" aria-expanded="true">Trail list</button>
+  </div>
+  <section id="profile" aria-label="Elevation chart" hidden>
+    <form id="stretch">
+      <h3>Elevation</h3>
+      <label>Mile <input id="from" type="number" min="0" step="0.1" inputmode="decimal" aria-label="From mile"></label>
+      <label>to <input id="to" type="number" min="0" step="0.1" inputmode="decimal" aria-label="To mile"></label>
+      <small id="drag-hint">Drag across the chart to pick a stretch.</small>
+      <button id="whole" type="button" class="link">Whole trail</button>
+      <button id="key-toggle" type="button" class="link" aria-expanded="true" aria-controls="key">Key</button>
+      <button id="fold" type="button" class="link" aria-expanded="true" aria-controls="chart">Hide</button>
+    </form>
+    <div id="chart" role="slider" tabindex="0" aria-label="Place along the trail"></div>
+    <div id="key"></div>
   </section>
-  <section id="card" hidden aria-live="polite"></section>
-  <p id="status" role="status" hidden></p>
-  <button id="toggle-panel" aria-expanded="true">Trail list</button>
 </main>
+<nav id="tabs" aria-label="Main">
+  <button data-tab="trails"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 9 7l4 7 2-3 6 8z"/></svg>Trails</button>
+  <button data-tab="walk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19 21l-7-4-7 4z"/></svg>Walk</button>
+  <button data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5V21.5M6 4h12l-3 4 3 4H6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Plan</button>
+  <button data-tab="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Saved</button>
+</nav>
+<div id="toast" role="status" hidden></div>
+<dialog id="guide" aria-labelledby="guide-title">
+  <h2 id="guide-title" tabindex="-1" autofocus>Put this map on your iPhone</h2>
+  <p id="guide-other" class="alert" hidden>These steps are for Safari. Open this page there first.</p>
+  <ol>
+    <li><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg><div>Tap <b>Share</b>. <small>If you don’t see it, first tap the menu button next to the address, then “Share”.</small></div></li>
+    <li><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8m-4-4h8"/></svg><div>Scroll down and tap <b>Add to Home Screen</b>. <small>Not in the list? Tap “Edit Actions” at the very bottom to add it.</small></div></li>
+    <li><svg viewBox="0 0 40 24" width="38" height="23" aria-hidden="true"><rect width="40" height="24" rx="12" fill="#34c759"/><circle cx="28" cy="12" r="10" fill="#fff"/></svg><div>Turn on <b>Open as Web App</b>, then tap <b>Add</b>.</div></li>
+    <li><img src="icons/icon-192.png" width="34" height="34" alt=""><div>Open the map from its <b>new icon</b>. <small>Save your maps there. Safari and the app each keep their own.</small></div></li>
+  </ol>
+  <div class="row"><button id="guide-close">Got it</button></div>
+</dialog>
+<dialog id="send" aria-labelledby="send-title">
+  <h2 id="send-title">Send to phone</h2>
+  <p>Point your phone’s camera at this code, then tap the link that appears.</p>
+  <!-- A QR code of the link below. If the address changes, make a new one. -->
+  <svg id="qr" viewBox="-4 -4 41 41" role="img" aria-label="QR code for the link below" shape-rendering="crispEdges"><path d="M-4-4h41v41h-41z" fill="#fff"/><path d="M0 0h7v1h-7zM10 0h1v1h-1zM13 0h1v1h-1zM17 0h5v1h-5zM23 0h1v1h-1zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM11 1h7v1h-7zM20 1h2v1h-2zM24 1h1v1h-1zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM8 2h1v1h-1zM11 2h1v1h-1zM13 2h1v1h-1zM16 2h6v1h-6zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h4v1h-4zM14 3h1v1h-1zM16 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h6v1h-6zM15 4h1v1h-1zM17 4h2v1h-2zM22 4h2v1h-2zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM11 5h6v1h-6zM18 5h1v1h-1zM20 5h2v1h-2zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM8 7h5v1h-5zM14 7h2v1h-2zM21 7h1v1h-1zM24 7h1v1h-1zM0 8h1v1h-1zM2 8h5v1h-5zM13 8h3v1h-3zM17 8h1v1h-1zM22 8h1v1h-1zM26 8h5v1h-5zM2 9h2v1h-2zM7 9h1v1h-1zM9 9h1v1h-1zM11 9h1v1h-1zM16 9h1v1h-1zM19 9h5v1h-5zM26 9h2v1h-2zM29 9h2v1h-2zM32 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM6 10h3v1h-3zM12 10h1v1h-1zM15 10h2v1h-2zM18 10h1v1h-1zM21 10h1v1h-1zM26 10h1v1h-1zM28 10h1v1h-1zM30 10h2v1h-2zM3 11h1v1h-1zM5 11h1v1h-1zM7 11h1v1h-1zM9 11h4v1h-4zM14 11h2v1h-2zM19 11h3v1h-3zM25 11h1v1h-1zM28 11h5v1h-5zM0 12h7v1h-7zM8 12h1v1h-1zM10 12h2v1h-2zM18 12h2v1h-2zM22 12h1v1h-1zM24 12h2v1h-2zM27 12h3v1h-3zM2 13h2v1h-2zM7 13h1v1h-1zM11 13h1v1h-1zM13 13h4v1h-4zM20 13h1v1h-1zM23 13h1v1h-1zM26 13h1v1h-1zM31 13h2v1h-2zM1 14h2v1h-2zM5 14h6v1h-6zM12 14h2v1h-2zM19 14h1v1h-1zM21 14h1v1h-1zM25 14h2v1h-2zM28 14h2v1h-2zM31 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM9 15h2v1h-2zM12 15h3v1h-3zM16 15h1v1h-1zM18 15h5v1h-5zM25 15h6v1h-6zM0 16h3v1h-3zM4 16h4v1h-4zM9 16h1v1h-1zM12 16h1v1h-1zM14 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM22 16h4v1h-4zM27 16h3v1h-3zM32 16h1v1h-1zM1 17h1v1h-1zM7 17h1v1h-1zM11 17h2v1h-2zM14 17h1v1h-1zM16 17h4v1h-4zM21 17h1v1h-1zM23 17h1v1h-1zM26 17h2v1h-2zM29 17h2v1h-2zM32 17h1v1h-1zM1 18h6v1h-6zM8 18h1v1h-1zM12 18h2v1h-2zM15 18h1v1h-1zM17 18h1v1h-1zM21 18h2v1h-2zM24 18h5v1h-5zM30 18h2v1h-2zM1 19h1v1h-1zM4 19h2v1h-2zM8 19h1v1h-1zM11 19h1v1h-1zM14 19h1v1h-1zM16 19h4v1h-4zM21 19h4v1h-4zM26 19h6v1h-6zM0 20h1v1h-1zM4 20h1v1h-1zM6 20h2v1h-2zM10 20h1v1h-1zM12 20h2v1h-2zM16 20h1v1h-1zM22 20h1v1h-1zM24 20h2v1h-2zM27 20h3v1h-3zM0 21h2v1h-2zM3 21h2v1h-2zM7 21h2v1h-2zM10 21h3v1h-3zM15 21h1v1h-1zM17 21h2v1h-2zM22 21h2v1h-2zM26 21h1v1h-1zM30 21h1v1h-1zM32 21h1v1h-1zM0 22h1v1h-1zM3 22h2v1h-2zM6 22h1v1h-1zM12 22h5v1h-5zM18 22h1v1h-1zM22 22h1v1h-1zM25 22h1v1h-1zM28 22h1v1h-1zM30 22h2v1h-2zM0 23h1v1h-1zM2 23h1v1h-1zM5 23h1v1h-1zM7 23h1v1h-1zM9 23h1v1h-1zM11 23h2v1h-2zM14 23h2v1h-2zM18 23h1v1h-1zM21 23h2v1h-2zM25 23h3v1h-3zM29 23h3v1h-3zM0 24h1v1h-1zM5 24h2v1h-2zM9 24h2v1h-2zM12 24h2v1h-2zM15 24h1v1h-1zM17 24h1v1h-1zM20 24h1v1h-1zM22 24h7v1h-7zM8 25h2v1h-2zM11 25h2v1h-2zM14 25h1v1h-1zM19 25h3v1h-3zM23 25h2v1h-2zM28 25h1v1h-1zM30 25h1v1h-1zM32 25h1v1h-1zM0 26h7v1h-7zM10 26h2v1h-2zM13 26h1v1h-1zM15 26h1v1h-1zM18 26h1v1h-1zM20 26h1v1h-1zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h1v1h-1zM30 26h2v1h-2zM0 27h1v1h-1zM6 27h1v1h-1zM8 27h2v1h-2zM13 27h1v1h-1zM20 27h2v1h-2zM23 27h2v1h-2zM28 27h3v1h-3zM32 27h1v1h-1zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM8 28h1v1h-1zM14 28h2v1h-2zM18 28h1v1h-1zM24 28h6v1h-6zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM8 29h1v1h-1zM12 29h1v1h-1zM15 29h2v1h-2zM21 29h1v1h-1zM23 29h3v1h-3zM28 29h1v1h-1zM30 29h3v1h-3zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM8 30h5v1h-5zM20 30h3v1h-3zM24 30h1v1h-1zM26 30h2v1h-2zM29 30h2v1h-2zM0 31h1v1h-1zM6 31h1v1h-1zM9 31h3v1h-3zM14 31h1v1h-1zM16 31h1v1h-1zM19 31h3v1h-3zM25 31h1v1h-1zM28 31h3v1h-3zM0 32h7v1h-7zM8 32h2v1h-2zM11 32h1v1h-1zM13 32h2v1h-2zM17 32h1v1h-1zM19 32h1v1h-1zM22 32h1v1h-1zM24 32h4v1h-4zM31 32h1v1h-1z" fill="#000"/></svg>
+  <p><a id="send-link" href="https://garethyoder.github.io/backpacking-mapper/" target="_blank" rel="noopener">garethyoder.github.io/backpacking-mapper</a></p>
+  <p class="small">To keep it on your phone: on an iPhone, open it in Safari, tap Share, then “Add to Home Screen”. On Android, open it in Chrome and choose “Install app” or “Add to Home screen” in the menu.</p>
+  <p id="send-said" role="status"></p>
+  <div class="row"><button id="send-copy">Copy link</button> <button id="send-close" class="link">Close</button></div>
+</dialog>
+<dialog id="report" aria-labelledby="report-title">
+  <form id="report-form">
+    <h2 id="report-title">Report a problem or correction</h2>
+    <label>About <select id="report-trail"></select></label>
+    <p id="report-place"></p>
+    <label id="report-where">Mile, if you know it <input id="report-mile" type="number" min="0" step="any" inputmode="decimal"></label>
+    <label>What is it about? <select id="report-kind" required>
+      <option value="">Choose one</option>
+      <option value="Water">Water: dry, moved or missing</option>
+      <option value="Closure">Trail closed, detour or bridge out</option>
+      <option value="Route">Route is wrong on the map</option>
+      <option value="Place">Shelter, campsite, parking or other place</option>
+      <option value="Rules">Camping rules, permits or phone numbers</option>
+      <option value="Map">The map does not work properly</option>
+      <option value="Other">Something else</option></select></label>
+    <label>What did you find, and what should it say? <textarea id="report-text" rows="5" maxlength="1500" required></textarea></label>
+    <label>Date you were there, if you were <input id="report-date" type="date"></label>
+    <p class="small">Reports are public. They go to this map’s page on GitHub, which needs a free account. You can read yours over there before you send it.</p>
+    <p id="report-said" role="status"></p>
+    <div class="row"><button id="report-send" class="main">Continue to GitHub</button> <button id="report-copy">Copy the text</button> <button id="report-close" type="button" class="link">Close</button></div>
+  </form>
+</dialog>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="data/trails.js"></script>
+<script src="data/profiles.js"></script>
+<script src="data/points.js"></script>
+<script src="data/sides.js"></script>
+<script src="data/guide.js"></script>
+<script src="el.js"></script>
+<script src="blaze.js"></script>
+<script src="measure.js"></script>
+<script src="ahead.js"></script>
+<script src="store.js"></script>
+<script src="offline.js"></script>
+<script src="install.js"></script>
+<script src="trail.js"></script>
+<script src="fly.js"></script>
+<script src="report.js"></script>
 <script src="app.js"></script>
+<script src="settings.js"></script>
+<script src="record.js"></script>
+<script src="plan.js"></script>
+<script src="walk.js"></script>
+<script src="practice.js"></script>
+<script src="phone.js"></script>
 </body>
 </html>

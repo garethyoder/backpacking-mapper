@@ -1,34 +1,152 @@
 # Backpacking Mapper
 
 An interactive map of 29 Pennsylvania backpacking trails: a flat state map and a 3D terrain
-view, with satellite, topo and hill-shading layers you can switch on and off.
+view, with satellite, topo, road and hill-shading layers you can switch on and off. It also works as a free app on
+an iPhone or Android phone, with a walking mode and maps for places without service.
+
+[REQUIREMENTS.md](REQUIREMENTS.md) lists what it has to do and how far along that is. [AGENTS.md](AGENTS.md) is for
+working on the code.
+
+- **Click a trail** for its page: an elevation chart, climb, walking time, water, camping rules,
+  shelters and campsites, parking, food and lodging, connecting trails, notices and phone numbers.
+  Drag across the chart, or type two miles, and everything on the page is worked out again for that
+  stretch.
+- **The main trail stands out, in the color of its blazes.** Pick a trail and it is drawn wide, with a dark edge.
+  Its side trails, connectors and alternates are thin lines in the color of their own blazes. A dashed gray line
+  is a side trail without blazes, or one whose color no source tells. Click one for its name, length, blazes and
+  the miles where it meets the main trail, or find it in the list on the trail's page.
+- **Every trail has a direction**: the way most people walk it, or the one its club or a guidebook
+  describes. *Reverse* turns the trail around, and then its miles, climb, chart and markers all count from
+  the other end.
+- **A 3D flyover** follows any trail from above, as a drone would: press *Fly over the trail in 3D* on its
+  page. It goes the way the trail runs, so *Reverse* turns it around. Pause it to look around, jump to
+  another mile, or pick a stretch and fly only that. Trails over 27 miles are flown faster and from higher
+  up; a shorter stretch of one is flown lower and slower.
+- **Mile markers** stand every 10 miles when you are zoomed out, and every half mile up close.
+- **Road walks** are the parts of a trail with dashes down the middle. Each trail's page lists them,
+  with the names of the roads.
+- **Points of interest** have their own layers: water, shelters, campsites, parking, vistas,
+  waterfalls, landmarks, toilets, food and supplies, and lodging.
+- **Water is rated** from a trickle that is often dry in summer to a river that always has water.
+- **Settings**, in the upper right, has the map layers, points of interest, dark mode and *Send to phone*, which
+  shows a QR code to scan.
+- **Dark mode** follows your device until you switch it on or off in the settings.
+- **Report a problem** is in the settings, on every trail's page and on every place you click. It opens a
+  GitHub issue with the trail, mile and position already filled in. Without a GitHub account you can copy the
+  text and send it another way.
 
 ## Open it
 
-Open `index.html` in a browser. There is nothing to install or build, and no API key. An internet
-connection is needed for map tiles.
+On a computer, open `index.html` in a browser. There is nothing to install or build, and no API key. An
+internet connection is needed for map tiles.
 
 `python scripts/bundle.py map.html` writes the same map as a single file you can send to someone.
+
+## On a phone
+
+On a computer, choose *Settings*, then *Send to phone*, and scan the code. Or open
+**https://garethyoder.github.io/backpacking-mapper/** on the phone. Then put it on your home screen. It is free, and
+it is not in any app store.
+
+- **iPhone:** open the link in Safari and tap *Show me how* on the map. Apple does not let a button do it.
+  Save your maps in the app that you open from the new icon, not in Safari: the two do not share them.
+- **Android:** open the link in Chrome and tap *Add to home screen* on the map. Chrome allows that after
+  about half a minute on the page.
+
+What it does there:
+
+- **Save for offline**, on each trail's page, keeps the topo map and hill shading on the phone, and satellite if you
+  want it. Pick a stretch first to save only that part. The trails, water, camps and notes are always on the phone.
+- **Walk** turns the map with you. It shows how far it is to the next water, camp and your goal, warns you when you
+  leave the trail, and can record your hike.
+- **Plan** has a goal for each day. Hold your finger on the map, or tap a camp, to set one. The same way you can add
+  your own markers.
+- **Saved** has your maps, hikes (as GPX files) and markers. *Practice walk* shows how walking mode works without
+  leaving the couch, and *Phone check* shows what the phone measures.
+
+Things to know:
+
+- GPS works only while the app is open and the screen is on, so a recording pauses when the phone locks. *Keep the
+  screen on* helps, but uses battery. On an iPhone it needs iOS 18.4 or later.
+- The Roads layer cannot be saved. The topo map has roads on it.
+- Your position, goals, markers and hikes stay on the phone. If you delete the app, they are gone. While you have
+  service, the map servers see which tiles you look at.
 
 ## Where the data comes from
 
 | What | Source |
 | --- | --- |
-| Trail routes | USGS National Transportation Dataset, and OpenStreetMap (ODbL) via Overture Maps |
-| Satellite, topo | USGS The National Map |
+| Trail routes | OpenStreetMap (ODbL), Pennsylvania DCNR, North Country Trail Association, Rachel Carson Trails Conservancy |
+| Side trails and their blazes | OpenStreetMap, National Park Service and Appalachian Trail Conservancy, Pennsylvania DCNR, Mid State Trail Association, North Country Trail Association. Colors that only a club's, park's or forest's page tells are copied by hand into `scripts/blazes.py` |
+| Road walks | OpenStreetMap, by way of Overture Maps |
+| Heights | USGS 3D Elevation Program |
+| Streams, rivers and lakes | USGS NHDPlus High Resolution. Polluted ones: Pennsylvania DEP |
+| Other points of interest | OpenStreetMap, National Park Service and Appalachian Trail Conservancy, North Country Trail Association, Rachel Carson Trails Conservancy, Pennsylvania DCNR and Game Commission, USGS |
+| Whose land it is | Pennsylvania DCNR and Game Commission, US Forest Service, National Park Service |
+| Trail notes, rules and notices | The trails' and agencies' own pages, copied by hand into `data/guide.js` |
+| Preferred direction | Trail clubs, agencies and guidebooks. The trail's page links to the one used |
+| Satellite, topo, roads | USGS The National Map |
 | 3D terrain, hill shading | Terrain Tiles on AWS |
 
-No route is drawn by hand. Where neither source has a trail's route, the map shows a gap and the
-trail's card says it is incomplete. "Mapped" miles can exceed the listed length when a source
-includes alternates. Only the Pennsylvania parts of multi-state trails are mapped.
+No route is drawn by hand. Only the Pennsylvania parts of multi-state trails are mapped. Miles are
+measured along the line on this map, so they can differ from guidebooks and trail signs.
 
-Use it for planning, and carry a current official map.
+### How far to trust the water ratings
 
-## Update the routes
+Each stream is rated by how much land drains into it at the trail, using USGS stream maps. The limits
+between the ratings were set with the daily records of 224 stream gauges in Pennsylvania:
+
+| Rating | Summers with a day of no flow |
+| --- | --- |
+| River or large stream | 0.2% |
+| Reliable stream | 3% |
+| Small stream | 17% |
+| Trickle | 34%, from only 8 gauges |
+
+They are estimates. Nobody has checked every stream, and in a drought even a reliable one can stop.
+Most springs, taps and wells have no rating, because no source says how reliable they are.
+
+### How far to trust the blaze colors
+
+No color is guessed. The map shows 713 side trails, and a source tells the blazes of 253 of them. Sources can be
+out of date, and trails do get new blazes, so trust the ones on the trees. A few official connectors are missing
+or have gaps, because no public map has them: the East Fork Trail and the South Link Trail near the Susquehannock
+Trail System, for example.
+
+### Everything else
+
+Points of interest are only as complete as the maps they come from. Rules, closures and phone numbers
+change: the page of each trail says when its notes were read. Use the map for planning, and carry a
+current official one.
+
+## Test and publish
+
+    npm install
+    npm test
+    npm run test:phones
+
+The first set checks the math and the data. The second one walks a trail on a simulated iPhone and Android phone,
+checks eight screen sizes and the computer version, and needs `npx playwright install chromium webkit` once. A real phone still has to show that the compass, GPS and battery do
+what they should. Every push to the main branch is tested and published by `.github/workflows/pages.yml`. If you add
+a file to `index.html`, add it to the list in `sw.js` too, or it will be missing without service.
+
+## Update the data
+
+Run these in order. Only the first two need the extra packages.
 
     pip install geopandas pyarrow pyogrio scipy shapely
     python scripts/fetch_sources.py
     python scripts/build_trails.py
+    python scripts/build_profiles.py
+    python scripts/build_points.py
+    python scripts/build_sides.py
 
-`build_trails.py` holds the trail list and prints how much of each trail was found. If the Overture
-release in `fetch_sources.py` has expired, set `OVERTURE_RELEASE` to a current one.
+`build_trails.py` holds the trail list and prints how much of each trail was found, and how much of it
+follows roads. `build_profiles.py` adds heights and land, and `build_points.py` the points of interest,
+which can be refreshed on its own. `build_sides.py` finds the side trails and uses what the others wrote.
+Replies that rarely change are kept in `scripts/cache/replies/`; delete that folder to ask again. If the
+Overture release in `fetch_sources.py` has expired, set `OVERTURE_RELEASE` to a current one.
+
+`data/guide.js` and `scripts/blazes.py` are written by hand. After checking the trails' pages again, change
+the `read` date in the guide. Miles run the way its `way` says, so if you change that, turn the trail's
+checkpoints in `build_trails.py` around too and run the last four scripts again.
