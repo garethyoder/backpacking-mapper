@@ -33,10 +33,9 @@ ${points.length ? `<trk><name>${safe(name)}</name>${runs(points).map((run) => `<
 `;
   }
   // Hand a file to another app, or save it where the phone does not allow that.
-  async function share(name, text) {
-    const file = new File([text], `${name.replace(/[^\w -]+/g, "").trim().replace(/\s+/g, "-") || "hike"}.gpx`, { type: "application/gpx+xml" });
+  async function send(file, title) {
     if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: name }); return; } catch (error) { if (error.name === "AbortError") return; }
+      try { await navigator.share({ files: [file], title }); return; } catch (error) { if (error.name === "AbortError") return; }
     }
     const url = URL.createObjectURL(file), link = window.el("a", { href: url, download: file.name });
     document.body.append(link);
@@ -44,7 +43,8 @@ ${points.length ? `<trk><name>${safe(name)}</name>${runs(points).map((run) => `<
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   }
-  return { runs, sum, gpx, share };
+  const share = (name, text) => send(new File([text], `${name.replace(/[^\w -]+/g, "").trim().replace(/\s+/g, "-") || "hike"}.gpx`, { type: "application/gpx+xml" }), name);
+  return { runs, sum, gpx, send, share };
 })();
 
 window.recorder = function ({ onChange }) {

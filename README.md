@@ -47,8 +47,12 @@ internet connection is needed for map tiles.
 ## On a phone
 
 On a computer, choose *Settings*, then *Send to phone*, and scan the code. Or open
-**https://garethyoder.github.io/backpacking-mapper/** on the phone. Then put it on your home screen. It is free, and
+**https://d3gvwlv945bvuv.cloudfront.net/** on the phone. Then put it on your home screen. It is free, and
 it is not in any app store.
+
+Up to version 0.6.0 the map was at garethyoder.github.io/backpacking-mapper. That address now leads to the new one. If
+you have the map from there on your home screen, it goes on working, but gets no more updates. Open it, tap *Save my
+things* and then *Open the new address*, and open the file there, under *Saved*.
 
 - **iPhone:** open the link in Safari and tap *Show me how* on the map. Apple does not let a button do it.
   Save your maps in the app that you open from the new icon, not in Safari: the two do not share them.
@@ -63,7 +67,8 @@ What it does there:
   leave the trail, and can record your hike.
 - **Plan** has a goal for each day. Hold your finger on the map, or tap a camp, to set one. The same way you can add
   your own markers.
-- **Saved** has your maps, hikes (as GPX files) and markers. *Practice walk* shows how walking mode works without
+- **Saved** has your maps, hikes (as GPX files) and markers. *Save my things* puts your goals, markers and hikes in one
+  file, to keep or to open on another phone. *Practice walk* shows how walking mode works without
   leaving the couch, and *Phone check* shows what the phone measures.
 
 Things to know:
@@ -71,8 +76,8 @@ Things to know:
 - GPS works only while the app is open and the screen is on, so a recording pauses when the phone locks. *Keep the
   screen on* helps, but uses battery. On an iPhone it needs iOS 18.4 or later.
 - The Roads layer cannot be saved. The topo map has roads on it.
-- Your position, goals, markers and hikes stay on the phone. If you delete the app, they are gone. While you have
-  service, the map servers see which tiles you look at.
+- Your position, goals, markers and hikes stay on the phone. If you delete the app, only what you saved in a file is
+  left. While you have service, the map servers see which tiles you look at.
 
 ## Where the data comes from
 
@@ -128,9 +133,13 @@ current official one.
     npm run test:phones
 
 The first set checks the math and the data. The second one walks a trail on a simulated iPhone and Android phone,
-checks eight screen sizes and the computer version, and needs `npx playwright install chromium webkit` once. A real phone still has to show that the compass, GPS and battery do
-what they should. Every push to the main branch is tested and published by `.github/workflows/pages.yml`. If you add
-a file to `index.html`, add it to the list in `sw.js` too, or it will be missing without service.
+checks eight screen sizes and the computer version, and needs `npx playwright install chromium webkit` once. A real
+phone still has to show that the compass, GPS and battery do what they should. If you add a file to `index.html`, add it
+to the list in `sw.js` too, or it will be missing without service.
+
+The map is on Amazon Web Services: its files are in S3, and CloudFront hands them out. After every merge into the main
+branch, `.github/workflows/publish.yml` tests the map and publishes it. `server/` describes everything that it needs
+there, and [AGENTS.md](AGENTS.md) says how to change it.
 
 ## Update the data
 

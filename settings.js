@@ -1,6 +1,6 @@
 "use strict";
 // The version that people see. It is the same as the newest one in CHANGELOG.md, and a test checks that.
-window.VERSION = "0.6.0";
+window.VERSION = "0.8.0";
 // The menu in the upper right, the terms and the privacy policy, and the code that takes the map to a phone. What the switches do is in app.js.
 {
   const { map, phone } = window.app, $ = (id) => document.getElementById(id), menu = $("settings"), opener = $("settings-open");

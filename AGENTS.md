@@ -49,7 +49,9 @@ are ordinary scripts that share `window`, so their order in `index.html` matters
 | `walk.js`, `ahead.js` | Walking mode, and its math |
 | `plan.js`, `record.js`, `practice.js` | Goals and markers, recorded hikes, practice walk and phone check |
 | `offline.js`, `store.js`, `sw.js` | Saved maps, what the phone keeps, and opening without service |
-| `install.js` | The offer to put the map on the home screen |
+| `backup.js` | Someone's goals, markers and hikes in one file |
+| `install.js` | The offer to put the map on the home screen. At the old address, the notice that it has moved |
+| `server/` | Everything in AWS: `template.yaml` and its two environments in `samconfig.toml`. `publish.js` puts the map there |
 | `data/`, `scripts/` | Trail data, and the Python scripts that build it. The README has their order |
 
 ## Rules
@@ -68,7 +70,8 @@ are ordinary scripts that share `window`, so their order in `index.html` matters
   policy and its date in the same turn.
 - **Colors** come from the variables at the top of `style.css`, so that dark mode works.
 - **Names from map data** go into the page as text, with `el.js`, and never as HTML.
-- **If the address of the site changes,** the QR code in `index.html` needs a new drawing.
+- **If the address of the map changes,** run `node server/address.js` with the new one. It changes the link, the QR code
+  and the README.
 - **Do not guess facts** about trails, rules, blazes or water. Give the source, or leave it out.
 - **Write plainly.** Short sentences and everyday words, in the app and in the comments.
 
@@ -86,10 +89,39 @@ sizes and the computer version, and takes a minute or two. Run both before you p
 simulated iPhone gets slow and can time out: run it again with fewer workers before you blame the code, and find the
 cause if it fails again. GPS, compass, camera, battery and installing need a real phone, so say that they are untested.
 
+Set `PORT=8124` if another copy of this project runs its tests at the same time. With an address in `MAP`, the tests look
+at a published map: `MAP=https://.../ npx playwright test phone`.
+
 ## Publish
 
 The repository is public, and so is the email address in a commit. Use the GitHub no-reply address of earlier commits.
 
-A push to the branches named in `.github/workflows/pages.yml` runs `npm test`'s checks and puts the site on
-https://garethyoder.github.io/backpacking-mapper/. Installed copies then offer an update. The owner merges pull
-requests.
+The owner merges pull requests. A merge into the main branch runs `.github/workflows/publish.yml`: `npm test`'s
+checks, and then `node server/publish.js prod`. Installed copies offer an update after that.
+
+GitHub has no key to AWS. AWS lets in only the main branch, as a role that can replace the map's files and nothing else.
+The secret `AWS_PUBLISH_ROLE` on GitHub has the name of the role, because the account number is in it.
+
+`node server/publish.js test` puts the map from this computer into `test`. Its icon says *PA Trails test*. Try it on a
+phone there before the merge.
+
+## AWS
+
+- **AWS SAM sets up everything.** Change `server/template.yaml` and deploy it. Do not make or change anything by hand.
+- **There are two environments, `test` and `prod`.** Deploy to `test` first and try it there. Then show the owner what
+  would change in `prod`, and deploy it only after a yes.
+- **It may not cost anything that comes back every month.** Look up the price of every new part before you add it.
+- **Touch only what is in the stacks `backpacking-mapper-test` and `backpacking-mapper-prod`.** The rest of the account
+  is not part of this project.
+- **No account number, key or email address** in a file, a log or a message to others.
+- **Never delete `Site` in `prod`.** Its address cannot be had again, and it is in the QR code, in shared links and on
+  phones.
+
+What to run in `server/`:
+
+    sam validate --lint
+    sam deploy --config-env test
+    sam deploy --config-env prod --no-execute-changeset
+
+The last one only shows what would change. The first deploy of an environment also needs the address for cost warnings:
+`--parameter-overrides "Environment=test AlertEmail=..."`. AWS remembers it.

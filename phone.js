@@ -79,6 +79,20 @@
       h("p", {}, h("b", {}, `${one.name}${one.practice ? " (practice)" : ""}`), h("small", {}, `${new Date(one.start).toLocaleDateString("en-US", { dateStyle: "medium" })}: ${mi(one.miles)} miles, ${Math.round(one.up).toLocaleString("en-US")} ft up, ${window.ahead.time(one.hours)} walking`)),
       h("p", { className: "acts" }, button("Share GPX", () => hikes.share(one.name, hikes.gpx({ ...one, markers: plan.markers() })), "link"), twice("Delete", "Delete this hike?", async () => { await recorder.remove(one.id); drawSaved(); })));
     const mark = (m) => h("div", { className: "pack" }, h("p", {}, h("b", {}, m.name)), h("p", { className: "acts" }, button("Show", () => app.goTo(m.at, 14), "link"), twice("Delete", "Delete this marker?", () => plan.removeMarker(m))));
+    // A file that came by mail can have lost its type. A phone would not let anyone pick it, so more types are welcome.
+    const pick = h("input", { type: "file", accept: ".json,application/json,text/plain,application/octet-stream", hidden: true });
+    pick.addEventListener("change", async () => {
+      const [file] = pick.files;
+      pick.value = ""; // so that the same file can be picked again
+      if (!file) return;
+      try {
+        const added = Object.entries(await window.backup.open(file)).filter(([, n]) => n).map(([what, n]) => `${n} ${n === 1 ? what.slice(0, -1) : what}`);
+        if (!added.length) return say("Everything in this file is already here.");
+        // The page starts again with all of it, and then says so.
+        store.write("said", `Added ${new Intl.ListFormat("en-GB").format(added)}.`);
+        location.reload();
+      } catch (error) { say(error.message); }
+    });
     const check = h("details", { className: "group" }, h("summary", {}, "Phone check"));
     check.addEventListener("toggle", () => { if (check.open && check.children.length === 1) check.append(rehearsal.check()); });
     const top = box.scrollTop;
@@ -87,9 +101,11 @@
       h("h3", {}, "Offline maps"), maps,
       h("h3", {}, "Hikes"), past.length ? past.map(hike) : h("p", {}, "Start walking mode and tap “Record” to keep a hike."),
       h("h3", {}, "Markers"), marks.length ? [marks.map(mark), button("Share all markers", () => hikes.share("Markers", hikes.gpx({ name: "Markers", points: [], markers: marks })), "link")] : h("p", {}, "Hold your finger on the map to add one."),
+      h("h3", {}, "Your things in a file"), h("p", {}, "Goals, markers and hikes, to keep somewhere safe or to open on another phone. Offline maps are not in it."),
+      h("p", { className: "acts" }, button("Save my things", () => window.backup.save(), "link"), button("Open a saved file", () => pick.click(), "link"), pick),
       h("h3", {}, "Try it at home"), h("p", {}, "A practice walk moves you along a trail, so that you can see how walking mode works."),
       button(`Practice walk: ${byId.get(state.selected ?? "old-loggers").name}`, () => rehearsal.start(), "main"), check,
-      h("p", { className: "small" }, "Your position, goals, markers and hikes stay on this phone. If you delete the app, they are gone."),
+      h("p", { className: "small" }, "Your position, goals, markers and hikes stay on this phone. If you delete the app, only what you saved in a file is left."),
     ].flat(2).filter(Boolean));
     box.scrollTop = top;
   }
@@ -119,5 +135,7 @@
   // A recording belongs to a walk. Without one, it is over.
   if (recorder.on && !left) recorder.stop();
   if (left && byId.has(left.trail)) app.whenReady(() => walker.start(left.trail));
+  const said = store.read("said", null);
+  if (said) { store.write("said", null); say(said); }
   Object.assign(app, { walker, plan, recorder, rehearsal, say });
 }
