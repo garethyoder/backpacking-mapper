@@ -89,6 +89,7 @@
       <label>Speed <select id="flight-speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label>
     </section>
     <div id="walk-top"></div>
+    <section id="install" aria-label="Home screen" hidden></section>
     <div id="walk-tools" hidden>
       <button id="compass" aria-label="Turn the map with me" aria-pressed="true"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2l4 10H8z" fill="#c62828"/><path d="M12 22l4-10H8z" fill="#8b968f"/></svg></button>
       <button id="recenter" hidden>Recenter</button>
@@ -117,6 +118,17 @@
   <button data-tab="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Saved</button>
 </nav>
 <div id="toast" role="status" hidden></div>
+<dialog id="guide" aria-labelledby="guide-title">
+  <h2 id="guide-title" tabindex="-1" autofocus>Put this map on your iPhone</h2>
+  <p id="guide-other" class="alert" hidden>These steps are for Safari. Open this page there first.</p>
+  <ol>
+    <li><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></svg><div>Tap <b>Share</b>. <small>If you don’t see it, first tap the menu button next to the address, then “Share”.</small></div></li>
+    <li><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8m-4-4h8"/></svg><div>Scroll down and tap <b>Add to Home Screen</b>. <small>Not in the list? Tap “Edit Actions” at the very bottom to add it.</small></div></li>
+    <li><svg viewBox="0 0 40 24" width="38" height="23" aria-hidden="true"><rect width="40" height="24" rx="12" fill="#34c759"/><circle cx="28" cy="12" r="10" fill="#fff"/></svg><div>Turn on <b>Open as Web App</b>, then tap <b>Add</b>.</div></li>
+    <li><img src="icons/icon-192.png" width="34" height="34" alt=""><div>Open the map from its <b>new icon</b>. <small>Save your maps there. Safari and the app each keep their own.</small></div></li>
+  </ol>
+  <div class="row"><button id="guide-close">Got it</button></div>
+</dialog>
 <dialog id="send" aria-labelledby="send-title">
   <h2 id="send-title">Send to phone</h2>
   <p>Point your phone’s camera at this code, then tap the link that appears.</p>
@@ -159,6 +171,7 @@
 <script src="ahead.js"></script>
 <script src="store.js"></script>
 <script src="offline.js"></script>
+<script src="install.js"></script>
 <script src="trail.js"></script>
 <script src="fly.js"></script>
 <script src="report.js"></script>

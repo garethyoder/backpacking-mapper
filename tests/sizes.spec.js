@@ -7,6 +7,18 @@ for (const [name, engine] of SIZES) {
     const browser = await engine.launch(), context = await browser.newContext({ ...devices[name], deviceScaleFactor: 1, baseURL: "http://127.0.0.1:8123/" }), page = await context.newPage();
     try {
       const errors = await open(page);
+      // The offer for the home screen, on the map, and the steps for an iPhone.
+      await page.evaluate(() => { app.select(null); app.setPanel(false); });
+      const offer = await page.locator("#install .main").boundingBox();
+      expect(offer.height).toBeGreaterThan(43); expect(offer.x + offer.width).toBeLessThanOrEqual(page.viewportSize().width);
+      if (engine === webkit) {
+        await page.locator("#install .main").click();
+        const guide = await page.locator("#guide").boundingBox();
+        expect(guide.y).toBeGreaterThanOrEqual(0); expect(guide.y + guide.height).toBeLessThanOrEqual(page.viewportSize().height);
+        expect(await page.locator("#guide").evaluate((g) => g.scrollTop), "the guide starts at step 1").toBe(0);
+        await page.locator("#guide-close").click();
+      }
+      await page.evaluate(() => app.select("old-loggers"));
       await page.evaluate(() => { app.plan.menu(measure.spotAt(app.page.routeOf("old-loggers"), 9)); document.querySelector(".menu .main").click(); });
       for (const tab of ["trails", "plan", "saved", "walk"]) {
         await page.evaluate((t) => { app.showTab(t); if (t === "walk") { app.rehearsal.start(); app.setPanel(true); } }, tab);

@@ -72,13 +72,6 @@
   // ---------- saved ----------
   const twice = (text, sure, what) => { const b = button(text, () => { if (b.textContent === text) { b.textContent = sure; setTimeout(() => { b.textContent = text; }, 4000); } else what(); }, "link"); return b; };
   const mi = (v) => v.toFixed(1).replace(".0", "");
-  let asking = null; // Android's own offer to install
-
-  function installPart() {
-    if (offline.installed()) return null;
-    const steps = offline.isApple() ? "In Safari, tap the Share button, then “Add to Home Screen”. Open the map from its new icon, and save your maps there: Safari and the app each keep their own." : asking ? null : "In your browser’s menu, choose “Add to Home screen” or “Install app”.";
-    return h("section", { className: "card" }, h("h3", {}, "Put this on your home screen"), h("p", {}, "It then opens like an app, also with no service."), steps ? h("p", {}, steps) : button("Install", async () => { asking.prompt(); await asking.userChoice; asking = null; drawSaved(); }, "main"));
-  }
   async function drawSaved() {
     const box = $("saved"), maps = h("div"), past = await recorder.list().catch(() => []), marks = plan.markers();
     offline.live(maps, () => maps.replaceChildren(...(offline.packs().length ? offline.packs().map((p) => offline.row(p, page.turnMile)) : [h("p", {}, "None yet. Open a trail and tap “Save for offline” while you have Wi-Fi.")])));
@@ -90,7 +83,7 @@
     check.addEventListener("toggle", () => { if (check.open && check.children.length === 1) check.append(rehearsal.check()); });
     const top = box.scrollTop;
     box.replaceChildren(...[
-      h("h2", {}, "Saved"), installPart(),
+      h("h2", {}, "Saved"), window.install.card(),
       h("h3", {}, "Offline maps"), maps,
       h("h3", {}, "Hikes"), past.length ? past.map(hike) : h("p", {}, "Start walking mode and tap “Record” to keep a hike."),
       h("h3", {}, "Markers"), marks.length ? [marks.map(mark), button("Share all markers", () => hikes.share("Markers", hikes.gpx({ name: "Markers", points: [], markers: marks })), "link")] : h("p", {}, "Hold your finger on the map to add one."),
@@ -102,7 +95,6 @@
   }
 
   // ---------- the app itself ----------
-  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); asking = e; if (tab === "saved") drawSaved(); });
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     let wanted = false, asked = 0;
     // Someone in the middle of a walk is not asked.

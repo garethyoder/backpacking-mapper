@@ -40,9 +40,10 @@ On a computer, choose *Settings*, then *Send to phone*, and scan the code. Or op
 **https://garethyoder.github.io/backpacking-mapper/** on the phone. Then put it on your home screen. It is free, and it is
 not in any app store.
 
-- **iPhone:** open the link in Safari, tap Share, then *Add to Home Screen*. Save your maps in the app that you
+- **iPhone:** open the link in Safari and tap *Show me how* on the map. Apple does not let a button do it. Save your maps in the app that you
   open from the new icon, not in Safari: the two do not share them.
-- **Android:** open the link in Chrome, go to *Saved* and tap *Install*, or use *Add to Home screen* in the menu.
+- **Android:** open the link in Chrome and tap *Add to home screen* on the map. Chrome allows that after
+  about half a minute on the page.
 
 What it does there:
 

@@ -6,6 +6,7 @@ test("on a computer nothing of the phone's pages shows, and the trail page works
   const errors = await open(page, { id: null });
   await expect(page.locator("#tabs")).toBeHidden();
   await expect(page.locator("#toggle-panel")).toBeVisible();
+  await expect(page.locator("#install")).toBeHidden();
   await page.getByRole("button", { name: /Old Loggers Path/ }).click();
   await expect(page.locator("#trail-name")).toHaveText("Old Loggers Path");
   await expect(page.locator("main #profile")).toBeVisible();
