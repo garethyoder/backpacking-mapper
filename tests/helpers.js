@@ -11,7 +11,8 @@ const GROUND = png(129, 200, 0), PAPER = png(214, 226, 200);
 
 async function open(page, { id = "old-loggers", path = "./" } = {}) {
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.stack));
+  // WebKit also reports a request as an error that ended because the page was left. The app has dealt with it by then.
+  page.on("pageerror", (e) => { if (!/^Fetch API cannot load \S+ due to access control checks/.test(e.stack)) errors.push(e.stack); });
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|access control|due to|ERR_/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(([ground, paper]) => {
     const real = window.fetch, bytes = (text) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));

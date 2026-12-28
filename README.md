@@ -15,6 +15,10 @@ working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each vers
   Its side trails, connectors and alternates are thin lines in the color of their own blazes. A dashed gray line
   is a side trail without blazes, or one whose color no source tells. Click one for its name, length, blazes and
   the miles where it meets the main trail, or find it in the list on the trail's page.
+- **Ask the search box** in everyday words: "find me a trail that is a loop and is less than 30 miles", "an easy weekend
+  trip", "near Scranton with waterfalls". The list and the map keep only the trails that fit, and the list says why. It
+  understands miles, days, loops, difficulty, climbing, water, camping, road walks, sights, towns and parts of the state,
+  and it works without service. It is a set of rules, not an AI service, and your questions stay on your device.
 - **Every trail has a direction**: the way most people walk it, or the one its club or a guidebook
   describes. *Reverse* turns the trail around, and then its miles, climb, chart and markers all count from
   the other end.
@@ -45,6 +49,7 @@ working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each vers
 - **Report a problem** is in the settings, on every trail's page and on every place you click. It opens a
   GitHub issue with the trail, mile and position already filled in. Without a GitHub account you can copy the
   text and send it another way.
+- **Request a feature** is beside it in the settings. It opens a GitHub issue in the same way, with your idea filled in.
 
 ## Open it
 
@@ -163,12 +168,14 @@ Run these in order. The first two and the last one need the extra packages.
     python scripts/build_profiles.py
     python scripts/build_points.py
     python scripts/build_sides.py
+    python scripts/build_towns.py
     python scripts/build_states.py
 
 `build_trails.py` holds the trail list and prints how much of each trail was found, and how much of it
 follows roads. `build_profiles.py` adds heights and land, and `build_points.py` the points of interest,
 which can be refreshed on its own. `build_sides.py` finds the side trails and uses what the others wrote.
-`build_states.py` draws the outlines of the other states, from the US Census Bureau.
+`build_states.py` draws the outlines of the other states, from the US Census Bureau. `build_towns.py` lists the towns that a
+question can name, from the same source.
 Replies that rarely change are kept in `scripts/cache/replies/`; delete that folder to ask again. If the
 Overture release in `fetch_sources.py` has expired, set `OVERTURE_RELEASE` to a current one.
 

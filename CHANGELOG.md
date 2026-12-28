@@ -9,6 +9,21 @@ list of trails. Versions are major.minor.patch, as in [Semantic Versioning](http
 
 0 as the first number means that it has not been tried on real phones yet.
 
+## 0.14.0 - 2026-12-28
+
+### Added
+- The search box takes questions, such as "find me a trail that is a loop and is less than 30 miles", "an easy weekend trip"
+  or "near Scranton with waterfalls". It understands miles, days, loops, difficulty, climbing, water, camping, road walks,
+  sights, towns and parts of the state
+- The list says why each trail fits, and the map shows only those trails until you clear the box. If no trail has all of it,
+  you see the ones that miss one thing
+- The empty search box shows examples of what you can ask, one after another
+- It works without service, and your questions stay on your device
+- *Request a feature*, in the settings, opens a GitHub issue with your idea filled in. You can also copy the text
+
+### Changed
+- The privacy policy and the terms say what happens with a feature request
+
 ## 0.13.0 - 2026-12-28
 
 ### Added

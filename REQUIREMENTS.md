@@ -69,6 +69,8 @@ The wording follows the original requests. M1 is the first version of the map, f
 | M16 | The map has the dotted outlines of all the states | Built | 2026-12-27 |
 | M17 | The flyover calls out the main highlights that a hiker should be aware of, such as popular points of interest, steep climbs and long water carries, without being overwhelming | Built | 2026-12-28 |
 | M18 | During the flyover the height is 2.5 by default, the settings menu is there to turn on topo, roads and so on, and the elevation chart is visible but can be hidden | Built | 2026-12-28 |
+| M19 | The search understands questions in everyday words, such as "find me a trail that is a loop and is less than 30 miles" | Built | 2026-12-28 |
+| M20 | The search box shows examples of what to ask, one after another | Built | 2026-12-28 |
 
 ### Trails on the map
 
@@ -140,6 +142,7 @@ The wording follows the original requests. M1 is the first version of the map, f
 | S7 | On a phone, the menu has "Share" in the place of "Send to phone" | Check on a phone | 2026-12-27 |
 | S8 | On a phone, the list of trails, *Walk*, *Trips* and *Offline* close with a swipe down | Check on a phone | 2026-12-27 |
 | S9 | On a phone, the tab with offline maps, hikes and markers is called "Offline" | Built | 2026-12-28 |
+| S10 | People can request a feature from the settings menu, and the request goes to GitHub | Built | 2026-12-28 |
 
 ### Home screen shortcut
 
@@ -160,7 +163,7 @@ The wording follows the original requests. M1 is the first version of the map, f
 | D5 | Every update is in the changelog, and its version matches the one on the map | Built | 2026-12-27 |
 | D6 | AWS SAM sets up everything in AWS | Built | 2026-12-27 |
 | D7 | There are two environments in AWS, `test` and `prod` | Built | 2026-12-27 |
-| D8 | The owner gets a warning if `test` costs more than 10 cents | Planned | 2026-12-28 |
+| D8 | The owner gets a warning if `test` costs more than 10 cents | Built | 2026-12-28 |
 
 ## Done when
 
@@ -183,8 +186,11 @@ Open `index.html` and go through this before a change counts as done:
 | M8 | Fly over a short trail and a long one | The camera follows the trail to its end |
 | M17 | Fly over the Loyalsock Trail | Climbs, water carries and sights show when the flight gets there, one or two at a time |
 | M18 | During that flight, switch on *Topo map* in the settings, and hide the chart and show it again | The flight goes on over the topo map, and the chart goes and comes back |
+| M19 | Type "find me a trail that is a loop and is less than 30 miles" in the search box, then clear it | The list and the map have six loops, each with its miles, and then all the trails again |
+| M20 | Look at the empty search box for ten seconds | The example in it changes, and stops when you click into the box |
 | M9 | Switch on *Dark mode* and open the map again | It is still dark |
 | M10 | Report a problem from a trail and from a place, up to the page on GitHub | Trail, mile and position are filled in |
+| S10 | Press *Settings*, then *Request a feature*, fill it in and go on to the page on GitHub | The title starts with "Feature request", and the idea is filled in |
 | G1, G4 | Pick a trail, press *Plan a trip*, right-click the map and choose *Set as goal* twice. Then make a second trip on the same trail | *My trips* has both, each with its own goals, days and miles, also after opening the map again |
 | A5 | Mark one of them as completed, correct its miles, press *Undo*, complete it once more and press *Walk it again* | It moves to *Completed* and into the total, the trail shows *Walked*, and the new trip has the same goals |
 | G5 | Click the star of a trail and of a campsite, then *Favorites only* | The list and the map have only that trail, and *My trips* lists the campsite |
@@ -228,6 +234,16 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - For a water carry, small streams, springs and taps count as water, and trickles and polluted streams do not (M17).
 - No source says which sights are popular. So vistas, lookout towers, waterfalls and natural landmarks with a name come
   first, spread along the way (M17).
+- The search understands questions with rules of its own, not with an AI service. A service would cost money for every
+  question, need a key and a connection, and see what people type (M19).
+- "Near" a town is up to 60 miles in a straight line, and an hour in the car counts as 45. A day is 8 to 12 miles, as on a
+  trail's page. Little climbing is up to 125 feet a mile, a lot is from 160. Good water means at most 5 miles between places
+  that are not trickles (M19).
+- While there is a question, the map shows only the trails that answer it. If none has all of it, the list shows those that
+  miss one thing. Words that it does not know are named, not ignored (M19).
+- Trails that no source rates by difficulty are left out of questions about it (M19).
+- The examples change every 4 seconds. They stand still while someone is in the box, or if their device asks for less
+  movement (M20).
 - 3D view without a flight keeps its height of 1.5. Each of the two remembers what someone chooses (M18).
 - Trails over 27 miles are flown faster and from higher up. The flight switches on satellite photos (M8).
 - Dark mode follows the device until someone chooses (M9).
@@ -241,6 +257,8 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - The version stays below 1.0.0 until the map has been tried on real phones (D4).
 - 3D view keeps its own button in the upper left, outside the settings menu (S1).
 - The QR code opens the main map, not the trail that is on the screen (S2).
+- A feature request opens a filled-in issue on GitHub, as a problem report does. Its title starts with "Feature request",
+  because a link cannot set a label for people who do not own the project. The version of the map goes along (S10).
 - *Share* sends the link to the main map, with no trail or position in it. Where a browser has no share menu, it copies the
   link (S7).
 - The swipe starts anywhere on the page, except on the chart, sliders and larger text boxes. If the page is scrolled down,
@@ -299,12 +317,14 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 
 - The water ratings are estimates, and in a drought even a reliable stream can stop. Most springs, taps and wells have no
   rating, because no source has one (M13).
+- The search knows only what the map knows. It cannot answer questions about dogs, swimming, crowds or permits (M19).
 - Points of interest are only as complete as the public maps. Nobody has mapped the Warrior Trail's shelters, or parking
   within a mile of the Bucktail Path (M5, M12).
 - Rules, notices and phone numbers are copied by hand. Each page says when they were read (M3).
 - Road walks come from OpenStreetMap and are approximate (M14).
 - The Mason-Dixon Trail has four gaps, 71 miles in all, where it leaves Pennsylvania (M1).
-- Without a GitHub account, people can only copy the text of a report, because there is no address to send it to (M10).
+- Without a GitHub account, people can only copy the text of a report or a request, because there is no address to send it to (M10,
+  S10).
 - Until there are accounts, what someone plans on a computer gets to a phone only with the file from *Save my things*. If
   the browser's data is cleared, trips and favorites are gone (A2, G4, G5).
 - GPS stops when the screen is off, so a recording pauses while the phone is locked (W5).
@@ -325,7 +345,7 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - [x] Sign in on a real Android phone, from the app on the home screen, before the rest of the accounts is built (A1).
 - [ ] Sign in on a real iPhone too. The owner has none, so until someone tries it, only a simulated one has shown that it
   works (A1, P3).
-- [ ] Switch on the tag `project` for costs in AWS, which knows a new tag only after about a day. Until then no warning is
+- [x] Switch on the tag `project` for costs in AWS, which knows a new tag only after about a day. Until then no warning is
   sent (D8).
 - [x] With the version after 0.8.0, stop publishing to the old address, in `publish.yml` (P6).
 
@@ -356,3 +376,6 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-28 | M17 and M18 added: what the flyover calls out, its height, the settings and the chart |
 | 2026-12-28 | D8 added: a warning if `test` costs more than 10 cents |
 | 2026-12-28 | A1 and A2 are built: the owner tried signing up and syncing in `test`. A7 and A8 added: the map's name on the sign-in page and in its emails |
+| 2026-12-28 | M19 and M20 added: a search that takes questions, and examples in its box |
+| 2026-12-28 | D8 is built: the tag for costs is switched on in AWS |
+| 2026-12-28 | S10 added: requesting a feature from the settings |
