@@ -587,9 +587,50 @@
     sifted = now;
   }
   const star = ({ id, name }) => window.el.star(name, () => trips.likesTrail(id), (yes) => trips.likeTrail(id, yes));
+  // The search box takes questions too: ask.js. While there is one, the map shows only the trails that answer it. `unticked` has
+  // what someone had taken off the map before that.
+  const answers = () => window.ask.answer($("search").value, listed().map((t) => t.id), { walked: new Set(trips.completed().map((trip) => trip.trail)), favorites: new Set(trips.favorites().trails) });
+  let unticked = null, answered = "";
+  function search() {
+    const { asked, rows } = answers(), before = [...state.shown].sort().join(), now = asked ? rows.map(({ id }) => id).join() : "";
+    if (now && now === answered) return drawList(); // the same trails as before, so what someone has unticked since then stays off
+    answered = now;
+    if (asked) {
+      unticked ??= new Set(listed().filter(({ id }) => !state.shown.has(id)).map(({ id }) => id));
+      state.shown = new Set(rows.map(({ id }) => id));
+    } else if (unticked) {
+      state.shown = new Set(listed().map(({ id }) => id).filter((id) => !unticked.has(id)));
+      unticked = null;
+    }
+    if (state.selected) state.shown.add(state.selected);
+    drawList();
+    if ([...state.shown].sort().join() !== before) redraw();
+  }
+  function drawAnswer({ asked, close, wishes, unknown, unrated, rows }) {
+    const say = [];
+    if (asked) say.push(window.el("b", {}, close ? "No trail has all of that. These miss one thing." : count(rows.length, "trail")), ` ${wishes.join(" · ")}`);
+    if (unknown.length) say.push(window.el("span", {}, `The map does not know about: ${unknown.join(", ")}.${unknown.some((word) => /near|here|home|close/.test(word)) ? " Name a town instead, such as “near Scranton”." : ""}`));
+    if (unrated) say.push(window.el("span", {}, "Trails that nobody has rated are left out."));
+    $("answer").replaceChildren(...say);
+    $("answer").hidden = !say.length;
+  }
+  const count = (n, what) => `${n} ${what}${n === 1 ? "" : "s"}`;
+  // The empty box shows what it can be asked, one example after another. It stands still for someone who is about to type, or who
+  // has asked their device for less movement.
+  function showExamples() {
+    const box = $("search"), still = matchMedia("(prefers-reduced-motion: reduce)");
+    let next = 0;
+    const show = () => { box.placeholder = `Try “${window.ask.EXAMPLES[next++ % window.ask.EXAMPLES.length]}”`; box.classList.remove("fading"); };
+    show();
+    setInterval(() => {
+      if (box.value || document.activeElement === box || document.hidden || still.matches) return;
+      box.classList.add("fading");
+      setTimeout(show, 300);
+    }, 4000);
+  }
   function drawList() {
-    const query = $("search").value.trim().toLowerCase(), walked = new Set(trips.completed().map((trip) => trip.trail));
-    const rows = listed().filter((t) => `${t.name} ${t.where}`.toLowerCase().includes(query));
+    const walked = new Set(trips.completed().map((trip) => trip.trail)), found = answers(), rows = found.rows.map(({ id }) => byId.get(id)), told = new Map(found.rows.map((row) => [row.id, row]));
+    drawAnswer(found);
     swatches.clear();
     window.el.put($("list"), rows.map((t) => {
       const li = document.createElement("li");
@@ -607,16 +648,19 @@
       li.querySelector("b span").textContent = t.name;
       li.querySelector(".mi").textContent = `${t.miles.match(/^[\d.]+\+?( to \d+)?/)[0]} mi`;
       li.querySelector(".where").textContent = t.where;
+      const { why, misses } = told.get(t.id);
+      if (why.length) li.querySelector(".open").append(window.el("small", { className: "why" }, why.join(" · ")));
+      if (misses.length) li.querySelector(".open").append(window.el("small", { className: "why" }, `Misses: ${misses.join(", ")}`));
       if (walked.has(t.id)) li.querySelector(".open").append(window.el("small", { className: "walked" }, "✓ Walked"));
       li.querySelector(".open").addEventListener("click", () => select(t.id, true));
       li.append(star(t));
       return li;
     }));
     const none = $("favorites").checked && !trips.favorites().trails.length;
-    if (!rows.length) $("list").replaceChildren(window.el("li", { className: "empty" }, none ? "You have no favorites yet. The star beside a trail makes it one." : "No trail matches that search."));
+    if (!rows.length) $("list").replaceChildren(window.el("li", { className: "empty" }, none ? "You have no favorites yet. The star beside a trail makes it one." : found.asked ? "No trail has all of that. Try it with one wish less." : "No trail matches that search."));
   }
   let boxStar = null; // the star in the box about a place
-  trips.watch((typing) => { if (typing) return; boxStar?.draw(); if ($("favorites").checked) { sift(); redraw(); } drawList(); });
+  trips.watch((typing) => { if (typing) return; boxStar?.draw(); if ($("favorites").checked) { sift(); redraw(); } search(); });
 
   const page = window.trailPage({
     points, sides, kinds: POINTS, levels: LEVELS, levelOf,
@@ -798,9 +842,12 @@
     orbit(performance.now());
   });
   for (const event of ["mousedown", "touchstart", "wheel"]) map.on(event, stopOrbit);
-  $("search").addEventListener("input", drawList);
-  for (const id of ["hide-limited", "favorites"]) $(id).addEventListener("change", () => { sift(); drawList(); redraw(); });
-  $("all").addEventListener("click", () => { state.shown = new Set(listed().map((t) => t.id)); drawList(); redraw(); });
+  let typing = 0; // the map waits until someone pauses, and the list does not
+  $("search").addEventListener("input", () => { drawList(); clearTimeout(typing); typing = setTimeout(search, 250); });
+  $("search").addEventListener("keydown", (e) => { if (e.key === "Enter") { clearTimeout(typing); search(); if (phone.matches) e.target.blur(); } });
+  showExamples();
+  for (const id of ["hide-limited", "favorites"]) $(id).addEventListener("change", () => { sift(); search(); redraw(); });
+  $("all").addEventListener("click", () => { const { asked, rows } = answers(); state.shown = new Set((asked ? rows : listed()).map(({ id }) => id)); drawList(); redraw(); });
   $("none").addEventListener("click", () => { state.shown.clear(); select(null); });
   $("toggle-panel").addEventListener("click", () => setPanel(!listOpen));
 

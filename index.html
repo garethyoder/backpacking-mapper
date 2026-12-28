@@ -29,8 +29,9 @@
     <header>
       <i class="pull" aria-hidden="true"></i>
       <h1>Pennsylvania backpacking trails</h1>
-      <label class="search"><span class="sr">Find a trail</span>
-        <input id="search" type="search" placeholder="Find a trail or place" autocomplete="off"></label>
+      <label class="search"><span class="sr">Find a trail, or ask for one</span>
+        <input id="search" type="search" placeholder="Find a trail or place" autocomplete="off" enterkeyhint="search" aria-describedby="answer"></label>
+      <p id="answer" role="status" hidden></p>
       <div class="row">
         <label class="check"><input id="hide-limited" type="checkbox"> Overnight trails only</label>
         <label class="check"><input id="favorites" type="checkbox"> Favorites only</label>
@@ -231,6 +232,7 @@
 <script src="data/sides.js"></script>
 <script src="data/states.js"></script>
 <script src="data/guide.js"></script>
+<script src="data/towns.js"></script>
 <script src="cloud.js"></script>
 <script src="el.js"></script>
 <script src="blaze.js"></script>
@@ -245,6 +247,7 @@
 <script src="highlights.js"></script>
 <script src="fly.js"></script>
 <script src="report.js"></script>
+<script src="ask.js"></script>
 <script src="app.js"></script>
 <script src="settings.js"></script>
 <script src="record.js"></script>
