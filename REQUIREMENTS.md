@@ -71,7 +71,7 @@ The wording follows the original requests. M1 is the first version of the map, f
 | M18 | During the flyover the height is 2.5 by default, the settings menu is there to turn on topo, roads and so on, and the elevation chart is visible but can be hidden | Built | 2026-12-28 |
 | M19 | The search understands questions in everyday words, such as "find me a trail that is a loop and is less than 30 miles" | Built | 2026-12-28 |
 | M20 | The search box shows examples of what to ask, one after another | Built | 2026-12-28 |
-| M21 | The list shows how popular each trail is, as stars out of five, and starts with the most popular one | Built | 2026-12-28 |
+| M21 | The list shows how popular each trail is, as stars out of five under the miles, and starts with the most popular one | Built | 2026-12-28 |
 
 ### Trails on the map
 
@@ -249,7 +249,7 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - Nobody publishes how many people walk these trails. So popularity is how often a trail's article on Wikipedia was read in
   the last 12 full months, because that is public and counted in the same way for all (M21).
 - One star more means twice as many readers: 300 in a year for two stars, 600 for three, 1,200 for four and 2,400 for five.
-  The word "Popularity" stands before the stars, so that nobody takes them for a rating by hikers (M21).
+  The line above the list says that they are readers on Wikipedia, so that nobody takes them for a rating by hikers (M21).
 - A question in the search box puts the best answer first, and
   popularity decides only between equals (M21).
 - 3D view without a flight keeps its height of 1.5. Each of the two remembers what someone chooses (M18).
@@ -391,3 +391,4 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-28 | S10 added: requesting a feature from the settings |
 | 2026-12-28 | M21 added: the popularity of each trail, and the order of the list |
 | 2026-12-28 | M21 changed: the popularity was a place, such as "1 of 28". Now it is stars out of five |
+| 2026-12-28 | M21 changed: the stars had a line of their own. Now they are under the miles, at the right |

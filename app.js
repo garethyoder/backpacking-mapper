@@ -583,10 +583,10 @@
   // One star more means twice as many readers: 300 in a year for the second star, and 2,400 for the fifth.
   const starsOf = (id) => 1 + [300, 600, 1200, 2400].filter((least) => views[id] >= least).length;
   function popularity({ id }) {
-    if (!(id in views)) return window.el("small", { className: "rank" }, "Popularity: not known");
-    const stars = starsOf(id), row = window.el("span", { className: "stars", role: "img" }, "★".repeat(stars) + "☆".repeat(5 - stars));
-    row.setAttribute("aria-label", `${stars} of 5 stars`);
-    return window.el("small", { className: "rank" }, "Popularity: ", row);
+    const stars = id in views && starsOf(id), row = window.el("small", { className: stars ? "rank stars" : "rank", role: "img" }, stars ? "★".repeat(stars) + "☆".repeat(5 - stars) : "no data");
+    row.title = stars ? `Popularity: ${stars} of 5 stars` : "Popularity: not known";
+    row.setAttribute("aria-label", row.title);
+    return row;
   }
   const listed = () => ranked.filter((t) => !($("hide-limited").checked && t.limited) && !($("favorites").checked && !trips.likesTrail(t.id)));
   // Trails that leave the list leave the map as well, and those that come back to it show again.
@@ -659,11 +659,11 @@
       li.querySelector("b span").textContent = t.name;
       li.querySelector(".mi").textContent = `${t.miles.match(/^[\d.]+\+?( to \d+)?/)[0]} mi`;
       li.querySelector(".where").textContent = t.where;
+      li.querySelector(".where").after(popularity(t));
       const { why, misses } = told.get(t.id);
       if (why.length) li.querySelector(".open").append(window.el("small", { className: "why" }, why.join(" · ")));
       if (misses.length) li.querySelector(".open").append(window.el("small", { className: "why" }, `Misses: ${misses.join(", ")}`));
       if (walked.has(t.id)) li.querySelector(".open").append(window.el("small", { className: "walked" }, "✓ Walked"));
-      li.querySelector(".open").append(popularity(t));
       li.querySelector(".open").addEventListener("click", () => select(t.id, true));
       li.append(star(t));
       return li;

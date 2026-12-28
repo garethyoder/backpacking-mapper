@@ -67,10 +67,14 @@ input[type=range] { accent-color: var(--on); width: 100%; }
 #list b { font-weight: 600; }
 #list i { display: inline-block; width: 16px; height: 5px; border-radius: 3px; margin-right: 8px; vertical-align: middle; box-shadow: 0 0 0 1px var(--edge); }
 #list small { color: var(--soft); font-size: 13px; }
-#list .open:not(:has(.walked)) .where { grid-column: 1 / -1; }
+/* The stars are under the miles, and "Walked" is under the stars. */
+#list .mi { justify-self: end; }
+#list .where { grid-area: 2 / 1; }
+#list .rank { grid-area: 2 / 2; justify-self: end; white-space: nowrap; }
+#list .open .walked { grid-area: 3 / 2; justify-self: end; }
+#list .open:has(.walked) .where { grid-row-end: span 2; }
 #list .open .why { grid-column: 1 / -1; color: var(--on); }
-#list .rank { grid-column: 1 / -1; }
-.stars { color: var(--on); font-size: 15px; line-height: 1; letter-spacing: 1px; }
+#list .stars { color: var(--on); font-size: 14px; }
 #sorted { margin: 8px 0 0; color: var(--soft); font-size: 13px; }
 .walked, #list .walked { color: var(--on); font-weight: 600; }
 .star { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; background: none; }
