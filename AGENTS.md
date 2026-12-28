@@ -44,6 +44,7 @@ are ordinary scripts that share `window`, so their order in `index.html` matters
 | `app.js` | The map, its layers, and the list of trails |
 | `blaze.js` | The colors of the blazes, on the map and in words |
 | `trail.js`, `measure.js` | A trail's page and chart, and the math of miles and heights |
+| `highlights.js` | What the flyover calls out |
 | `fly.js`, `report.js`, `settings.js` | Flyover, problem reports, and the settings menu with the QR code |
 | `phone.js` | The tabs and what they show, on phones and computers, and updates |
 | `walk.js`, `ahead.js` | Walking mode, and its math |

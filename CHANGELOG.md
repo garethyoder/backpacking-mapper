@@ -9,6 +9,20 @@ list of trails. Versions are major.minor.patch, as in [Semantic Versioning](http
 
 0 as the first number means that it has not been tried on real phones yet.
 
+## 0.12.0 - 2026-12-28
+
+### Added
+- The flyover calls out the main things to know when it gets there: the steepest climbs, the longest water carries, a long
+  road walk, and a few vistas, waterfalls and other sights
+- On a phone, the flyover shows the elevation chart, with a button that hides it
+- On a phone, the settings can be opened during a flyover, for example to switch on the topo map or roads
+
+### Changed
+- The hills in a flyover are 2.5 times as high as in reality, instead of 1.5. The slider still changes that
+- On a phone, the flyover keeps the trail in the part of the map that nothing covers
+- On a phone, a swipe down also closes *Walk*, *Trips* and *Offline*. During a walk, the three numbers stay in view
+- On a phone, *Saved* is now called *Offline*. Everything in it is still there
+
 ## 0.10.0 - 2026-12-28
 
 ### Added

@@ -55,7 +55,7 @@
   </article>
   <section id="walk" class="tab" aria-label="Walk" hidden></section>
   <section id="plan" class="tab" aria-label="Trips" hidden></section>
-  <section id="saved" class="tab" aria-label="Saved" hidden></section>
+  <section id="saved" class="tab" aria-label="Offline" hidden></section>
 </aside>
 <main>
   <div id="stage">
@@ -98,6 +98,7 @@
       <p class="legal"><button class="link" data-opens="terms">Terms and conditions</button> <button class="link" data-opens="privacy">Privacy policy</button> <span class="version"></span></p>
     </section>
     <section id="flight" aria-label="Flyover" hidden>
+      <div id="callouts" role="status"></div>
       <button id="flight-play">Pause</button>
       <button id="flight-end">End</button>
       <input id="flight-place" type="range" step="0.05" aria-label="Place along the trail">
@@ -131,7 +132,7 @@
   <button data-tab="trails"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 9 7l4 7 2-3 6 8z"/></svg>Trails</button>
   <button data-tab="walk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19 21l-7-4-7 4z"/></svg>Walk</button>
   <button data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5V21.5M6 4h12l-3 4 3 4H6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Trips</button>
-  <button data-tab="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Saved</button>
+  <button data-tab="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Offline</button>
 </nav>
 <div id="toast" role="status" hidden></div>
 <dialog id="guide" aria-labelledby="guide-title">
@@ -233,6 +234,7 @@
 <script src="backup.js"></script>
 <script src="install.js"></script>
 <script src="trail.js"></script>
+<script src="highlights.js"></script>
 <script src="fly.js"></script>
 <script src="report.js"></script>
 <script src="app.js"></script>

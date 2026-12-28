@@ -152,10 +152,23 @@ test("side trails wear their blazes, and the settings can hide them", async ({ p
 });
 
 test("the flyover still starts and ends", async ({ page }) => {
+  test.setTimeout(90000); // two flights, drawn without a graphics chip
+  page.setDefaultTimeout(30000);
   const errors = await open(page);
   await page.click("#fly");
   await expect(page.locator("#flight")).toBeVisible();
   await expect.poll(() => page.locator("#flight-text").textContent(), { timeout: 20000 }).toMatch(/Mile/);
+  await expect(page.locator("#height-out")).toHaveText("2.5×");
+  await expect(page.locator("main > #profile #chart svg")).toBeVisible();
+  await expect(page.locator("#settings-open")).toBeVisible();
+  await page.evaluate(() => app.flight.seek(7));
+  await expect(page.locator("#callouts")).toContainText("Sprout Point Vista");
+  // A height that someone picks for the flight is kept for the next one, and 3D view keeps its own.
+  await page.locator("#height").fill("3");
+  await page.click("#flight-end");
+  await expect(page.locator("#height-out")).toHaveText("1.5×");
+  await page.click("#fly");
+  await expect(page.locator("#height-out")).toHaveText("3×");
   await page.click("#flight-end");
   await expect(page.locator("#flight")).toBeHidden();
   expect(errors).toEqual([]);

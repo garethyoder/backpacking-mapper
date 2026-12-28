@@ -21,7 +21,8 @@ working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each vers
 - **A 3D flyover** follows any trail from above, as a drone would: press *Fly over the trail in 3D* on its
   page. It goes the way the trail runs, so *Reverse* turns it around. Pause it to look around, jump to
   another mile, or pick a stretch and fly only that. Trails over 27 miles are flown faster and from higher
-  up; a shorter stretch of one is flown lower and slower.
+  up; a shorter stretch of one is flown lower and slower. On the way it calls out the steepest climbs, the longest
+  water carries, a long road walk and a few sights. The settings and the elevation chart work during the flight.
 - **Mile markers** stand every 10 miles when you are zoomed out, and every half mile up close.
 - **Road walks** are the parts of a trail with dashes down the middle. Each trail's page lists them,
   with the names of the roads.
@@ -38,8 +39,8 @@ working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each vers
 - **Settings**, in the upper right, has the map layers, points of interest, and dark mode. On a computer it also has *Send
   to phone*, which shows a QR code to scan. On a phone it has *Share* instead, which sends the map's link to someone.
 - **Dark mode** follows your device until you switch it on or off in the settings.
-- **Hide** and **Trail list**, in the upper left on a computer, close and open the list of trails. On a phone, swipe the
-  list down to close it, and tap *Trails* to open it again.
+- **Hide** and **Trail list**, in the upper left on a computer, close and open the list of trails. On a phone, swipe
+  down to close the list, *Walk*, *Trips* or *Offline*, and tap its button at the bottom to open it again.
 - **Terms and conditions** and the **privacy policy** are under the list of trails, and on a phone in the settings.
 - **Report a problem** is in the settings, on every trail's page and on every place you click. It opens a
   GitHub issue with the trail, mile and position already filled in. Without a GitHub account you can copy the
@@ -60,7 +61,7 @@ it is not in any app store.
 
 Up to version 0.6.0 the map was at garethyoder.github.io/backpacking-mapper. That address now leads to the new one. If
 you have the map from there on your home screen, it goes on working, but gets no more updates. Open it, tap *Save my
-things* and then *Open the new address*, and open the file there, under *Saved*.
+things* and then *Open the new address*, and open the file there, under *Offline*.
 
 - **iPhone:** open the link in Safari and tap *Show me how* on the map. Apple does not let a button do it.
   Save your maps in the app that you open from the new icon, not in Safari: the two do not share them.
@@ -75,7 +76,7 @@ What it does there:
   leave the trail, and can record your hike.
 - **Trips** is what *My trips* is on a computer. Hold your finger on the map, or tap a camp, to set a goal. The same way
   you can add your own markers. Walking mode counts down to the goals of the trip that you opened last.
-- **Saved** has your maps, hikes (as GPX files), favorite places and markers. *Save my things* puts your trips, favorites,
+- **Offline** has your maps, hikes (as GPX files), favorite places and markers. *Save my things* puts your trips, favorites,
   markers and hikes in one file, to keep or to open on another device. On a computer it is under *My trips*, so you can
   plan there and take the trip to your phone. *Practice walk* shows how walking mode works without leaving the couch, and
   *Phone check* shows what the phone measures.

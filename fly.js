@@ -1,6 +1,6 @@
 "use strict";
 // A flight along a trail in 3D, as if a drone followed it. app.js owns the map and says where to fly.
-window.flyover = function ({ map, calm, lift, onPlay, onMove, onEnd }) {
+window.flyover = function ({ map, calm, lift, cover, onPlay, onMove, onEnd }) {
   const { spotAt, heightAt, clamp } = window.measure;
   const $ = (id) => document.getElementById(id);
   const SPEED = 0.16; // miles a second, for up to LONG miles
@@ -82,7 +82,8 @@ window.flyover = function ({ map, calm, lift, onPlay, onMove, onEnd }) {
   const camera = () => ({ center: map.getCenter().toArray(), elevation: map.getCenterElevation(), zoom: map.getZoom(), bearing: map.getBearing(), pitch: map.getPitch() });
   // Without its height above the sea: the map itself changes that when the hills are drawn higher or lower.
   const where = () => JSON.stringify({ ...camera(), elevation: 0 });
-  function put(to) { map.jumpTo(to); left = where(); }
+  function put(to) { map.jumpTo({ ...to, padding: { top: 0, right: 0, left: 0, bottom: hidden } }); left = where(); }
+  let hidden = 0; // how many pixels at the bottom of the map have something in front of them. The flight stays above that.
   const moved = () => where() !== left; // by someone's hand, or to show a place
   // How far apart two places of the camera are, measured in what it sees from the higher one.
   function apart(a, b) {
@@ -118,9 +119,10 @@ window.flyover = function ({ map, calm, lift, onPlay, onMove, onEnd }) {
 
   let last = 0, told = 0, looked = 0, pace = 0, waited = 0, rested = 0;
   function step(time) {
-    const passed = Math.min(time - last, 100) / 1000;
+    const passed = Math.min(Math.max(0, time - last), 100) / 1000; // the first frame can carry a time from before the start
     last = time;
     frame = requestAnimationFrame(step);
+    hidden += (cover() - hidden) * (calm ? 1 : Math.min(1, passed * 4));
     if (playing && moved()) play(false); // the compass can be turned without a word to anyone else
     if (playing || (sought && !moved())) {
       if (time - looked > 200) { looked = time; wanted = clearTilt(); }
@@ -182,6 +184,8 @@ window.flyover = function ({ map, calm, lift, onPlay, onMove, onEnd }) {
     onPlay(false);
     $("flight").hidden = true;
     map.setCenterClampedToGround(true);
+    hidden = 0;
+    map.setPadding({ top: 0, right: 0, bottom: 0, left: 0 });
     onEnd();
   }
   function seek(to) {
@@ -205,6 +209,9 @@ window.flyover = function ({ map, calm, lift, onPlay, onMove, onEnd }) {
     start, end, seek, pause: letGo,
     get on() { return Boolean(frame); },
     get playing() { return playing; },
+    // Miles a second, as set now, and as it is at 1×.
+    get rate() { return speed(); },
+    get pace() { return SPEED * faster; },
     // The trail was turned around: go back the way we came.
     turn(over, from, to) { const back = over.miles - mile; route = over; plan(from, to); mile = clamp(back, from, to); crossing = false; Object.assign($("flight-place"), { min: from, max: to, value: mile }); if (playing) join(2.5); else left = ""; },
   };

@@ -500,21 +500,48 @@
   }
 
   // ---------- flyover ----------
+  // How much higher than in reality the hills are. A flight has a height of its own, and both keep what someone chooses.
+  const lifts = { view: 1.5, flight: 2.5 };
+  function setLift(v) {
+    $("height").value = v;
+    $("height-out").textContent = `${v}×`;
+    if (state.is3d) map.setTerrain({ source: "dem", exaggeration: v });
+  }
+  // The main things to know about the trail. Each one shows when the flight gets there.
+  const SIGNS = Object.fromEntries(Object.entries({
+    climb: { color: "#b3261e", path: "M12 5l6 6.5h-3.7V19H9.7v-7.5H6z" },
+    dry: { color: "#b45309", path: POINTS.water.path },
+    road: { color: "#55606a", path: "M10.3 5.5h3.4l2.8 13h-3.3l-.3-3h-1.8l-.3 3H7.5z" },
+  }).map(([id, look]) => [id, drawIcon(look).toDataURL()]));
+  let coming = [], called = "";
+  function callOut(mile) {
+    const now = mile === null ? [] : window.highlights.at(coming, mile, flight.rate), key = now.map((one) => coming.indexOf(one)).join();
+    if (key === called) return;
+    called = key;
+    $("callouts").replaceChildren(...now.map((one) => {
+      const [title, more] = window.highlights.words(one), { el } = window;
+      return el("div", {}, el("img", { src: SIGNS[one.kind] ?? ICONS[iconOf(one.p)].icon, alt: "" }), el("span", {}, el("b", {}, title), el("small", {}, more)));
+    }));
+  }
   let before = null; // how things were, to put them back when the flight is over
   const spot = document.createElement("div");
   spot.id = "flight-spot";
   spot.className = "here";
   const flight = window.flyover({
-    map, calm, lift: () => Number($("height").value), onPlay: lighten,
+    map, calm, lift: () => Number($("height").value), cover: () => (phone.matches ? $("flight").offsetHeight : 0), onPlay: lighten,
     onMove(mile, tell, crossing) {
       const route = page.routeOf(state.selected), { x, y } = map.project(spotAt(route, mile));
       spot.style.transform = `translate(${x}px, ${y}px)`;
       if (!tell) return;
       page.follow(mile);
+      callOut(crossing ? null : mile);
       $("flight-text").textContent = crossing ? "Skipping: outside PA" : `Mile ${mile.toFixed(1)}, ${Math.round(heightAt(route, mile)).toLocaleString("en-US")} ft`;
     },
     onEnd() {
       document.body.classList.remove("flying");
+      callOut(null);
+      placeChart();
+      setLift(lifts.view);
       spot.remove();
       page.hover(null);
       showTerrain(before.is3d);
@@ -525,6 +552,7 @@
       $("fly")?.focus({ preventScroll: true });
     },
   });
+  new ResizeObserver(() => document.body.style.setProperty("--flight", `${$("flight").offsetHeight}px`)).observe($("flight"));
   // In 3D, the scale bar and the names slow the camera down a lot: for each one the map has to find out, over and
   // over, how far away the ground is and whether a hill hides it. So they are only there while the flight is paused.
   function lighten(on) {
@@ -537,12 +565,16 @@
   function fly(from, to) {
     stopOrbit(); hooks.letGo(); popup.remove(); closePopup();
     before ??= { is3d: state.is3d, sheet: phone.matches, bare: !$("satellite").checked && !$("topo").checked };
+    setLift(lifts.flight);
     if (!state.is3d) showTerrain(true);
     if (before.bare && !flight.on) $("satellite").click();
     map.getCanvasContainer().append(spot);
     if (phone.matches) setPanel(false);
     document.body.classList.add("flying");
+    placeChart();
+    callOut(null);
     flight.start(page.routeOf(state.selected), from, to);
+    coming = page.highlights(flight.pace);
   }
 
   // ---------- trail list and trail page ----------
@@ -600,7 +632,7 @@
       drawMiles(); drawChosen(); placeLabels();
       if (openPoint) showPoint(openPoint); else if (openSide) showSide(...openSide, pointPopup.options.anchor);
       focus.focus({ preventScroll: true });
-      if (flight.on) flight.turn(page.routeOf(state.selected), from, to);
+      if (flight.on) { callOut(null); flight.turn(page.routeOf(state.selected), from, to); coming = page.highlights(flight.pace); }
       hooks.onTurn(state.selected);
     },
     onHover: (spot) => { if (flight.on) return; if (spot) here.setLngLat(spot).addTo(map); else here.remove(); },
@@ -689,9 +721,9 @@
     }
   }
 
-  // On a phone the chart belongs to the sheet with the trail's page. Otherwise it runs under the map.
+  // On a phone the chart belongs to the sheet with the trail's page, or to the flyover. Otherwise it runs under the map.
   function placeChart() {
-    const home = phone.matches && hooks.chartHome();
+    const home = phone.matches && (document.body.classList.contains("flying") ? $("flight") : hooks.chartHome());
     if (home) { if ($("profile").parentElement !== home) home.append($("profile")); } else if (phone.matches) $("trail-body").before($("profile"));
     else document.querySelector("main").append($("profile"));
   }
@@ -755,8 +787,8 @@
   $("report-page").addEventListener("click", () => askReport({ id: state.selected }));
   $("mode").addEventListener("click", () => whenReady(() => set3d(!state.is3d)));
   $("height").addEventListener("input", (e) => {
-    $("height-out").textContent = `${e.target.value}×`;
-    map.setTerrain({ source: "dem", exaggeration: Number(e.target.value) });
+    lifts[before ? "flight" : "view"] = Number(e.target.value);
+    setLift(Number(e.target.value));
   });
   $("orbit").addEventListener("click", () => {
     if (state.orbiting) return stopOrbit();

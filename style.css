@@ -221,6 +221,15 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 .starts .trip { background: var(--field); color: var(--on); border-color: var(--on); }
 #flight-spot { position: absolute; top: -8px; left: -8px; }
 .flying #orbit { display: none; }
+/* What the flight calls out, beside its own bar, so that neither covers the other. */
+#callouts { position: absolute; top: calc(100% + 8px); left: 0; display: grid; gap: 6px; justify-items: start; pointer-events: none; }
+#callouts div { display: flex; align-items: center; gap: 10px; max-width: 320px; padding: 8px 14px 8px 10px; border-radius: 8px; background: var(--paper); box-shadow: 0 1px 6px #0005; }
+#callouts img { width: 28px; height: 28px; flex: none; }
+#callouts b, #callouts small { display: block; line-height: 1.25; }
+#callouts b { font-size: 15px; }
+#callouts small { font-size: 13px; color: var(--soft); }
+@media (prefers-reduced-motion: no-preference) { #callouts div { animation: come 0.25s ease-out; } }
+@keyframes come { from { opacity: 0; transform: translateY(-6px); } }
 .flying #status { top: 76px; }
 #toggle-panel { position: fixed; z-index: 5; top: 10px; left: 256px; width: 72px; min-height: 34px; padding: 0; border: 1px solid var(--edge); font-size: 14px; font-weight: 600; white-space: nowrap; box-shadow: none; }
 @media (prefers-reduced-motion: no-preference) { #toggle-panel { transition: left 0.2s ease-out, width 0.2s ease-out; } }
@@ -332,13 +341,22 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   #layers { max-width: calc(100% - 72px); }
   #layers button { min-height: 44px; }
   #flight { position: fixed; top: auto; bottom: 10px; left: 10px; right: 10px; }
-  .flying .maplibregl-ctrl-bottom-right { bottom: 104px; }
-  .flying #status { top: auto; bottom: 150px; }
-  @media (min-width: 540px) { .flying .maplibregl-ctrl-bottom-right { bottom: 62px; } }
+  .flying .maplibregl-ctrl-bottom-right { bottom: calc(var(--flight, 94px) + 10px + env(safe-area-inset-bottom)); }
+  .flying #status { top: auto; bottom: calc(var(--flight, 94px) + 56px); }
+  /* End does the same, and the map needs the room. */
+  .flying #mode { display: none; }
+  .flying #controls-3d { padding-top: 0; }
+  #callouts { position: fixed; top: 76px; left: calc(8px + env(safe-area-inset-left)); right: calc(62px + env(safe-area-inset-right)); }
+  @media (orientation: landscape) { #callouts { top: 8px; left: calc(230px + env(safe-area-inset-left)); } }
   #chart-close, .chart-closed #chart-show { display: none; }
   #profile { border-top: 0; border-bottom: 1px solid var(--line); }
   #stretch input { width: 62px; font-size: 16px; }
   #drag-hint { display: none; }
+  /* During a flight: only the heights and a button that hides them. The flight itself says the mile and the height. */
+  #flight #profile { flex: 1 0 100%; order: 1; padding: 0; border: 0; border-top: 1px solid var(--line); background: none; }
+  #flight :is(#stretch label, #whole, #key-toggle, #key, .tip) { display: none; }
+  #flight #stretch { min-height: 0; flex-wrap: nowrap; justify-content: space-between; }
+  #flight #fold { min-height: 40px; padding: 0 2px; border: 0; background: none; color: var(--on); font-weight: 400; }
 }
 
 /* ---------- to a phone ---------- */
@@ -373,6 +391,10 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   #settings .legal { display: flex; font-size: 13.5px; } /* the footer of the list is not there on a phone */
   .legal .link { min-height: 40px; }
   .pull { display: block; width: 44px; height: 5px; margin: -8px auto 10px; border-radius: 3px; background: var(--edge); }
+  .tab::before { content: ""; display: block; flex: none; width: 44px; height: 5px; margin: -4px auto 10px; border-radius: 3px; background: var(--edge); }
+  #walk::before { margin: 10px auto 5px; }
+  .walking #walk::before { display: none; } /* it has a button there */
+  body:not(.walking) .more { border-top: 0; }
   body, main { overscroll-behavior: none; }
   #map, #tabs, #walk { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   button { touch-action: manipulation; }
@@ -382,6 +404,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   #tabs [aria-current] { color: var(--on); font-weight: 700; }
   .flying #tabs { display: none; }
   #toast { bottom: calc(var(--bar) + 10px); }
+  .flying #toast { bottom: calc(var(--flight, 94px) + 20px + env(safe-area-inset-bottom)); }
 
   #panel, .has-trail #panel { inset: 40dvh 0 var(--bar); }
   #list, #trail-body { padding-bottom: 12px; }
@@ -472,7 +495,6 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   #settings .levels .check { min-height: 36px; }
   #send-open { display: none; }
   #share-map { display: block; min-height: 44px; }
-  .flying :is(#settings-open, #settings) { display: none; }
   .maplibregl-ctrl-top-right { right: env(safe-area-inset-right); }
   #flight { bottom: calc(10px + env(safe-area-inset-bottom)); }
 

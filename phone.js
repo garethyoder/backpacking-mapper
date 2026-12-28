@@ -64,18 +64,25 @@
     if (tab === "plan") plan.render(); else if (!phone.matches) showTab("trails");
   });
 
-  // Swiping down closes the list of trails. If the list is scrolled down, the finger scrolls it up first.
+  // Swiping down closes the list of trails, Walk, Trips and Offline. What is scrolled down, the finger scrolls up first.
   {
-    const panel = $("panel"), list = $("list");
-    let from = null, pulled = 0, last = null;
+    const panel = $("panel");
+    let from = null, on = null, far = 0, pulled = 0, last = null;
     const back = () => { panel.style.transition = app.calm ? "" : "transform 0.18s ease-out"; panel.style.transform = ""; };
-    $("browse").addEventListener("touchstart", (e) => {
+    const scrolled = (el) => { for (; el && el !== panel; el = el.parentElement) if (el.scrollTop > 0) return true; return false; };
+    // During a walk the three numbers stay in view, so the sheet goes down only as far as that.
+    const way = () => { const glance = body.classList.contains("walking") && tab === "walk" && panel.querySelector(".glance"); return panel.offsetHeight - (glance ? glance.offsetTop + glance.offsetHeight + 8 : 0); };
+    function start(e) {
       if (from && pulled) back();
       const { clientX: x, clientY: y } = e.touches[0];
-      from = phone.matches && e.touches.length === 1 && !(list.contains(e.target) && list.scrollTop > 0) ? { x, y } : null;
-      pulled = 0;
-    }, { passive: true });
-    $("browse").addEventListener("touchmove", (e) => {
+      // The chart, sliders and text boxes have a use of their own for a finger.
+      const free = phone.matches && e.touches.length === 1 && !body.classList.contains("no-panel") && !e.target.closest("#profile, input[type=range], textarea, select") && !scrolled(e.target);
+      from = free ? { x, y } : null;
+      pulled = 0; last = null;
+      // Offline draws itself again while a map is loading. A touch stays with the thing it began on, even if that is gone.
+      if (on !== e.target) { leave(); on = e.target; on.addEventListener("touchmove", orphan, { passive: false }); for (const event of ENDS) on.addEventListener(event, orphan); }
+    }
+    function move(e) {
       if (!from) return;
       const { clientX: x, clientY: y } = e.touches[0], down = y - from.y;
       // The first few pixels tell whether this is a pull down or something else.
@@ -84,12 +91,14 @@
         if (e.cancelable) e.preventDefault(); // or the phone starts to scroll, and takes the finger away from us
         if (down < 6) return;
         panel.style.transition = "none";
+        far = way();
       } else if (e.cancelable) e.preventDefault();
       last = { ...(last?.now ?? { y, at: e.timeStamp }), now: { y, at: e.timeStamp } };
-      pulled = Math.max(down, 1);
+      pulled = Math.min(Math.max(down, 1), far);
       panel.style.transform = `translateY(${pulled}px)`;
-    }, { passive: false });
-    const done = (e) => {
+    }
+    function done(e) {
+      leave();
       if (!from || !pulled) { from = last = null; return; }
       const speed = last && last.now.at > last.at ? (last.now.y - last.y) / (last.now.at - last.at) : 0; // pixels in a millisecond
       const close = e.type === "touchend" && (pulled > 90 || (pulled > 24 && speed > 0.5));
@@ -97,10 +106,17 @@
       if (!close) { back(); return; }
       const shut = () => { panel.style.transition = panel.style.transform = ""; app.setPanel(false); };
       if (app.calm) { shut(); return; }
-      const slide = panel.animate([{ transform: panel.style.transform }, { transform: "translateY(100%)" }], { duration: 160, easing: "ease-out", fill: "forwards" });
+      const slide = panel.animate([{ transform: panel.style.transform }, { transform: `translateY(${far}px)` }], { duration: 160, easing: "ease-out", fill: "forwards" });
       slide.finished.then(() => { shut(); slide.cancel(); }, shut);
-    };
-    for (const event of ["touchend", "touchcancel"]) $("browse").addEventListener(event, done);
+    }
+    const ENDS = ["touchend", "touchcancel"];
+    const orphan = (e) => { if (!e.currentTarget.isConnected) (e.type === "touchmove" ? move : done)(e); };
+    const leave = () => { on?.removeEventListener("touchmove", orphan); for (const event of ENDS) on?.removeEventListener(event, orphan); on = null; };
+    for (const id of ["browse", "walk", "plan", "saved"]) {
+      $(id).addEventListener("touchstart", start, { passive: true });
+      $(id).addEventListener("touchmove", move, { passive: false });
+      for (const event of ENDS) $(id).addEventListener(event, done);
+    }
   }
 
   // Holding a finger on the map. Not every phone tells the page about it, so this counts the time itself.
@@ -120,7 +136,7 @@
   map.on("contextmenu", (e) => { if (!phone.matches && !app.flight.playing) plan.menu(e.lngLat.toArray()); });
 
   // ---------- hikes, favorites, markers, and all of it in a file ----------
-  // On a phone they are under Saved, and on a computer under the list of trips. It is one box that stays, so that a page which
+  // On a phone they are under Offline, and on a computer under the list of trips. It is one box that stays, so that a page which
   // draws itself again does not jump while the hikes are being read.
   const things = h("div"), mi = (v) => v.toFixed(1).replace(".0", "");
   function drawThings() { recorder.list().catch(() => []).then(fillThings); return things; }
@@ -160,7 +176,7 @@
     offline.live(maps, () => maps.replaceChildren(...(offline.packs().length ? offline.packs().map((p) => offline.row(p, page.turnMile)) : [h("p", {}, "None yet. Open a trail and tap “Save for offline” while you have Wi-Fi.")])));
     const check = h("details", { className: "group" }, h("summary", {}, "Phone check"));
     check.addEventListener("toggle", () => { if (check.open && check.children.length === 1) check.append(rehearsal.check()); });
-    h.put(box, h("h2", {}, "Saved"), window.install.card(), h("h3", {}, "Offline maps"), maps, drawThings(),
+    h.put(box, h("h2", {}, "Offline"), window.install.card(), h("h3", {}, "Offline maps"), maps, drawThings(),
       h("h3", {}, "Try it at home"), h("p", {}, "A practice walk moves you along a trail, so that you can see how walking mode works."),
       button(`Practice walk: ${byId.get(state.selected ?? "old-loggers").name}`, () => rehearsal.start(), "main"), check,
       h("p", { className: "small" }, "Your position, trips, favorites, markers and hikes stay on this phone. If you delete the app, only what you saved in a file is left."));
