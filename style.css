@@ -186,10 +186,15 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 #settings { z-index: 6; top: 58px; right: 10px; width: 262px; max-height: calc(100% - 70px); overflow-y: auto; overscroll-behavior: contain; padding: 12px; font-size: 14px; }
 #settings > .check { display: flex; margin-top: 6px; min-height: 36px; }
 #settings > .link { margin-top: 6px; border-top: 1px solid var(--line); width: 100%; text-align: left; padding-top: 10px; }
-#layers button, #send-open, #share-map { width: 100%; padding: 0 14px; min-height: 40px; border: 1px solid var(--fill); border-radius: 6px; background: var(--fill); color: #fff; font-weight: 600; }
+#layers button, #send-open, #share-map, #account button:not(.link) { width: 100%; padding: 0 14px; min-height: 40px; border: 1px solid var(--fill); border-radius: 6px; background: var(--fill); color: #fff; font-weight: 600; }
 /* The buttons on the map look alike: 3D view, the one for the list, and Settings. */
 #layers #mode[aria-pressed=false] { background: none; color: inherit; border: 0; border-radius: 8px; }
 #layers button[aria-pressed=true] { background: var(--field); color: var(--on); border-color: var(--on); }
+#account { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+#account p { margin: 0; overflow-wrap: anywhere; }
+#account .small { margin-top: 6px; color: var(--soft); font-size: 12.5px; line-height: 1.3; }
+#account form { display: grid; gap: 8px; margin-top: 10px; }
+#account input { display: block; width: 100%; height: 40px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 6px; background: var(--field); font-size: 16px; }
 #settings details { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 4px; }
 #settings summary { min-height: 32px; line-height: 32px; font-weight: 600; }
 /* A trail on a road, as the map draws it */
@@ -284,7 +289,8 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 .text ul { margin: 4px 0 0; padding-left: 20px; font-size: 14px; }
 .text li { margin-top: 5px; }
 .text .small { color: var(--soft); font-size: 13px; margin-top: 0; }
-.text .shut { min-height: 40px; margin-top: 8px; padding: 0 18px; border: 1px solid var(--fill); border-radius: 6px; background: var(--fill); color: #fff; font-weight: 600; }
+.text .code { padding: 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--field); font: 600 16px/1.4 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.text :is(.shut, .main) { min-height: 40px; margin-top: 8px; padding: 0 18px; border: 1px solid var(--fill); border-radius: 6px; background: var(--fill); color: #fff; font-weight: 600; }
 
 /* ---------- elevation chart ---------- */
 #profile { position: relative; z-index: 3; background: var(--paper); border-top: 1px solid var(--line); padding: 4px 12px; font-size: 14px; }
@@ -495,6 +501,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   #settings .levels .check { min-height: 36px; }
   #send-open { display: none; }
   #share-map { display: block; min-height: 44px; }
+  #account button:not(.link) { min-height: 44px; }
   .maplibregl-ctrl-top-right { right: env(safe-area-inset-right); }
   #flight { bottom: calc(10px + env(safe-area-inset-bottom)); }
 

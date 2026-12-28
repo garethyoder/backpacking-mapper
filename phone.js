@@ -179,7 +179,7 @@
     h.put(box, h("h2", {}, "Offline"), window.install.card(), h("h3", {}, "Offline maps"), maps, drawThings(),
       h("h3", {}, "Try it at home"), h("p", {}, "A practice walk moves you along a trail, so that you can see how walking mode works."),
       button(`Practice walk: ${byId.get(state.selected ?? "old-loggers").name}`, () => rehearsal.start(), "main"), check,
-      h("p", { className: "small" }, "Your position, trips, favorites, markers and hikes stay on this phone. If you delete the app, only what you saved in a file is left."));
+      h("p", { className: "small" }, "Your position and hikes stay on this phone, and without an account your trips, favorites and markers do too. If you delete the app, only what is in your account or in a file is left."));
     box.scrollTop = top;
   }
 

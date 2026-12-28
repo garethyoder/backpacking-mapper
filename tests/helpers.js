@@ -18,7 +18,7 @@ async function open(page, { id = "old-loggers", path = "./" } = {}) {
     window.noService = localStorage.getItem("no-service") === "1";
     window.fetch = async (to, set) => {
       const url = String(to?.url ?? to);
-      if (!/nationalmap\.gov|amazonaws\.com/.test(url)) return real(to, set);
+      if (!/nationalmap\.gov|amazonaws\.com/.test(url) || /cognito/.test(url)) return real(to, set);
       await new Promise((done) => setTimeout(done, 5));
       set?.signal?.throwIfAborted();
       if (window.noService) throw new TypeError("Failed to fetch");

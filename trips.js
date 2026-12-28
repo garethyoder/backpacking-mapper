@@ -37,6 +37,9 @@ window.trips = (() => {
     return (n.added + n.updated === 0 || keep("my-trips", list)) && n;
   }
 
+  // All of them at once, as an account has them. Whoever calls this tells the page.
+  const replace = (list, { trails, places }) => { found.clear(); return store.write("my-trips", list) && store.write("favorites", { trails, places }); };
+
   const newest = (a, b) => (a.id < b.id ? 1 : -1);
   // The next one first, and after those with a date the others, from the newest back.
   const planned = () => all().filter((trip) => !trip.finished).sort((a, b) => (a.date || "9999").localeCompare(b.date || "9999") || newest(a, b));
@@ -85,5 +88,5 @@ window.trips = (() => {
     return (!n.added || keep("favorites", { trails: [...trails, ...more.trails], places: [...places, ...more.places] })) && n;
   }
 
-  return { make, fromOld, all, get, save, remove, take, planned, completed, current, choose, again, favorites, likesTrail, likeTrail, likesPlace, likePlace, placeOf, forget, takeFavorites, tell, watch: (what) => watchers.add(what) };
+  return { make, fromOld, all, get, save, remove, take, replace, planned, completed, current, choose, again, favorites, likesTrail, likeTrail, likesPlace, likePlace, placeOf, forget, takeFavorites, tell, watch: (what) => watchers.add(what) };
 })();

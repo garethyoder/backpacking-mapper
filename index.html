@@ -70,6 +70,7 @@
     </section>
     <button id="settings-open" aria-expanded="false" aria-controls="settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h9m5 0h2M4 17h2m5 0h9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="15.5" cy="7" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8.5" cy="17" r="2.6" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span>Settings</span></button>
     <section id="settings" aria-label="Settings" hidden>
+      <section id="account" aria-label="Account" hidden></section>
       <button id="send-open">Send to phone</button>
       <button id="share-map">Share</button>
       <label class="check"><input id="dark" type="checkbox"> Dark mode</label>
@@ -158,7 +159,7 @@
 </dialog>
 <dialog id="terms" class="text" aria-labelledby="terms-title">
   <h2 id="terms-title" tabindex="-1" autofocus>Terms and conditions</h2>
-  <p class="small">Last changed December 27, 2026</p>
+  <p class="small">Last changed December 28, 2026</p>
   <p>By using this map, you agree to these terms. If you do not agree, please do not use it.</p>
   <h3>For planning only</h3>
   <p>This is a free hobby project, not an official map and not a safety device. Do not rely on it alone to find your way, to find water or to get help. Carry a current official map and a compass, and know how to use them.</p>
@@ -171,6 +172,8 @@
   <p>The map is provided as it is, without any promise that it is correct, complete, safe or available. As far as the law allows, the people who make it are not liable for injury, loss or damage from using it or from not being able to use it.</p>
   <h3>Other people’s data and sites</h3>
   <p>The map data belongs to its sources and has their terms. Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> is under the Open Database License. We do not control the sites that this map links to.</p>
+  <h3>Accounts</h3>
+  <p>An account is free and optional. You have to be 13 or older. Keep your password to yourself, and do not use the account to harm the map or other people. We can close an account that does, and we can limit or end accounts. Keep a file of what matters to you: “Download my things” makes one.</p>
   <h3>Reports and changes</h3>
   <p>Reports you send are public. Send only what is true as far as you know, and nothing private. These terms can change, and the date at the top shows when they last did.</p>
   <div class="row"><button class="shut">Close</button></div>
@@ -178,9 +181,13 @@
 <dialog id="privacy" class="text" aria-labelledby="privacy-title">
   <h2 id="privacy-title" tabindex="-1" autofocus>Privacy policy</h2>
   <p class="small">Last changed December 28, 2026</p>
-  <p>This map has no accounts, no ads, no cookies and no tracking. The people who make it do not receive your location or anything you save in it.</p>
+  <p>This map has no ads and no tracking, and you do not need an account. Without one, the people who make it do not receive anything you save in it. They never receive your location.</p>
   <h3>What stays on your device</h3>
-  <p>Your settings, trips with their dates and notes, favorites, markers, recorded hikes and saved maps are kept in this browser or app only. To remove them, delete them in the app, or clear this site’s data in your browser. Goals from before version 0.10.0 became trips. A copy of those goals stays until you clear this site’s data.</p>
+  <p>Your settings, trips with their dates and notes, favorites, markers, recorded hikes and saved maps are kept in this browser or app. Without an account they are nowhere else. To remove them, delete them in the app, or clear this site’s data in your browser. Goals from before version 0.10.0 became trips. A copy of those goals stays until you clear this site’s data.</p>
+  <h3>If you make an account</h3>
+  <p>Amazon Web Services keeps your email address and your password for us, in the United States. We cannot see the password. Your trips with their dates, notes and goals, your favorites and your markers are kept there too, so that all your devices have them. We use them for nothing else, and give them to nobody. We can technically look at them, but do so only to fix a problem or if the law requires it. Hikes and saved maps are never sent.</p>
+  <p>We use your email address only for codes, such as for a new password. The sign-in page belongs to Amazon and sets cookies that it needs to work. The map itself sets none.</p>
+  <p>“Download my things” in the settings gives you all of it as a file. “Delete my account” removes your address and everything in the account at once. Backups are gone after 35 days at the latest. Accounts are for people of 13 or older. If you know of a younger child with one, please tell us, and we delete it.</p>
   <h3>Your location</h3>
   <p>The map asks for your location only when you use walking mode or look for trails near you, and you can say no. It is used on your device to show where you are, and is saved only if you record a hike. The compass is used in the same way.</p>
   <h3>What others can see</h3>
@@ -224,6 +231,7 @@
 <script src="data/sides.js"></script>
 <script src="data/states.js"></script>
 <script src="data/guide.js"></script>
+<script src="cloud.js"></script>
 <script src="el.js"></script>
 <script src="blaze.js"></script>
 <script src="measure.js"></script>
@@ -244,5 +252,7 @@
 <script src="walk.js"></script>
 <script src="practice.js"></script>
 <script src="phone.js"></script>
+<script src="sync.js"></script>
+<script src="account.js"></script>
 </body>
 </html>

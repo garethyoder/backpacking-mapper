@@ -14,8 +14,9 @@ const LAST = ["index.html", "sw.js"];
 const typeOf = (name) => { const type = TYPES[path.extname(name)]; if (!type) throw new Error(`What kind of file is ${name}? Add it to TYPES in server/publish.js.`); return type; };
 const hash = (...parts) => parts.reduce((sum, part) => sum.update(part), createHash("sha256")).digest("hex");
 
-// The files of the map and what is in them. Nothing else of the repository is published.
-function collect(env, to) {
+// The files of the map and what is in them. Nothing else of the repository is published. `cloud` is for test: where its accounts
+// are. Those of prod are in cloud.js.
+function collect(env, to, cloud) {
   const files = new Map(), add = (name) => { typeOf(name); files.set(name, fs.readFileSync(path.join(ROOT, name))); };
   for (const name of fs.readdirSync(ROOT)) if (name.endsWith(".js") && name !== "playwright.config.js") add(name);
   for (const name of ["index.html", "style.css", "manifest.webmanifest"]) add(name);
@@ -25,6 +26,7 @@ function collect(env, to) {
     // The same map, but nobody should take it for the real one, or find it by searching the web.
     edit("index.html", (page) => address.put(page, to).replace('content="PA Trails"', 'content="PA Trails test"'));
     edit("manifest.webmanifest", (text) => JSON.stringify({ ...JSON.parse(text), name: "Pennsylvania backpacking map (test)", short_name: "PA Trails test" }));
+    edit("cloud.js", (text) => text.replace(/window\.CLOUD = [^;]+;/, () => `window.CLOUD = ${JSON.stringify({ env, ...cloud })};`));
     files.set("robots.txt", Buffer.from("User-agent: *\nDisallow: /\n"));
   }
   // The version tells phones that there is something new. It comes from the files, so it stays the same if they do.
@@ -76,7 +78,7 @@ async function publish(env) {
   const { Outputs } = JSON.parse(await aws("cloudformation", "describe-stacks", "--stack-name", `backpacking-mapper-${env}`, "--output", "json")).Stacks[0];
   const out = Object.fromEntries(Outputs.map((one) => [one.OutputKey, one.OutputValue])), told = address.of(fs.readFileSync(path.join(ROOT, "index.html"), "utf8"));
   if (env === "prod" && told !== out.Address) throw new Error(`The page leads to ${told}, but prod is at ${out.Address}. Run: node server/address.js ${out.Address}`);
-  const { files, version } = collect(env, out.Address), pick = (last) => new Map([...files].filter(([name]) => LAST.includes(name) === last));
+  const { files, version } = collect(env, out.Address, { signIn: out.SignIn, client: out.Client, api: out.Api?.replace(/\/$/, "") }), pick = (last) => new Map([...files].filter(([name]) => LAST.includes(name) === last));
   await upload(pick(false), out.Bucket);
   await forget(out.Distribution, ["/*"]);
   await upload(pick(true), out.Bucket);
