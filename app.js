@@ -828,7 +828,6 @@
   const report = window.reporter({ trails, wayOf: page.wayOf, spotOf: (id, mile) => { const route = page.routeOf(id); return spotAt(route, Math.min(mile, route.miles)); } });
   const askReport = (about) => { flight.pause(); report.open(about); };
   $("report-map").addEventListener("click", () => askReport());
-  $("wish-open").addEventListener("click", () => { flight.pause(); report.ask(); });
   $("report-page").addEventListener("click", () => askReport({ id: state.selected }));
   $("mode").addEventListener("click", () => whenReady(() => set3d(!state.is3d)));
   $("height").addEventListener("input", (e) => {

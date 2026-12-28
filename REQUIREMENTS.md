@@ -142,7 +142,6 @@ The wording follows the original requests. M1 is the first version of the map, f
 | S7 | On a phone, the menu has "Share" in the place of "Send to phone" | Check on a phone | 2026-12-27 |
 | S8 | On a phone, the list of trails, *Walk*, *Trips* and *Offline* close with a swipe down | Check on a phone | 2026-12-27 |
 | S9 | On a phone, the tab with offline maps, hikes and markers is called "Offline" | Built | 2026-12-28 |
-| S10 | People can request a feature from the settings menu, and the request goes to GitHub | Built | 2026-12-28 |
 
 ### Home screen shortcut
 
@@ -190,7 +189,6 @@ Open `index.html` and go through this before a change counts as done:
 | M20 | Look at the empty search box for ten seconds | The example in it changes, and stops when you click into the box |
 | M9 | Switch on *Dark mode* and open the map again | It is still dark |
 | M10 | Report a problem from a trail and from a place, up to the page on GitHub | Trail, mile and position are filled in |
-| S10 | Press *Settings*, then *Request a feature*, fill it in and go on to the page on GitHub | The title starts with "Feature request", and the idea is filled in |
 | G1, G4 | Pick a trail, press *Plan a trip*, right-click the map and choose *Set as goal* twice. Then make a second trip on the same trail | *My trips* has both, each with its own goals, days and miles, also after opening the map again |
 | A5 | Mark one of them as completed, correct its miles, press *Undo*, complete it once more and press *Walk it again* | It moves to *Completed* and into the total, the trail shows *Walked*, and the new trip has the same goals |
 | G5 | Click the star of a trail and of a campsite, then *Favorites only* | The list and the map have only that trail, and *My trips* lists the campsite |
@@ -257,8 +255,6 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - The version stays below 1.0.0 until the map has been tried on real phones (D4).
 - 3D view keeps its own button in the upper left, outside the settings menu (S1).
 - The QR code opens the main map, not the trail that is on the screen (S2).
-- A feature request opens a filled-in issue on GitHub, as a problem report does. Its title starts with "Feature request",
-  because a link cannot set a label for people who do not own the project. The version of the map goes along (S10).
 - *Share* sends the link to the main map, with no trail or position in it. Where a browser has no share menu, it copies the
   link (S7).
 - The swipe starts anywhere on the page, except on the chart, sliders and larger text boxes. If the page is scrolled down,
@@ -323,8 +319,7 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - Rules, notices and phone numbers are copied by hand. Each page says when they were read (M3).
 - Road walks come from OpenStreetMap and are approximate (M14).
 - The Mason-Dixon Trail has four gaps, 71 miles in all, where it leaves Pennsylvania (M1).
-- Without a GitHub account, people can only copy the text of a report or a request, because there is no address to send it to (M10,
-  S10).
+- Without a GitHub account, people can only copy the text of a report, because there is no address to send it to (M10).
 - Until there are accounts, what someone plans on a computer gets to a phone only with the file from *Save my things*. If
   the browser's data is cleared, trips and favorites are gone (A2, G4, G5).
 - GPS stops when the screen is off, so a recording pauses while the phone is locked (W5).
@@ -378,4 +373,3 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-28 | A1 and A2 are built: the owner tried signing up and syncing in `test`. A7 and A8 added: the map's name on the sign-in page and in its emails |
 | 2026-12-28 | M19 and M20 added: a search that takes questions, and examples in its box |
 | 2026-12-28 | D8 is built: the tag for costs is switched on in AWS |
-| 2026-12-28 | S10 added: requesting a feature from the settings |

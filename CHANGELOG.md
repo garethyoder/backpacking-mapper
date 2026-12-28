@@ -19,10 +19,6 @@ list of trails. Versions are major.minor.patch, as in [Semantic Versioning](http
   you see the ones that miss one thing
 - The empty search box shows examples of what you can ask, one after another
 - It works without service, and your questions stay on your device
-- *Request a feature*, in the settings, opens a GitHub issue with your idea filled in. You can also copy the text
-
-### Changed
-- The privacy policy and the terms say what happens with a feature request
 
 ## 0.13.0 - 2026-12-28
 

@@ -49,7 +49,6 @@ working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each vers
 - **Report a problem** is in the settings, on every trail's page and on every place you click. It opens a
   GitHub issue with the trail, mile and position already filled in. Without a GitHub account you can copy the
   text and send it another way.
-- **Request a feature** is beside it in the settings. It opens a GitHub issue in the same way, with your idea filled in.
 
 ## Open it
 
