@@ -34,18 +34,30 @@ for (const [name, engine] of SIZES) {
       await page.evaluate(() => app.select("old-loggers"));
       expect(await covered(), "a message over an open trail").toEqual([]);
       await page.evaluate(() => { app.plan.menu(measure.spotAt(app.page.routeOf("old-loggers"), 9)); document.querySelector(".menu .main").click(); });
-      for (const tab of ["trails", "plan", "saved", "walk"]) {
-        await page.evaluate((t) => { app.showTab(t); if (t === "walk") { app.rehearsal.start(); app.setPanel(true); } }, tab);
+      // A favorite and a marker with a long name, and a trip that is over.
+      await page.evaluate(() => {
+        trips.likePlace(POINT_DATA.points.reduce((a, b) => ((b.name ?? "").length > (a.name ?? "").length ? b : a)), true);
+        store.write("markers", [{ id: "1", at: [-76.9, 41.5], name: "A blowdown that takes some time to get around on the left", date: 1 }]);
+        trips.save(trips.make("mid-state", { id: "0", name: "From the Maryland line to New York with everybody", date: "2026-05-01", finished: { date: "2026-06-04", miles: 319.4 } }));
+      });
+      for (const tab of ["trails", "plan", "all trips", "completed", "saved", "walk"]) {
+        await page.evaluate((t) => {
+          if (t === "all trips") return app.plan.all();
+          if (t === "completed") return document.querySelector("#plan .trips:last-of-type button").click();
+          app.showTab(t);
+          if (t === "walk") { app.rehearsal.start(); app.setPanel(true); }
+        }, tab);
         await page.waitForTimeout(250);
         const bad = await page.evaluate(() => {
           const found = [], seen = (el) => el.getClientRects().length > 0;
           if (document.documentElement.scrollWidth > innerWidth) found.push("the page is wider than the screen");
-          for (const b of document.querySelectorAll("#tabs button, .tab button:not(.link):not(.grip), #walk-tools button, #walk-top button, .save button:not(.link)")) {
+          for (const b of document.querySelectorAll("#tabs button, .tab button:not(.grip), .field input, #walk-tools button, #walk-top button, .save button, .starts button, .star")) {
             const r = b.getBoundingClientRect();
             if (!seen(b)) continue;
             if (r.height < 39.5) found.push(`${b.textContent} is only ${r.height} high`);
             if (r.left < -1 || r.right > innerWidth + 1) found.push(`${b.textContent} is off the screen`);
-            if (b.scrollWidth > b.clientWidth + 1) found.push(`${b.textContent} does not fit`);
+            // A long name scrolls inside its field, but a button has to show all of its text.
+            if (b.tagName === "BUTTON" && b.scrollWidth > b.clientWidth + 1) found.push(`${b.textContent} does not fit`);
           }
           const panel = document.getElementById("panel").getBoundingClientRect(), bar = document.getElementById("tabs").getBoundingClientRect();
           if (panel.height && panel.bottom > bar.top + 1) found.push("the page goes under the bar");

@@ -1,9 +1,9 @@
 "use strict";
-// What only a phone has: the bar at the bottom with its pages, and the app that opens without service.
+// The pages beside the map: the bar at the bottom of a phone, and the two tabs of a computer. Also what else only a phone has,
+// and the app that opens without service.
 {
   const { app, store, offline, hikes, el: h } = window, { map, page, phone, hooks, byId, state, calm } = app;
-  const $ = (id) => document.getElementById(id), body = document.body;
-  const button = (text, what, className = "") => { const b = h("button", { type: "button", className }, text); b.addEventListener("click", what); return b; };
+  const { button, twice } = h, $ = (id) => document.getElementById(id), body = document.body;
   let tab = "trails", quiet = 0;
 
   // A short message that goes away by itself, unless it asks something.
@@ -16,7 +16,7 @@
 
   let walker = null, rehearsal = null;
   const recorder = window.recorder({ onChange: () => { walker?.drawTrack(); } });
-  const plan = window.planner({ app, say, onChange: () => { if (tab === "plan") plan.render($("plan")); if (walker?.on) walker.draw(); if (tab === "saved") drawSaved(); } });
+  const plan = window.planner({ app, say, others: () => (phone.matches ? null : drawThings()), onChange: () => { if (tab === "plan") plan.render(); if (walker?.on) walker.draw(); if (tab === "saved") drawThings(); } });
   app.showTab = showTab;
   walker = window.walker({ app, plan, recorder, say, practiceActs: () => rehearsal?.acts() ?? [] });
   rehearsal = window.practice({ app, walker });
@@ -27,21 +27,27 @@
     if (name === "walk" && walker.on && state.selected !== walker.id) { app.select(walker.id); tab = name; }
     body.dataset.tab = name;
     for (const id of ["walk", "plan", "saved"]) $(id).hidden = id !== name;
-    for (const b of $("tabs").children) if (b.dataset.tab === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    for (const b of [...$("tabs").children, ...$("views").children]) if (b.dataset.tab === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     app.setPanel(true);
     if (name === "walk") walker.draw();
-    if (name === "plan") plan.render($("plan"));
+    if (name === "plan") plan.enter();
     if (name === "saved") drawSaved();
+    plan.align(); plan.draw(); // another trip can be the one on the map now
     app.placeChart();
     page.redraw();
   }
   for (const b of $("tabs").children) b.addEventListener("click", () => { if (b.dataset.tab === tab && !body.classList.contains("no-panel")) app.setPanel(false); else showTab(b.dataset.tab); });
+  // On a computer the list has a button of its own to close it. There, a second click leads back to the first page of a tab.
+  for (const b of $("views").children) b.addEventListener("click", () => { if (b.dataset.tab !== tab) showTab(b.dataset.tab); else if (tab === "plan") plan.all(); else app.select(null); });
   Object.assign(hooks, {
     letGo: walker.letGo, turning: () => walker.following,
-    goal: plan.goalButton, mine: plan.tapped,
+    goal: plan.goalButton, trip: plan.tripButton, mine: plan.tapped,
     chartHome: () => (tab === "walk" && walker.on && walker.chartHost.isConnected ? walker.chartHost : null),
-    onSelect(id) { plan.draw(); if (phone.matches && tab !== "trails" && !(tab === "walk" && walker.id === id)) showTab("trails"); },
-    onTurn(id) { store.write("turned", page.turned); plan.draw(); if (walker.id === id) walker.turned(); },
+    onSelect(id) {
+      plan.head();
+      if (tab === "trails" || (tab === "walk" && walker.id === id) || (tab === "plan" && plan.trail === id)) { plan.align(); plan.draw(); } else showTab("trails");
+    },
+    onTurn(id) { plan.turned(id); plan.draw(); if (walker.id === id) walker.turned(); },
     cover() {
       const bar = $("tabs").offsetHeight, p = $("panel").getBoundingClientRect();
       if (!p.height) return { bottom: bar, left: 0 };
@@ -53,7 +59,10 @@
     body.style.setProperty("--cover", `${left ? $("tabs").offsetHeight : bottom}px`);
     walker.refit();
   }).observe($("panel"));
-  phone.addEventListener("change", () => { if (!phone.matches) { walker.stop(); showTab("trails"); } });
+  phone.addEventListener("change", () => {
+    if (!phone.matches) walker.stop();
+    if (tab === "plan") plan.render(); else if (!phone.matches) showTab("trails");
+  });
 
   // Swiping down closes the list of trails. If the list is scrolled down, the finger scrolls it up first.
   {
@@ -101,23 +110,27 @@
     letGo();
     if ((e.points?.length ?? 1) > 1 || app.flight.playing) return;
     const { lngLat, point } = e;
-    hold = setTimeout(() => { hold = 0; navigator.vibrate?.(20); plan.menu(lngLat.toArray(), point); }, 600);
+    hold = setTimeout(() => { hold = 0; navigator.vibrate?.(20); plan.menu(lngLat.toArray()); }, 600);
     start = point;
   });
   let start = null;
   map.on("touchmove", (e) => { if (hold && start && Math.hypot(e.point.x - start.x, e.point.y - start.y) > 8) letGo(); });
   for (const event of ["touchend", "touchcancel", "dragstart", "zoomstart"]) map.on(event, letGo);
+  // The same on a computer, with the right button of the mouse.
+  map.on("contextmenu", (e) => { if (!phone.matches && !app.flight.playing) plan.menu(e.lngLat.toArray()); });
 
-  // ---------- saved ----------
-  const twice = (text, sure, what) => { const b = button(text, () => { if (b.textContent === text) { b.textContent = sure; setTimeout(() => { b.textContent = text; }, 4000); } else what(); }, "link"); return b; };
-  const mi = (v) => v.toFixed(1).replace(".0", "");
-  async function drawSaved() {
-    const box = $("saved"), maps = h("div"), past = await recorder.list().catch(() => []), marks = plan.markers();
-    offline.live(maps, () => maps.replaceChildren(...(offline.packs().length ? offline.packs().map((p) => offline.row(p, page.turnMile)) : [h("p", {}, "None yet. Open a trail and tap “Save for offline” while you have Wi-Fi.")])));
-    const hike = (one) => h("div", { className: "pack" },
-      h("p", {}, h("b", {}, `${one.name}${one.practice ? " (practice)" : ""}`), h("small", {}, `${new Date(one.start).toLocaleDateString("en-US", { dateStyle: "medium" })}: ${mi(one.miles)} miles, ${Math.round(one.up).toLocaleString("en-US")} ft up, ${window.ahead.time(one.hours)} walking`)),
-      h("p", { className: "acts" }, button("Share GPX", () => hikes.share(one.name, hikes.gpx({ ...one, markers: plan.markers() })), "link"), twice("Delete", "Delete this hike?", async () => { await recorder.remove(one.id); drawSaved(); })));
-    const mark = (m) => h("div", { className: "pack" }, h("p", {}, h("b", {}, m.name)), h("p", { className: "acts" }, button("Show", () => app.goTo(m.at, 14), "link"), twice("Delete", "Delete this marker?", () => plan.removeMarker(m))));
+  // ---------- hikes, favorites, markers, and all of it in a file ----------
+  // On a phone they are under Saved, and on a computer under the list of trips. It is one box that stays, so that a page which
+  // draws itself again does not jump while the hikes are being read.
+  const things = h("div"), mi = (v) => v.toFixed(1).replace(".0", "");
+  function drawThings() { recorder.list().catch(() => []).then(fillThings); return things; }
+  function fillThings(past) {
+    const marks = plan.markers(), { places } = window.trips.favorites(), small = phone.matches;
+    const row = (kind, name, about, ...acts) => h("div", { className: `pack ${kind}` }, h("p", {}, h("b", {}, name), about && h("small", {}, about)), h("p", { className: "acts" }, acts));
+    const hike = (one) => row("", `${one.name}${one.practice ? " (practice)" : ""}`, `${new Date(one.start).toLocaleDateString("en-US", { dateStyle: "medium" })}: ${mi(one.miles)} miles, ${Math.round(one.up).toLocaleString("en-US")} ft up, ${window.ahead.time(one.hours)} walking`,
+      button("Share GPX", () => hikes.share(one.name, hikes.gpx({ ...one, markers: plan.markers() })), "link"), twice("Delete", "Delete this hike?", async () => { await recorder.remove(one.id); drawThings(); }));
+    const favorite = (one) => row("thing", one.name || one.kind, one.name && one.name !== one.kind && one.kind, button("Show", () => plan.showFavorite(one, true), "link"), button("Remove", () => window.trips.forget(one.id), "link"));
+    const mark = (m) => row("thing", m.name, null, button("Show", () => app.goTo(m.at, 14), "link"), twice("Delete", "Delete this marker?", () => plan.removeMarker(m.id)));
     // A file that came by mail can have lost its type. A phone would not let anyone pick it, so more types are welcome.
     const pick = h("input", { type: "file", accept: ".json,application/json,text/plain,application/octet-stream", hidden: true });
     pick.addEventListener("change", async () => {
@@ -125,27 +138,32 @@
       pick.value = ""; // so that the same file can be picked again
       if (!file) return;
       try {
-        const added = Object.entries(await window.backup.open(file)).filter(([, n]) => n).map(([what, n]) => `${n} ${n === 1 ? what.slice(0, -1) : what}`);
-        if (!added.length) return say("Everything in this file is already here.");
+        const { updated, ...counts } = await window.backup.open(file), some = (n, what) => `${n} ${n === 1 ? what.slice(0, -1) : what}`, added = Object.entries(counts).filter(([, n]) => n).map(([what, n]) => some(n, what));
+        if (!added.length && !updated) return say("Everything in this file is already here.");
         // The page starts again with all of it, and then says so.
-        store.write("said", `Added ${new Intl.ListFormat("en-GB").format(added)}.`);
+        store.write("said", [added.length && `Added ${new Intl.ListFormat("en-GB").format(added)}.`, updated && `Updated ${some(updated, "trips")}.`].filter(Boolean).join(" "));
         location.reload();
       } catch (error) { say(error.message); }
     });
+    h.put(things,
+      (small || past.length > 0) && [h("h3", {}, "Hikes"), past.length ? past.map(hike) : h("p", {}, "Start walking mode and tap “Record” to keep a hike.")],
+      h("h3", {}, "Favorite places"), places.length ? places.map(favorite) : h("p", {}, `${small ? "Tap" : "Click"} a place on the map, such as a camp or a vista, and then its star.`),
+      h("h3", {}, "Markers"), marks.length ? [marks.map(mark), button("Share all markers", () => hikes.share("Markers", hikes.gpx({ name: "Markers", points: [], markers: marks })), "link")] : h("p", {}, `${small ? "Hold your finger on" : "Right-click"} the map to add one.`),
+      h("h3", {}, "Your things in a file"), h("p", {}, "Trips, favorites, markers and hikes, to keep somewhere safe or to open on another device. Offline maps are not in it."),
+      h("p", { className: "acts" }, button("Save my things", () => window.backup.save(), "link"), button("Open a saved file", () => pick.click(), "link"), pick),
+      !small && h("p", { className: "small" }, "All of this stays in this browser. If you clear its data, only what you saved in a file is left."));
+  }
+
+  // ---------- saved, on a phone ----------
+  function drawSaved() {
+    const box = $("saved"), maps = h("div"), top = box.scrollTop;
+    offline.live(maps, () => maps.replaceChildren(...(offline.packs().length ? offline.packs().map((p) => offline.row(p, page.turnMile)) : [h("p", {}, "None yet. Open a trail and tap “Save for offline” while you have Wi-Fi.")])));
     const check = h("details", { className: "group" }, h("summary", {}, "Phone check"));
     check.addEventListener("toggle", () => { if (check.open && check.children.length === 1) check.append(rehearsal.check()); });
-    const top = box.scrollTop;
-    box.replaceChildren(...[
-      h("h2", {}, "Saved"), window.install.card(),
-      h("h3", {}, "Offline maps"), maps,
-      h("h3", {}, "Hikes"), past.length ? past.map(hike) : h("p", {}, "Start walking mode and tap “Record” to keep a hike."),
-      h("h3", {}, "Markers"), marks.length ? [marks.map(mark), button("Share all markers", () => hikes.share("Markers", hikes.gpx({ name: "Markers", points: [], markers: marks })), "link")] : h("p", {}, "Hold your finger on the map to add one."),
-      h("h3", {}, "Your things in a file"), h("p", {}, "Goals, markers and hikes, to keep somewhere safe or to open on another phone. Offline maps are not in it."),
-      h("p", { className: "acts" }, button("Save my things", () => window.backup.save(), "link"), button("Open a saved file", () => pick.click(), "link"), pick),
+    h.put(box, h("h2", {}, "Saved"), window.install.card(), h("h3", {}, "Offline maps"), maps, drawThings(),
       h("h3", {}, "Try it at home"), h("p", {}, "A practice walk moves you along a trail, so that you can see how walking mode works."),
       button(`Practice walk: ${byId.get(state.selected ?? "old-loggers").name}`, () => rehearsal.start(), "main"), check,
-      h("p", { className: "small" }, "Your position, goals, markers and hikes stay on this phone. If you delete the app, only what you saved in a file is left."),
-    ].flat(2).filter(Boolean));
+      h("p", { className: "small" }, "Your position, trips, favorites, markers and hikes stay on this phone. If you delete the app, only what you saved in a file is left."));
     box.scrollTop = top;
   }
 
@@ -167,7 +185,6 @@
   if (phone.matches) setTimeout(() => { const credits = document.querySelector(".maplibregl-ctrl-attrib"); credits?.classList.remove("maplibregl-compact-show"); credits?.removeAttribute("open"); }, 6000);
 
   // Where someone left off.
-  body.dataset.tab = tab;
   $("tabs").firstElementChild.setAttribute("aria-current", "page");
   plan.draw();
   const left = phone.matches && store.read("walk", null);

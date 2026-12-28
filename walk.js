@@ -5,7 +5,7 @@ window.walker = function ({ app, plan, recorder, say, practiceActs }) {
   const { ahead, measure, store, el: h } = window, $ = (id) => document.getElementById(id);
   const FAR = 4800; // metres: beyond this, someone is not on their way back to the trail but somewhere else
   const mi = (v) => v.toFixed(1).replace(".0", ""), feetOf = (v) => `${Math.round(v).toLocaleString("en-US")} ft`;
-  const button = (text, what, className = "") => { const b = h("button", { type: "button", className }, text); b.addEventListener("click", what); return b; };
+  const { button } = h;
 
   let on = false, id = null, practice = false, watch = null, asked = 0;
   let fix = null, mile = null, off = false, wasOn = false, away = null, problem = null, backward = false;
@@ -233,8 +233,9 @@ window.walker = function ({ app, plan, recorder, say, practiceActs }) {
       h("p", {}, h("b", {}, goal.goal.name || `Mile ${mi(goal.goal.mile)}`), goal.left ? `: ${mi(goal.ahead)} miles, ${feetOf(goal.left.up)} up, about ${ahead.time(goal.left.hours)}.` : goal.ahead < -ahead.HERE ? ` is ${mi(-goal.ahead)} miles behind you.` : ": you are here."),
       goal.left && h("p", {}, goal.left.last ? h("b", {}, `Last reliable water before it: ${ahead.far(ahead.distance(route, loop, mile, goal.left.last.mile))}, ${nameOf(goal.left.last.p)}.`) : "There is no reliable water between here and your goal."),
       h("p", { className: goal.camp.camp === "no" ? "alert" : "" }, `${goal.camp.name}: ${goal.camp.means}.`),
-      goal.ahead < 0.2 && button("Done, on to the next day", () => { plan.setDone(id, goal.goal.id); draw(); }, "main"),
-    ] : [h("p", {}, today.count ? "You have reached every goal of this trip." : "Hold your finger on the map, or tap a camp, to set a goal for today.")];
+      goal.ahead < 0.2 && button("Done, on to the next day", () => { plan.setDone(goal.trip, goal.goal.id); draw(); }, "main"),
+    ] : [h("p", {}, today.count ? "You have reached every goal of this trip." : "Hold your finger on the map, or tap a camp, to set a goal for today."),
+      today.count > 0 && !practice && button("Mark as completed", () => plan.complete(today.trip.id), "main")];
 
     lists.replaceChildren(...[
       h("p", { className: "where" }, `${byId.get(id).name}, mile ${mi(mile)} of ${mi(route.miles)}, ${feetOf(measure.heightAt(route, mile))}`, h("small", {}, `GPS is within ${feetOf(fix.accuracy * 3.281)}${off ? ". Distances are from the closest place on the trail." : away.main > Math.max(ahead.OFF, fix.accuracy) ? ". You are on a side trail. Distances are from the main trail." : ""}`)),

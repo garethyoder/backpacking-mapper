@@ -21,9 +21,10 @@
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-tab="trails">
 <button id="toggle-panel" aria-expanded="true" aria-controls="panel"></button>
-<aside id="panel" aria-label="Trails">
+<aside id="panel" aria-label="Trails and trips">
+  <nav id="views" aria-label="Lists"><button data-tab="trails" aria-current="page">Trails</button> <button data-tab="plan">My trips</button></nav>
   <div id="browse">
     <header>
       <i class="pull" aria-hidden="true"></i>
@@ -32,6 +33,7 @@
         <input id="search" type="search" placeholder="Find a trail or place" autocomplete="off"></label>
       <div class="row">
         <label class="check"><input id="hide-limited" type="checkbox"> Overnight trails only</label>
+        <label class="check"><input id="favorites" type="checkbox"> Favorites only</label>
         <span><button id="all" class="link">Show all</button> <button id="none" class="link">Hide all</button></span>
       </div>
     </header>
@@ -44,14 +46,15 @@
   <article id="trail" aria-labelledby="trail-name" hidden>
     <header>
       <div class="row"><button id="back" class="link">‹ All trails</button> <button id="report-page" class="link">Report a problem</button></div>
-      <h2 id="trail-name"></h2>
+      <div class="title"><h2 id="trail-name"></h2><span id="trail-star"></span></div>
       <p id="trail-where"></p>
+      <p id="trail-walked"></p>
       <button id="chart-show" class="link">Show elevation chart</button>
     </header>
     <div id="trail-body"></div>
   </article>
   <section id="walk" class="tab" aria-label="Walk" hidden></section>
-  <section id="plan" class="tab" aria-label="Plan" hidden></section>
+  <section id="plan" class="tab" aria-label="Trips" hidden></section>
   <section id="saved" class="tab" aria-label="Saved" hidden></section>
 </aside>
 <main>
@@ -127,7 +130,7 @@
 <nav id="tabs" aria-label="Main">
   <button data-tab="trails"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 9 7l4 7 2-3 6 8z"/></svg>Trails</button>
   <button data-tab="walk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5 19 21l-7-4-7 4z"/></svg>Walk</button>
-  <button data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5V21.5M6 4h12l-3 4 3 4H6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Plan</button>
+  <button data-tab="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5V21.5M6 4h12l-3 4 3 4H6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>Trips</button>
   <button data-tab="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M4 16v4h16v-4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Saved</button>
 </nav>
 <div id="toast" role="status" hidden></div>
@@ -173,10 +176,10 @@
 </dialog>
 <dialog id="privacy" class="text" aria-labelledby="privacy-title">
   <h2 id="privacy-title" tabindex="-1" autofocus>Privacy policy</h2>
-  <p class="small">Last changed December 27, 2026</p>
+  <p class="small">Last changed December 28, 2026</p>
   <p>This map has no accounts, no ads, no cookies and no tracking. The people who make it do not receive your location or anything you save in it.</p>
   <h3>What stays on your device</h3>
-  <p>Your settings, goals, markers, recorded hikes and saved maps are kept in this browser or app only. To remove them, delete them in the app, or clear this site’s data in your browser.</p>
+  <p>Your settings, trips with their dates and notes, favorites, markers, recorded hikes and saved maps are kept in this browser or app only. To remove them, delete them in the app, or clear this site’s data in your browser. Goals from before version 0.10.0 became trips. A copy of those goals stays until you clear this site’s data.</p>
   <h3>Your location</h3>
   <p>The map asks for your location only when you use walking mode or look for trails near you, and you can say no. It is used on your device to show where you are, and is saved only if you record a hike. The compass is used in the same way.</p>
   <h3>What others can see</h3>
@@ -186,7 +189,7 @@
     <li><b>Links</b> open other sites, which have their own policies. Driving directions send Google Maps the place you want to go to.</li>
   </ul>
   <h3>What you choose to share</h3>
-  <p>A problem report becomes public on GitHub under your account there, with the trail, the place and what you wrote. Nothing is sent until you send it on GitHub. <i>Share</i> in the settings passes only the address of this map to the app you pick. A hike leaves your phone only if you share its file, which shows where you walked and when. “Save my things” puts your goals, markers and all of your hikes in one file, so choose with care who gets it.</p>
+  <p>A problem report becomes public on GitHub under your account there, with the trail, the place and what you wrote. Nothing is sent until you send it on GitHub. <i>Share</i> in the settings passes only the address of this map to the app you pick. A hike leaves your phone only if you share its file, which shows where you walked and when. “Save my things” puts your trips with their dates and notes, your favorites, your markers and all of your hikes in one file, so choose with care who gets it.</p>
   <h3>Questions and changes</h3>
   <p>Ask on <a href="https://github.com/garethyoder/backpacking-mapper/issues" target="_blank" rel="noopener">this map’s page on GitHub</a>. Questions there are public. If this policy changes, so does the date at the top.</p>
   <div class="row"><button class="shut">Close</button></div>
@@ -225,6 +228,7 @@
 <script src="measure.js"></script>
 <script src="ahead.js"></script>
 <script src="store.js"></script>
+<script src="trips.js"></script>
 <script src="offline.js"></script>
 <script src="backup.js"></script>
 <script src="install.js"></script>

@@ -50,7 +50,7 @@ const face = (page, magnetic, times = 40) => page.evaluate(async ([deg, n]) => {
 const tile = (page, name) => page.locator(".tile", { hasText: name }).locator("b");
 async function startWalk(page, mile) {
   await stand(page, mile);
-  await page.click('[data-tab="walk"]');
+  await page.click('#tabs [data-tab="walk"]');
   await page.getByText(/^Start: /).click();
   await expect(page.locator(".tile")).toHaveCount(3);
 }

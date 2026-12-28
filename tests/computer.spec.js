@@ -2,15 +2,22 @@
 const { test, expect } = require("@playwright/test"), { execFileSync } = require("node:child_process"), path = require("node:path"), url = require("node:url");
 const { open } = require("./helpers.js");
 
+// Where on the screen a mile of the chosen trail is, once the map stands still.
+async function spotOf(page, mile) {
+  await page.waitForFunction(() => app.map.loaded() && !app.map.isMoving());
+  return page.evaluate((m) => { const { x, y } = app.map.project(measure.spotAt(app.page.routeOf(app.state.selected), m)), { left, top } = app.map.getContainer().getBoundingClientRect(); return [x + left, y + top]; }, mile);
+}
+const tab = (page, name) => page.locator("#views").getByRole("button", { name }).click();
+
 test("on a computer nothing of the phone's pages shows, and the trail page works", async ({ page }) => {
   const errors = await open(page, { id: null });
   await expect(page.locator("#tabs")).toBeHidden();
   await expect(page.locator("#toggle-panel")).toBeVisible();
   await expect(page.locator("#install")).toBeHidden();
-  await page.getByRole("button", { name: /Old Loggers Path/ }).click();
+  await page.getByRole("button", { name: /^Old Loggers Path/ }).click();
   await expect(page.locator("#trail-name")).toHaveText("Old Loggers Path");
   await expect(page.locator("main #profile")).toBeVisible();
-  await expect(page.locator(".save, .goal")).toHaveCount(0);
+  await expect(page.locator(".save")).toHaveCount(0);
   await page.click("#turn");
   await expect(page.locator("#way")).toContainText("Direction");
   await page.click("#back");
@@ -29,7 +36,7 @@ test("the button for the list is in the corner of the panel, then in the corner 
   expect(Math.max(b.x, b.y)).toBeLessThan(20);
   expect(l.x).toBeGreaterThan(b.x + b.width);
   await button.click();
-  await page.getByRole("button", { name: /Old Loggers Path/ }).click();
+  await page.getByRole("button", { name: /^Old Loggers Path/ }).click();
   await inPanel();
   expect(errors).toEqual([]);
 });
@@ -154,11 +161,121 @@ test("the flyover still starts and ends", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("a trip is planned on a computer, with a right-click and from the list of camps", async ({ page }) => {
+  const errors = await open(page, { id: null }), days = page.locator("#plan .day h3"), box = page.locator(".maplibregl-popup.point");
+  await tab(page, "My trips");
+  await expect(page.locator("#browse")).toBeHidden();
+  await page.getByRole("button", { name: "Choose a trail" }).click();
+  await page.locator("#list").getByRole("button", { name: /^Old Loggers Path/ }).click();
+  await page.getByRole("button", { name: "Plan a trip" }).click();
+  await expect(page.locator("#plan")).toContainText("Right-click the map where you want to stop for the night, or click a camp");
+  await page.mouse.click(...await spotOf(page, 16), { button: "right" });
+  await box.getByRole("button", { name: "Set as goal" }).click();
+  await expect(page.locator("#toast")).toContainText("Goal set for day 1: 16 miles, to mile 16.");
+  await expect(days).toHaveText(["Day 1: mile 16"]);
+  // Dragging with the right button turns the map, and is no click.
+  const [x, y] = await spotOf(page, 5);
+  await page.mouse.move(x, y); await page.mouse.down({ button: "right" }); await page.mouse.move(x + 60, y, { steps: 5 }); await page.mouse.up({ button: "right" });
+  await expect(box).toHaveCount(0);
+  expect(await page.evaluate(() => Math.abs(app.map.getBearing()))).toBeGreaterThan(5);
+  await page.evaluate(() => app.map.jumpTo({ bearing: 0 }));
+  // The trail's page is behind the other tab, just as it was left.
+  await tab(page, "Trails");
+  await page.locator("summary", { hasText: "Shelters and campsites" }).click();
+  const camp = page.locator("#trail-body .places .goal").first();
+  await camp.click();
+  await expect(camp).toHaveText("Remove goal");
+  await tab(page, "My trips");
+  await expect(days).toHaveText([/^Day 1: Campsite, mile 1\.6$/, "Day 2: mile 16"]);
+  expect(errors).toEqual([]);
+});
+
+test("a goal on the map opens its trip and can be removed there, and a second click on a tab leads to its first page", async ({ page }) => {
+  const errors = await open(page, { id: null }), days = page.locator("#plan .day h3"), box = page.locator(".maplibregl-popup.point");
+  await page.locator("#list").getByRole("button", { name: /^Old Loggers Path/ }).click();
+  await page.evaluate(() => { for (const mile of [9, 16]) { app.plan.menu(measure.spotAt(app.page.routeOf("old-loggers"), mile)); document.querySelector(".menu .main").click(); } });
+  const [x, y] = await spotOf(page, 16);
+  await page.mouse.click(x, y - 24);
+  await expect(box).toContainText("Day 2: mile 16");
+  await box.getByRole("button", { name: "Open this trip" }).click();
+  await expect(days).toHaveText(["Day 1: mile 9", "Day 2: mile 16"]);
+  await page.mouse.click(x, y - 24);
+  await box.getByRole("button", { name: "Remove goal" }).click();
+  await expect(days).toHaveText(["Day 1: mile 9"]);
+  await tab(page, "My trips");
+  await expect(page.locator("#plan h2")).toHaveText("My trips");
+  await expect(page.locator("#plan .trips li")).toHaveText([/Old Loggers Path.*2 days, 26\.6 miles/]);
+  await tab(page, "Trails");
+  await expect(page.locator("#trail-name")).toBeVisible();
+  await tab(page, "Trails");
+  await expect(page.locator("#list")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("the button for the list says what it opens, and a trail on the map leads back to the trails", async ({ page }) => {
+  const errors = await open(page, { id: null });
+  await tab(page, "My trips");
+  await page.click("#toggle-panel");
+  await expect(page.locator("#toggle-panel")).toHaveText("» My trips");
+  await page.click("#toggle-panel");
+  await expect(page.locator("#plan")).toBeVisible();
+  await page.evaluate(() => app.select("loyalsock"));
+  await expect(page.locator("#trail-name")).toHaveText("Loyalsock Trail");
+  await expect(page.locator("#views [aria-current]")).toHaveText("Trails");
+  expect(errors).toEqual([]);
+});
+
+test("favorites work with the keyboard, and show in a second window", async ({ page, context }) => {
+  const errors = await open(page, { id: null }), star = (on) => on.getByRole("button", { name: "Favorite: Mid State Trail" });
+  await star(page).focus();
+  await page.keyboard.press("Enter");
+  await expect(star(page)).toHaveAttribute("aria-pressed", "true");
+  await expect(star(page)).toBeFocused();
+  const other = await context.newPage(), wrong = await open(other, { id: null });
+  await expect(star(other)).toHaveAttribute("aria-pressed", "true");
+  await star(other).click();
+  await expect(star(page)).toHaveAttribute("aria-pressed", "false");
+  await page.getByLabel("Favorites only").check();
+  await expect(page.locator("#list")).toHaveText("You have no favorites yet. The star beside a trail makes it one.");
+  expect([errors, wrong]).toEqual([[], []]);
+});
+
+test("what someone types in a trip stays, and the page does not jump while they do", async ({ page }) => {
+  const errors = await open(page), plan = page.locator("#plan");
+  await page.getByRole("button", { name: "Plan a trip" }).click();
+  await plan.getByLabel("Name").pressSequentially("With Sam ");
+  await expect(plan.getByLabel("Name")).toBeFocused();
+  await expect(plan.getByLabel("Name")).toHaveValue("With Sam ");
+  await plan.getByLabel("Note").fill("Car at Masten.\nBring <rope>");
+  await plan.getByLabel("First day").fill("2027-05-01");
+  await page.reload();
+  await page.waitForFunction(() => window.app?.walker);
+  await tab(page, "My trips");
+  await plan.getByRole("button", { name: /^With Sam/ }).click();
+  await expect(plan.getByLabel("Note")).toHaveValue("Car at Masten.\nBring <rope>");
+  await expect(plan.getByLabel("First day")).toHaveValue("2027-05-01");
+  expect(errors).toEqual([]);
+});
+
+test("when the browser cannot save, it says so and goes on", async ({ page }) => {
+  const errors = await open(page);
+  await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }; });
+  await page.evaluate(() => { app.plan.menu(measure.spotAt(app.page.routeOf("old-loggers"), 9)); document.querySelector(".menu .main").click(); });
+  await expect(page.locator("#toast")).toContainText("This was not saved.");
+  await page.locator("#trail-star .star").click();
+  await expect(page.locator("#trail-star .star")).toHaveAttribute("aria-pressed", "false");
+  await page.getByRole("button", { name: "Plan a trip" }).click();
+  await expect(page.locator("#trail-name")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test("the single file opens by itself", async ({ page }, info) => {
   const file = info.outputPath("map.html");
   execFileSync("python", ["scripts/bundle.py", file], { cwd: path.join(__dirname, "..") });
   const errors = await open(page, { path: url.pathToFileURL(file).href });
   await expect(page.locator("#trail-name")).toHaveText("Old Loggers Path");
+  await page.getByRole("button", { name: "Plan a trip" }).click();
+  await expect(page.locator("#plan h2")).toHaveText("Old Loggers Path");
   expect(errors).toEqual([]);
 });
 

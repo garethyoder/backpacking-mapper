@@ -5,6 +5,7 @@
   const { sides } = window.SIDE_DATA;
   const { paint, say, swatch, list } = window.blazes;
   const { spotAt, mileAt, heightAt, between, away } = window.measure;
+  const { trips } = window;
   const $ = (id) => document.getElementById(id);
   const phone = matchMedia("(max-width: 900px), (pointer: coarse)");
   const PA = [[-80.6, 39.65], [-74.6, 42.35]];
@@ -13,8 +14,8 @@
   const COLORS = ["#c2185b", "#d84315", "#6a1b9a", "#1565c0", "#a3480b", "#00695c", "#ad1f1f", "#4527a0"];
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // What the parts that only a phone has (phone.js) want to be told or asked.
-  const hooks = { letGo() {}, turning: () => false, goal: () => null, mine() {}, chartHome: () => null, onSelect() {}, onTurn() {}, cover: () => null };
+  // What the pages beside the map (phone.js) want to be told or asked.
+  const hooks = { letGo() {}, turning: () => false, goal: () => null, trip: () => null, mine() {}, chartHome: () => null, onSelect() {}, onTurn() {}, cover: () => null };
 
   const state = { shown: new Set(trails.map((t) => t.id)), selected: null, stretch: null, is3d: false, orbiting: false };
 
@@ -214,18 +215,20 @@
   // Mile markers, arrowheads and the names of side trails are drawn when the map first needs them.
   map.on("styleimagemissing", ({ id }) => {
     const [what, color, ...words] = id.split(" "), text = words.join(" ");
-    if (!["way", "mile", "post", "goal", "pin", "side"].includes(what)) return;
+    if (!["way", "mile", "post", "goal", "pin", "star", "side"].includes(what)) return;
     const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
     if (what === "way") {
       canvas.width = canvas.height = 44;
       c.beginPath(); c.moveTo(8, 6); c.lineTo(38, 22); c.lineTo(8, 38); c.lineTo(15, 22); c.closePath();
       c.lineJoin = "round"; c.strokeStyle = "#fff"; c.lineWidth = 7; c.stroke();
       c.fillStyle = color; c.fill();
-    } else if (what === "pin") {
+    } else if (what === "pin" || what === "star") {
       canvas.width = 52; canvas.height = 64;
       c.beginPath(); c.arc(26, 25, 21, Math.PI * 0.8, Math.PI * 0.2); c.lineTo(26, 61); c.closePath();
       c.fillStyle = color; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 4; c.lineJoin = "round"; c.stroke();
-      c.beginPath(); c.arc(26, 24, 8, 0, 7); c.fillStyle = "#fff"; c.fill();
+      c.beginPath();
+      if (what === "pin") c.arc(26, 24, 8, 0, 7); else for (let i = 0; i < 10; i++) c.lineTo(26 + Math.sin((i * Math.PI) / 5) * (i % 2 ? 5.5 : 13), 25 - Math.cos((i * Math.PI) / 5) * (i % 2 ? 5.5 : 13));
+      c.fillStyle = "#fff"; c.fill();
     } else if (what === "goal") {
       c.font = "700 26px system-ui, sans-serif";
       canvas.width = Math.ceil(c.measureText(text).width) + 28; canvas.height = 72;
@@ -543,14 +546,23 @@
   }
 
   // ---------- trail list and trail page ----------
+  const listed = () => trails.filter((t) => !($("hide-limited").checked && t.limited) && !($("favorites").checked && !trips.likesTrail(t.id)));
+  // Trails that leave the list leave the map as well, and those that come back to it show again.
+  let sifted = new Set(trails);
+  function sift() {
+    const now = new Set(listed());
+    for (const t of trails) if (!now.has(t)) { if (t.id !== state.selected) state.shown.delete(t.id); } else if (!sifted.has(t)) state.shown.add(t.id);
+    sifted = now;
+  }
+  const star = ({ id, name }) => window.el.star(name, () => trips.likesTrail(id), (yes) => trips.likeTrail(id, yes));
   function drawList() {
-    const query = $("search").value.trim().toLowerCase();
-    const rows = trails.filter((t) => `${t.name} ${t.where}`.toLowerCase().includes(query) && !($("hide-limited").checked && t.limited));
+    const query = $("search").value.trim().toLowerCase(), walked = new Set(trips.completed().map((trip) => trip.trail));
+    const rows = listed().filter((t) => `${t.name} ${t.where}`.toLowerCase().includes(query));
     swatches.clear();
-    $("list").replaceChildren(...rows.map((t) => {
+    window.el.put($("list"), rows.map((t) => {
       const li = document.createElement("li");
       li.className = t.id === state.selected ? "active" : "";
-      li.innerHTML = '<label class="tick"><input type="checkbox"></label><button><b><i></i><span></span></b><small class="mi"></small><small class="where"></small></button>';
+      li.innerHTML = '<label class="tick"><input type="checkbox"></label><button class="open"><b><i></i><span></span></b><small class="mi"></small><small class="where"></small></button>';
       const box = li.querySelector("input");
       box.checked = state.shown.has(t.id);
       box.setAttribute("aria-label", `Show ${t.name}`);
@@ -563,17 +575,23 @@
       li.querySelector("b span").textContent = t.name;
       li.querySelector(".mi").textContent = `${t.miles.match(/^[\d.]+\+?( to \d+)?/)[0]} mi`;
       li.querySelector(".where").textContent = t.where;
-      li.querySelector("button").addEventListener("click", () => select(t.id, true));
+      if (walked.has(t.id)) li.querySelector(".open").append(window.el("small", { className: "walked" }, "✓ Walked"));
+      li.querySelector(".open").addEventListener("click", () => select(t.id, true));
+      li.append(star(t));
       return li;
     }));
-    if (!rows.length) $("list").innerHTML = '<li class="empty">No trail matches that search.</li>';
+    const none = $("favorites").checked && !trips.favorites().trails.length;
+    if (!rows.length) $("list").replaceChildren(window.el("li", { className: "empty" }, none ? "You have no favorites yet. The star beside a trail makes it one." : "No trail matches that search."));
   }
+  let boxStar = null; // the star in the box about a place
+  trips.watch((typing) => { if (typing) return; boxStar?.draw(); if ($("favorites").checked) { sift(); redraw(); } drawList(); });
 
   const page = window.trailPage({
     points, sides, kinds: POINTS, levels: LEVELS, levelOf,
-    backward: phone.matches ? window.store.read("turned", []) : [],
+    backward: window.store.read("turned", []),
     saveBox: (id, part) => phone.matches && window.offline.box(id, part, page.turnMile),
-    goalButton: (p, id) => phone.matches && hooks.goal(p, id),
+    goalButton: (p, id) => hooks.goal(p, id),
+    planButton: (id) => hooks.trip(id),
     icon: (p) => ICONS[iconOf(p)].icon,
     onPick: (id) => select(id, Boolean(id)),
     onSection: (lines) => { flight.end(); state.stretch = lines; redraw(); drawChosen(); moveTo(lines ? boundsOf(lines) : byId.get(state.selected).bounds); },
@@ -611,7 +629,7 @@
     if (id && phone.matches) setPanel(true);
     if (id !== state.selected) { flight.end(); state.stretch = null; here.remove(); closePopup(); }
     state.selected = id;
-    if (id) state.shown.add(id);
+    if (id) state.shown.add(id); else sift();
     page.show(id);
     document.body.classList.toggle("has-trail", Boolean(id));
     $("browse").hidden = Boolean(id);
@@ -624,10 +642,10 @@
   let listOpen = true, sliding = null; // sliding ends the animation at once
   let listButton = 101; // how wide the button for the list is on the map: its words, and 14 pixels on each side
   function writeListButton() {
-    const button = $("toggle-panel"), what = state.selected ? "details" : "list", words = document.createRange();
+    const button = $("toggle-panel"), what = document.body.dataset.tab === "plan" ? "My trips" : state.selected ? "Trail details" : "Trail list", words = document.createRange();
     button.setAttribute("aria-expanded", listOpen);
-    button.setAttribute("aria-label", listOpen ? `Hide ${what}` : `Trail ${what}`);
-    button.textContent = listOpen ? "« Hide" : `» Trail ${what}`;
+    button.setAttribute("aria-label", listOpen ? `Hide ${what.toLowerCase()}` : what);
+    button.textContent = listOpen ? "« Hide" : `» ${what}`;
     words.selectNodeContents(button);
     const wide = words.getBoundingClientRect().width;
     if (listOpen || !wide) return; // a phone does not show the button
@@ -749,12 +767,7 @@
   });
   for (const event of ["mousedown", "touchstart", "wheel"]) map.on(event, stopOrbit);
   $("search").addEventListener("input", drawList);
-  $("hide-limited").addEventListener("change", (e) => {
-    for (const t of trails) if (t.limited) { if (e.target.checked) state.shown.delete(t.id); else state.shown.add(t.id); }
-    if (state.selected && !state.shown.has(state.selected)) select(null);
-    drawList(); redraw();
-  });
-  const listed = () => trails.filter((t) => !($("hide-limited").checked && t.limited));
+  for (const id of ["hide-limited", "favorites"]) $(id).addEventListener("change", () => { sift(); drawList(); redraw(); });
   $("all").addEventListener("click", () => { state.shown = new Set(listed().map((t) => t.id)); drawList(); redraw(); });
   $("none").addEventListener("click", () => { state.shown.clear(); select(null); });
   $("toggle-panel").addEventListener("click", () => setPanel(!listOpen));
@@ -785,13 +798,13 @@
     pickOut(s);
   }
   // Move the map if a part of what was just opened is out of sight: past the edge, under a phone's sheet, the 3D button or the settings.
-  function bringIn() {
+  function bringIn(open = pointPopup) {
     if (flight.on) return;
-    const el = pointPopup.getElement(), [area, box, layers, menu] = [$("map"), el, $("layers"), $("settings")].map((e) => e.getBoundingClientRect()), cover = phone.matches && hooks.cover();
+    const el = open.getElement(), [area, box, layers, menu] = [$("map"), el, $("layers"), $("settings")].map((e) => e.getBoundingClientRect()), cover = phone.matches && hooks.cover();
     const top = box.top - area.top, bottom = box.bottom - area.top, high = phone.matches ? 62 : 8, low = area.height - (cover ? cover.bottom + 8 : 36);
     const left = box.left - (cover ? area.left + cover.left : box.top < layers.bottom ? layers.right : area.left) - 8, right = box.right - (!phone.matches && menu.width && box.top < menu.bottom ? menu.left : area.right) + 8;
     const across = left < 0 ? left : Math.max(0, right), down = top < high ? top - high : bottom > low ? Math.min(bottom - low, top - high) : 0;
-    pointPopup.options.anchor = el.className.match(/anchor-([a-z-]+)/)[1]; // or it could change sides on the way
+    open.options.anchor = el.className.match(/anchor-([a-z-]+)/)[1]; // or it could change sides on the way
     if (across || down) map.panBy([across, down], { duration: calm ? 0 : 300 });
   }
   function showPoint(p) {
@@ -799,7 +812,7 @@
     const el = document.createElement("div");
     el.innerHTML = '<b></b><p class="kind"></p><p class="rate"><img alt=""><span></span></p><p class="alert"></p><p class="note"></p><p class="far"></p><p class="go"><a target="_blank" rel="noopener">Driving directions</a></p><p class="acts"><button class="link report">Report a problem</button></p>';
     const q = (s) => el.querySelector(s), say = (s, text) => { q(s).hidden = !text; (q(`${s} span`) ?? q(s)).textContent = text || ""; };
-    const [id, metres, place] = p.near.find(([t]) => t === state.selected) ?? p.near.find(([t]) => state.shown.has(t));
+    const [id, metres, place] = p.near.find(([t]) => t === state.selected) ?? p.near.find(([t]) => state.shown.has(t)) ?? p.near[0];
     const mile = place === null ? null : page.mileOn(id, place).toFixed(1).replace(".0", "");
     const level = p.layer === "water" && LEVELS.find((l) => l.id === levelOf(p)), name = byId.get(id).name;
     q("b").textContent = p.name || p.kind;
@@ -812,8 +825,8 @@
     q(".go").hidden = p.layer !== "parking";
     q(".report").addEventListener("click", () => askReport({ id, at: mile === null ? null : Number(mile), point: p }));
     q("a").href = `https://www.google.com/maps/dir/?api=1&destination=${p.at[1]},${p.at[0]}`;
-    const goal = phone.matches && hooks.goal(p, id);
-    if (goal) q(".acts").prepend(goal);
+    boxStar = window.el.star(p.name || p.kind, () => trips.likesPlace(p), (yes) => trips.likePlace(p, yes), "Favorite");
+    q(".acts").prepend(...[hooks.goal(p, id), boxStar].filter(Boolean));
     pointPopup.options.anchor = undefined;
     pointPopup.setLngLat(p.at).setDOMContent(el).addTo(map);
     openPoint = p;
@@ -833,11 +846,13 @@
     const own = mineAt(e.point), p = !own && pointAt(e.point);
     if (!p) closePopup();
     if (own) return hooks.mine(own.properties);
-    if (!p) return;
+    if (p) pick(p);
+  });
+  function pick(p) {
     if (phone.matches) goTo(p.at, 0, 90);
     showPoint(p);
     if (!phone.matches) bringIn();
-  });
+  }
   map.on("mousemove", "sides-hit", (e) => {
     const s = sideAt(e);
     if (!s) return;
@@ -881,5 +896,5 @@
 
   setPanel(!phone.matches);
   drawList();
-  window.app = { map, page, state, trails, byId, points, phone, calm, hooks, flight, select, goTo, moveTo, setPanel, set3d, boundsOf, whenReady, placeLabels, placeChart, showPoint, turnOn, shape, collection, pointPopup, levels: LEVELS, levelOf, icon: (p) => ICONS[iconOf(p)].icon };
+  window.app = { map, page, state, trails, byId, points, phone, calm, hooks, flight, select, goTo, moveTo, setPanel, set3d, boundsOf, whenReady, placeLabels, placeChart, showPoint, pick, bringIn, star, turnOn, shape, collection, pointPopup, levels: LEVELS, levelOf, icon: (p) => ICONS[iconOf(p)].icon };
 }

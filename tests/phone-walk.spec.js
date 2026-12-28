@@ -86,7 +86,7 @@ test("without permission for the position, it says what to do", async ({ page, c
   await context.clearPermissions();
   await open(page);
   await page.evaluate(() => { navigator.geolocation.watchPosition = (_, no) => { setTimeout(() => no({ code: 1 }), 50); return 1; }; });
-  await page.click('[data-tab="walk"]');
+  await page.click('#tabs [data-tab="walk"]');
   await page.getByText(/^Start: /).click();
   await expect(page.locator("#walk-top .alert")).toContainText("Allow location");
 });

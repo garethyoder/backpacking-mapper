@@ -26,7 +26,7 @@ test("a saved trail works with no service, and deleting it frees the space", asy
   await page.evaluate(() => app.map.jumpTo({ center: [-79.5, 40.2], zoom: 14 }));
   await expect(page.locator("#status")).toContainText("not saved");
 
-  await page.click('[data-tab="saved"]');
+  await page.click('#tabs [data-tab="saved"]');
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   await page.getByRole("button", { name: "Delete this map?" }).click();
   expect(errors).toEqual([]);

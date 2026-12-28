@@ -9,6 +9,24 @@ list of trails. Versions are major.minor.patch, as in [Semantic Versioning](http
 
 0 as the first number means that it has not been tried on real phones yet.
 
+## 0.10.0 - 2026-12-28
+
+### Added
+- *My trips*: as many trips as you like, also several on one trail. Each has a name, a first day, a goal for each day and
+  a note
+- Mark a trip as completed. The map adds up your miles, and the trail shows when you walked it
+- A star makes a trail or a place a favorite. *Favorites only* shows just those trails
+- On a computer you can plan too. *My trips* is beside *Trails*, above the list. Right-click the map, or click a camp, to
+  set a goal
+
+### Changed
+- On a phone, *Plan* is now called *Trips*. What you planned before is there, as a trip
+- *Save my things* takes your trips and favorites along, and works on a computer too
+- A trail that you turned around stays that way on a computer too
+
+### Fixed
+- On a phone, the offer for the home screen no longer covers a box that you opened on the map
+
 ## 0.9.0 - 2026-12-27
 
 ### Added
