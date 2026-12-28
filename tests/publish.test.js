@@ -40,10 +40,18 @@ test("publishing takes everything the map needs, and nothing else", () => {
 });
 
 test("the copy in test says that it is one, and leads to itself", () => {
-  const real = collect("prod"), { files, version } = collect("test", TEST), page = files.get("index.html").toString(), app = JSON.parse(files.get("manifest.webmanifest"));
+  const cloud = { signIn: "https://people.example", client: "abc" }, real = collect("prod"), { files, version } = collect("test", TEST, cloud), page = files.get("index.html").toString(), app = JSON.parse(files.get("manifest.webmanifest"));
   assert.notEqual(version, real.version);
   assert.equal(app.short_name, "PA Trails test");
   assert.ok(page.includes('content="PA Trails test"') && address.of(page) === TEST);
   assert.match(files.get("robots.txt").toString(), /Disallow: \/$/m);
+  const window = {};
+  new Function("window", files.get("cloud.js").toString())(window);
+  assert.deepEqual(window.CLOUD, { env: "test", ...cloud });
   assert.ok(!real.files.has("robots.txt") && !real.files.get("manifest.webmanifest").toString().includes("test"));
+});
+
+test("the sign-in page has the logo and the icon of the map", () => {
+  const sent = [...read("server/template.yaml").matchAll(/Extension: SVG, Bytes: (\S+) \}/g)].map((m) => Buffer.from(m[1], "base64").toString().trim());
+  assert.deepEqual(sent, ["server/logo.svg", "icons/icon.svg"].map((name) => read(name).replaceAll("\r\n", "\n").trim()));
 });

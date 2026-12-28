@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312 80" width="312" height="80"><clipPath id="round"><rect width="512" height="512" rx="96"/></clipPath><svg x="4" y="6" width="68" height="68" viewBox="0 0 512 512"><g clip-path="url(#round)">
+  <rect width="512" height="512" fill="#1f5a41"/>
+  <path d="M60 372 190 168l66 92 46-58 150 170z" fill="#84cfa8"/>
+  <path d="M190 168l-34 53 30 18 22-20 24 7z" fill="#fbfaf5"/>
+  <path d="M150 420c60-46 150 6 190-40 30-36-60-52-40-92 10-20 30-26 44-34" fill="none" stroke="#1f5a41" stroke-width="34" stroke-linecap="round"/>
+  <path d="M150 420c60-46 150 6 190-40 30-36-60-52-40-92 10-20 30-26 44-34" fill="none" stroke="#fbfaf5" stroke-width="16" stroke-linecap="round" stroke-dasharray="34 26"/>
+</g></svg><g font-family="system-ui, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"><text x="86" y="38" font-size="28" font-weight="700" fill="#1f5a41">PA Trails</text><text x="86" y="61" font-size="15" fill="#58675f">Pennsylvania backpacking trails</text></g></svg>

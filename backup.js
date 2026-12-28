@@ -59,5 +59,5 @@ window.backup = (() => {
     if (!kept.every(Boolean)) throw new Error("This was not saved. Your device may be out of space.");
     return { trips: kept[0].added, favorites: kept[1].added, markers: marks.length, hikes: hikes.length, updated: kept[0].updated };
   }
-  return { save, open };
+  return { save, open, pieces: { known, readTrip, readPlace, readMarker } };
 })();

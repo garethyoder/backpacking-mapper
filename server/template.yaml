@@ -17,6 +17,13 @@ Parameters:
     Default: repo:garethyoder@7002077/backpacking-mapper@1511393388:ref:refs/heads/claude/project-thread-qrl43k
     Description: The only branch that may publish to prod, the way GitHub names it when it signs in to AWS.
 
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Architectures: [arm64]
+    # Only what went wrong is written down, and nothing about people.
+    LoggingConfig: { LogFormat: JSON, ApplicationLogLevel: INFO, SystemLogLevel: WARN }
+
 Conditions:
   IsProd: !Equals [!Ref Environment, prod]
 
@@ -112,8 +119,204 @@ Resources:
         - !Sub "arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${Site}"
         - !GetAtt Firewall.Arn
 
+  # ---------- accounts ----------
+  # People sign in on AWS's own page, so the map never gets to see a password. 10,000 active people a month are free, and AWS
+  # counts every sign-up as one, even if nobody confirms it. So a program that makes up people could cost money. That is why
+  # NewAccounts is asked before each one.
+  People:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Ref AWS::StackName
+      UserPoolTier: ESSENTIALS
+      DeletionProtection: !If [IsProd, ACTIVE, INACTIVE]
+      AdminCreateUserConfig: { AllowAdminCreateUserOnly: false }
+      LambdaConfig: { PreSignUp: !GetAtt NewAccounts.Arn }
+      UsernameAttributes: [email]
+      UsernameConfiguration: { CaseSensitive: false }
+      AutoVerifiedAttributes: [email]
+      # For a new account and for a new password alike, so the words have to fit both. The sender is Amazon's: one of our own
+      # would need a domain.
+      VerificationMessageTemplate:
+        DefaultEmailOption: CONFIRM_WITH_CODE
+        EmailSubject: Your code for PA Trails
+        EmailMessage: !Sub |-
+          <div style="font-family: sans-serif; font-size: 16px; line-height: 1.5; color: #1d2a24;">
+          <p style="font-size: 20px; font-weight: bold; color: #1f5a41;">PA Trails</p>
+          <p>Your code is <b style="font-size: 24px;">{####}</b></p>
+          <p>Enter it on the page that asked for it, to confirm your email address or to choose a new password.</p>
+          <p>This email is from the Pennsylvania backpacking map, <a href="https://${Site.DomainName}/">https://${Site.DomainName}/</a>. Amazon sends it for us, and nobody reads replies. If you did not ask for a code, you can ignore it. Never give the code to anyone.</p>
+          </div>
+      AccountRecoverySetting: { RecoveryMechanisms: [{ Name: verified_email, Priority: 1 }] }
+      # A long password is better than one with odd characters in it.
+      Policies: { PasswordPolicy: { MinimumLength: 10, RequireLowercase: false, RequireUppercase: false, RequireNumbers: false, RequireSymbols: false } }
+  # The map itself, as the one that asks people to sign in. It is public, so it has no secret. It proves with PKCE that the
+  # sign-in is its own.
+  Map:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: map
+      UserPoolId: !Ref People
+      GenerateSecret: false
+      SupportedIdentityProviders: [COGNITO]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email]
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      # Someone can be on a trail for weeks, and should not have to sign in again after it.
+      RefreshTokenValidity: 365
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      TokenValidityUnits: { RefreshToken: days, AccessToken: minutes, IdToken: minutes }
+      # Where people may come back to. The second one is the server of the tests, on a developer's computer.
+      CallbackURLs: !If [IsProd, [!Sub "https://${Site.DomainName}/"], [!Sub "https://${Site.DomainName}/", "http://localhost:8124/"]]
+      LogoutURLs: !If [IsProd, [!Sub "https://${Site.DomainName}/"], [!Sub "https://${Site.DomainName}/", "http://localhost:8124/"]]
+  SignInAddress:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      UserPoolId: !Ref People
+      Domain: !If [IsProd, backpacking-mapper, backpacking-mapper-test]
+      ManagedLoginVersion: 2
+  # Without this, the page says that it is not available.
+  SignInPage:
+    Type: AWS::Cognito::ManagedLoginBranding
+    Properties:
+      UserPoolId: !Ref People
+      ClientId: !Ref Map
+      # AWS lets us change colors and pictures, but none of the words. So the name of the map is in the logo. The pictures are
+      # server/logo.svg and icons/icon.svg. npm test says so if they are not the same any more.
+      Assets:
+        - { Category: FORM_LOGO, ColorMode: LIGHT, Extension: SVG, Bytes: PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMTIgODAiIHdpZHRoPSIzMTIiIGhlaWdodD0iODAiPjxjbGlwUGF0aCBpZD0icm91bmQiPjxyZWN0IHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiByeD0iOTYiLz48L2NsaXBQYXRoPjxzdmcgeD0iNCIgeT0iNiIgd2lkdGg9IjY4IiBoZWlnaHQ9IjY4IiB2aWV3Qm94PSIwIDAgNTEyIDUxMiI+PGcgY2xpcC1wYXRoPSJ1cmwoI3JvdW5kKSI+CiAgPHJlY3Qgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIGZpbGw9IiMxZjVhNDEiLz4KICA8cGF0aCBkPSJNNjAgMzcyIDE5MCAxNjhsNjYgOTIgNDYtNTggMTUwIDE3MHoiIGZpbGw9IiM4NGNmYTgiLz4KICA8cGF0aCBkPSJNMTkwIDE2OGwtMzQgNTMgMzAgMTggMjItMjAgMjQgN3oiIGZpbGw9IiNmYmZhZjUiLz4KICA8cGF0aCBkPSJNMTUwIDQyMGM2MC00NiAxNTAgNiAxOTAtNDAgMzAtMzYtNjAtNTItNDAtOTIgMTAtMjAgMzAtMjYgNDQtMzQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzFmNWE0MSIgc3Ryb2tlLXdpZHRoPSIzNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTE1MCA0MjBjNjAtNDYgMTUwIDYgMTkwLTQwIDMwLTM2LTYwLTUyLTQwLTkyIDEwLTIwIDMwLTI2IDQ0LTM0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmYmZhZjUiIHN0cm9rZS13aWR0aD0iMTYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWRhc2hhcnJheT0iMzQgMjYiLz4KPC9nPjwvc3ZnPjxnIGZvbnQtZmFtaWx5PSJzeXN0ZW0tdWksICdTZWdvZSBVSScsIFJvYm90bywgSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiI+PHRleHQgeD0iODYiIHk9IjM4IiBmb250LXNpemU9IjI4IiBmb250LXdlaWdodD0iNzAwIiBmaWxsPSIjMWY1YTQxIj5QQSBUcmFpbHM8L3RleHQ+PHRleHQgeD0iODYiIHk9IjYxIiBmb250LXNpemU9IjE1IiBmaWxsPSIjNTg2NzVmIj5QZW5uc3lsdmFuaWEgYmFja3BhY2tpbmcgdHJhaWxzPC90ZXh0PjwvZz48L3N2Zz4K }
+        - { Category: FAVICON_SVG, ColorMode: LIGHT, Extension: SVG, Bytes: PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA1MTIgNTEyIj4KICA8cmVjdCB3aWR0aD0iNTEyIiBoZWlnaHQ9IjUxMiIgZmlsbD0iIzFmNWE0MSIvPgogIDxwYXRoIGQ9Ik02MCAzNzIgMTkwIDE2OGw2NiA5MiA0Ni01OCAxNTAgMTcweiIgZmlsbD0iIzg0Y2ZhOCIvPgogIDxwYXRoIGQ9Ik0xOTAgMTY4bC0zNCA1MyAzMCAxOCAyMi0yMCAyNCA3eiIgZmlsbD0iI2ZiZmFmNSIvPgogIDxwYXRoIGQ9Ik0xNTAgNDIwYzYwLTQ2IDE1MCA2IDE5MC00MCAzMC0zNi02MC01Mi00MC05MiAxMC0yMCAzMC0yNiA0NC0zNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMWY1YTQxIiBzdHJva2Utd2lkdGg9IjM0IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4KICA8cGF0aCBkPSJNMTUwIDQyMGM2MC00NiAxNTAgNiAxOTAtNDAgMzAtMzYtNjAtNTItNDAtOTIgMTAtMjAgMzAtMjYgNDQtMzQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZiZmFmNSIgc3Ryb2tlLXdpZHRoPSIxNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtZGFzaGFycmF5PSIzNCAyNiIvPgo8L3N2Zz4K }
+      Settings:
+        components:
+          form: { logo: { enabled: true, location: CENTER, position: TOP, formInclusion: IN } }
+          pageBackground: { image: { enabled: false }, lightMode: { color: dfe5daff } }
+          primaryButton:
+            lightMode:
+              defaults: { backgroundColor: 1f5a41ff, textColor: ffffffff }
+              hover: { backgroundColor: 28704fff, textColor: ffffffff }
+              active: { backgroundColor: 174432ff, textColor: ffffffff }
+        componentClasses:
+          link: { lightMode: { defaults: { textColor: 1f5a41ff }, hover: { textColor: 174432ff } } }
+          focusState: { lightMode: { borderColor: 1f5a41ff } }
+
+  # Everyone's trips, favorites and markers. The capacity is fixed and within the free 25 reads and 25 writes a second that an
+  # AWS account has, so a rush makes it slow and not expensive. Backups cost by size, a few cents a year for prod.
+  Table:
+    Type: AWS::DynamoDB::Table
+    DeletionPolicy: !If [IsProd, Retain, Delete]
+    UpdateReplacePolicy: !If [IsProd, Retain, Delete]
+    Properties:
+      AttributeDefinitions: [{ AttributeName: pk, AttributeType: S }, { AttributeName: sk, AttributeType: S }]
+      KeySchema: [{ AttributeName: pk, KeyType: HASH }, { AttributeName: sk, KeyType: RANGE }]
+      BillingMode: PROVISIONED
+      ProvisionedThroughput: { ReadCapacityUnits: !If [IsProd, 20, 5], WriteCapacityUnits: !If [IsProd, 20, 5] }
+      TimeToLiveSpecification: { AttributeName: expires, Enabled: true }
+      DeletionProtectionEnabled: !If [IsProd, true, false]
+      PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: !If [IsProd, true, false] }
+
+  # What the map talks to. It has a web address of its own, and checks every sign-in itself.
+  Accounts:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: index.handler
+      Timeout: 20
+      MemorySize: 512
+      ReservedConcurrentExecutions: !If [IsProd, 5, 2] # AWS lets in ten times as many requests a second
+      Environment: { Variables: { TABLE: !Ref Table, POOL: !Ref People, CLIENT: !Ref Map } }
+      Policies:
+        - Statement:
+            - { Effect: Allow, Action: ["dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:BatchWriteItem"], Resource: !GetAtt Table.Arn }
+            - { Effect: Allow, Action: "cognito-idp:AdminDeleteUser", Resource: !GetAtt People.Arn }
+      FunctionUrlConfig:
+        AuthType: NONE
+        # Any page may ask, but only with a sign-in, which no other page has.
+        Cors: { AllowOrigins: ["*"], AllowMethods: [POST, DELETE], AllowHeaders: [authorization, content-type], MaxAge: 86400 }
+
+  # Says yes or no to each new account. AWS sends 50 emails a day for free and no more, so more people than that could not get
+  # their code anyway.
+  NewAccounts:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: limit.handler
+      Timeout: 5
+      MemorySize: 256
+      ReservedConcurrentExecutions: 1
+      Environment: { Variables: { TABLE: !Ref Table, A_DAY: !If [IsProd, "40", "10"], IN_ALL: !If [IsProd, "8000", "200"] } }
+      Policies:
+        - Statement: [{ Effect: Allow, Action: "dynamodb:UpdateItem", Resource: !GetAtt Table.Arn }]
+  CognitoAsks:
+    Type: AWS::Lambda::Permission
+    Properties: { FunctionName: !Ref NewAccounts, Action: "lambda:InvokeFunction", Principal: cognito-idp.amazonaws.com, SourceArn: !GetAtt People.Arn }
+
+  # ---------- too many requests ----------
+  # A million requests a month are free. An alarm switches both functions off, and every morning they are switched on again.
+  Guard:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: api/
+      Handler: guard.handler
+      Timeout: 20
+      Environment: { Variables: { USUAL: !Sub ["{\"${Accounts}\": ${Most}, \"${NewAccounts}\": 1}", { Most: !If [IsProd, 5, 2] }] } }
+      Policies:
+        - Statement: [{ Effect: Allow, Action: "lambda:PutFunctionConcurrency", Resource: [!GetAtt Accounts.Arn, !GetAtt NewAccounts.Arn] }]
+      Events:
+        Alarm: { Type: SNS, Properties: { Topic: !Ref Warnings } }
+        Morning: { Type: Schedule, Properties: { Schedule: "cron(0 10 * * ? *)" } }
+  Warnings:
+    Type: AWS::SNS::Topic
+    Properties:
+      Subscription: [{ Protocol: email, Endpoint: !Ref AlertEmail }]
+  Rush:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Too many requests to the accounts in 5 minutes. They are off until tomorrow morning.
+      Namespace: AWS/Lambda
+      MetricName: Invocations
+      Dimensions: [{ Name: FunctionName, Value: !Ref Accounts }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 2000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Warnings]
+  LongRush:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Too many requests to the accounts in a day. They are off until tomorrow morning.
+      Namespace: AWS/Lambda
+      MetricName: Invocations
+      Dimensions: [{ Name: FunctionName, Value: !Ref Accounts }]
+      Statistic: Sum
+      Period: 86400
+      EvaluationPeriods: 1
+      Threshold: 25000
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Warnings]
+  SignUpRush:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Too many people want a new account. Accounts are off until tomorrow morning.
+      Namespace: AWS/Lambda
+      MetricName: Invocations
+      Dimensions: [{ Name: FunctionName, Value: !Ref NewAccounts }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 500
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref Warnings]
+
   # ---------- cost ----------
-  # This should cost nothing. Counts only what has the tag of this stack, which has to be switched on once for billing.
+  # This should cost nothing. Counts only what has the tag of this stack, which has to be switched on once for billing. The owner
+  # wants to hear about more than 10 cents in test.
   CostWarning:
     Type: AWS::Budgets::Budget
     Properties:
@@ -121,7 +324,7 @@ Resources:
         BudgetName: !Ref AWS::StackName
         BudgetType: COST
         TimeUnit: MONTHLY
-        BudgetLimit: { Amount: 1, Unit: USD }
+        BudgetLimit: { Amount: !If [IsProd, 1, 0.1], Unit: USD }
         CostFilters: { TagKeyValue: [!Join ["$", ["user:project", !Ref "AWS::StackName"]]] }
       NotificationsWithSubscribers:
         - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50, ThresholdType: PERCENTAGE }
@@ -181,6 +384,15 @@ Outputs:
   Distribution:
     Description: What has to forget the old files after a publish
     Value: !Ref Site
+  SignIn:
+    Description: Where people sign in
+    Value: !Sub "https://${SignInAddress}.auth.${AWS::Region}.amazoncognito.com"
+  Api:
+    Description: Where the map saves trips, favorites and markers
+    Value: !GetAtt AccountsUrl.FunctionUrl
+  Client:
+    Description: The number that the map shows there. It is public
+    Value: !Ref Map
   PublishRole:
     Condition: IsProd
     Description: The secret AWS_PUBLISH_ROLE on GitHub

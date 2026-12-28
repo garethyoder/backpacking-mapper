@@ -52,8 +52,11 @@ are ordinary scripts that share `window`, so their order in `index.html` matters
 | `plan.js`, `record.js`, `practice.js` | The pages of the trips, goals and markers, recorded hikes, practice walk and phone check |
 | `offline.js`, `store.js`, `sw.js` | Saved maps, what the phone keeps, and opening without service |
 | `backup.js` | Someone's trips, favorites, markers and hikes in one file |
+| `cloud.js`, `account.js` | Where the accounts are, and signing in. With `null` in `cloud.js` the map has no accounts |
+| `sync.js` | Keeps trips, favorites and markers the same on the device and in the account. No page code |
 | `install.js` | The offer to put the map on the home screen |
 | `server/` | Everything in AWS: `template.yaml` and its two environments in `samconfig.toml`. `publish.js` puts the map there |
+| `server/api/` | The accounts in AWS Lambda: `things.js` (tested by `npm test`), `limit.js` for new accounts, and `guard.js`, which switches it off in a flood |
 | `data/`, `scripts/` | Trail data, and the Python scripts that build it. The README has their order |
 
 ## Rules
@@ -115,7 +118,14 @@ phone there before the merge.
 - **AWS SAM sets up everything.** Change `server/template.yaml` and deploy it. Do not make or change anything by hand.
 - **There are two environments, `test` and `prod`.** Deploy to `test` first and try it there. Then show the owner what
   would change in `prod`, and deploy it only after a yes.
-- **It may not cost anything that comes back every month.** Look up the price of every new part before you add it.
+- **It may not cost anything that comes back every month.** Look up the price of every new part before you add it. The
+  owner wants to know before `test` costs more than 10 cents.
+- **Nobody may be able to sign up without a limit on new accounts.** AWS counts every sign-up, even an unconfirmed one, and
+  charges for more than 10,000 active people a month. `server/api/limit.js` has the limit.
+- **The server has to understand older copies of the map,** because phones can stay on one for months. So `/v1/` only gets
+  additions.
+- **Accounts for tests** have made-up addresses at `example.com`, and get no email:
+  `aws cognito-idp admin-create-user --message-action SUPPRESS`.
 - **Touch only what is in the stacks `backpacking-mapper-test` and `backpacking-mapper-prod`.** The rest of the account
   is not part of this project.
 - **No account number, key or email address** in a file, a log or a message to others.
@@ -125,8 +135,9 @@ phone there before the merge.
 What to run in `server/`:
 
     sam validate --lint
+    sam build
     sam deploy --config-env test
     sam deploy --config-env prod --no-execute-changeset
 
-The last one only shows what would change. The first deploy of an environment also needs the address for cost warnings:
+Without `sam build`, an old build goes out. The last one only shows what would change. The first deploy of an environment also needs the address for cost warnings:
 `--parameter-overrides "Environment=test AlertEmail=..."`. AWS remembers it.

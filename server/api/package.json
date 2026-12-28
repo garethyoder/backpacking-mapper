@@ -1,0 +1,8 @@
+{
+  "name": "backpacking-mapper-accounts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "What runs in AWS Lambda. AWS's own SDK is there already.",
+  "main": "index.js",
+  "dependencies": { "aws-jwt-verify": "^5.1.0" }
+}

@@ -184,7 +184,7 @@ window.planner = function ({ app, say, others, onChange }) {
       trail && button("Start my trip here", () => { close(); if (plan(trail, () => ({ start: { at, mile: spot.mile } }))) say(`Your trip starts at mile ${mi(mile)}.`); }),
       button("Add a marker", () => edit(null, at)));
   }
-  function keepMarkers(list) { kept(store.write("markers", list)); changed(); }
+  function keepMarkers(list) { if (kept(store.write("markers", list))) trips.tell(); }
   function edit(marker, at = marker.at) {
     const name = h("input", { type: "text", maxLength: 60, value: marker?.name ?? "", placeholder: "Spring, blowdown, view", ariaLabel: "Name of this marker" });
     const form = h("form", {}, h("label", {}, "Marker name", name), h("button", { className: "main" }, "Save"), marker && button("Delete marker", () => { close(); keepMarkers(markers().filter((m) => m.id !== marker.id)); }, "link"));

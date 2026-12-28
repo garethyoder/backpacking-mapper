@@ -9,6 +9,17 @@ list of trails. Versions are major.minor.patch, as in [Semantic Versioning](http
 
 0 as the first number means that it has not been tried on real phones yet.
 
+## 0.13.0 - 2026-12-28
+
+### Added
+- Accounts, for those who want one. Sign up or sign in at the top of the settings, with an email address and a password.
+  Your trips, favorites and markers are then on all your devices. Without service they are saved on the device and go to
+  your account later
+- *Manage account* has *Sign out*, *Download my things* and *Delete my account*
+
+### Changed
+- The privacy policy and the terms say what an account keeps, and that it is for people of 13 or older
+
 ## 0.12.0 - 2026-12-28
 
 ### Added

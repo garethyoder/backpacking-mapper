@@ -86,7 +86,9 @@ Things to know:
 - GPS works only while the app is open and the screen is on, so a recording pauses when the phone locks. *Keep the
   screen on* helps, but uses battery. On an iPhone it needs iOS 18.4 or later.
 - The Roads layer cannot be saved. The topo map has roads on it.
-- Your position, trips, favorites, markers and hikes stay on the phone. If you delete the app, only what you saved in a
+- With an account (*Settings*, *Sign in or sign up*), your trips, favorites and markers are on all your devices. An account
+  is optional. Your position and your recorded hikes always stay on the phone.
+- Without an account, everything stays on the phone. If you delete the app, only what you saved in a
   file is left. While you have service, the map servers see which tiles you look at.
 
 ## Where the data comes from

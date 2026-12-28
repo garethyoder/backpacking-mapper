@@ -118,12 +118,14 @@ The wording follows the original requests. M1 is the first version of the map, f
 
 | ID | Requirement | Status | Asked |
 | --- | --- | --- | --- |
-| A1 | People can create an account, with an email address and a password | Planned | 2026-12-27 |
-| A2 | The account keeps their favorites, trips and plans | Planned | 2026-12-27 |
+| A1 | People can create an account, with an email address and a password | Built | 2026-12-27 |
+| A2 | The account keeps their favorites, trips and plans | Built | 2026-12-27 |
 | A3 | Trips can be shared with other users and on social media, by a link that opens without an account | Planned | 2026-12-27 |
 | A4 | People can leave comments and pictures at points of interest. Comments show at once, and pictures after the owner has approved them | Planned | 2026-12-27 |
 | A5 | Trips can be marked as completed | Built | 2026-12-27 |
 | A6 | It is serverless as far as possible, on AWS, so that there is no recurring cost | Planned | 2026-12-27 |
+| A7 | The pages to sign in and sign up show the logo and the name of the map | Built | 2026-12-28 |
+| A8 | The emails with a code say that they are from this map | Planned | 2026-12-28 |
 
 ### Settings
 
@@ -158,6 +160,7 @@ The wording follows the original requests. M1 is the first version of the map, f
 | D5 | Every update is in the changelog, and its version matches the one on the map | Built | 2026-12-27 |
 | D6 | AWS SAM sets up everything in AWS | Built | 2026-12-27 |
 | D7 | There are two environments in AWS, `test` and `prod` | Built | 2026-12-27 |
+| D8 | The owner gets a warning if `test` costs more than 10 cents | Planned | 2026-12-28 |
 
 ## Done when
 
@@ -277,6 +280,20 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - GitHub publishes to `prod` after a merge. `test` is published by hand before it, and its icon says *PA Trails test*
   (D7).
 - On a phone, messages are at the top of the map, because an open page would cover them further down (P1).
+- People sign in on AWS's own page, so the map never gets to see a password. If a phone does not come back to the app after
+  that, the page shows a code to paste there (A1).
+- Only 40 new accounts can be made in a day, and 8,000 in all, because AWS charges for more than 10,000 active people a
+  month and counts every sign-up. In `test` it is 10 and 200 (A1, A6).
+- If far too many requests come in, the accounts switch themselves off until the next morning, so that a flood does not
+  cost money. The map goes on working, and changes wait on the device (A6).
+- Trips, favorites and markers are saved on the device first. Of each thing the newest change counts. Recorded hikes are not
+  sent (A2).
+- Signing out takes them off the device, once all of them are in the account. Deleting the account leaves them there (A2).
+- Accounts are for people of 13 or older (A1).
+- AWS does not let us change the words on its sign-in page, so the name of the map is part of the logo there (A7).
+- The email with a code is the same for a new account and a new password. Its sender is Amazon's address, because one of our
+  own needs a domain (A8).
+- The 10 cents are for each month. A first email comes at 5 cents. For `prod` it is $1 (D8).
 
 ## Limits
 
@@ -305,6 +322,11 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - [ ] Have someone who knows the law read the terms and the privacy policy (D3).
 - [ ] Send one real problem report, to see that it arrives (M10). The tests stop before sending.
 - [ ] Open the map from its new address on real phones, and take things along from the old one (P4, P6).
+- [x] Sign in on a real Android phone, from the app on the home screen, before the rest of the accounts is built (A1).
+- [ ] Sign in on a real iPhone too. The owner has none, so until someone tries it, only a simulated one has shown that it
+  works (A1, P3).
+- [ ] Switch on the tag `project` for costs in AWS, which knows a new tag only after about a day. Until then no warning is
+  sent (D8).
 - [x] With the version after 0.8.0, stop publishing to the old address, in `publish.yml` (P6).
 
 ## Changes
@@ -332,3 +354,5 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-28 | S8 changed: the swipe closed only the list of trails |
 | 2026-12-28 | S9 added: the tab was called "Saved" |
 | 2026-12-28 | M17 and M18 added: what the flyover calls out, its height, the settings and the chart |
+| 2026-12-28 | D8 added: a warning if `test` costs more than 10 cents |
+| 2026-12-28 | A1 and A2 are built: the owner tried signing up and syncing in `test`. A7 and A8 added: the map's name on the sign-in page and in its emails |
