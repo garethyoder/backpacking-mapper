@@ -19,8 +19,8 @@ working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each vers
   trip", "near Scranton with waterfalls". The list and the map keep only the trails that fit, and the list says why. It
   understands miles, days, loops, difficulty, climbing, water, camping, road walks, sights, towns and parts of the state,
   and it works without service. It is a set of rules, not an AI service, and your questions stay on your device.
-- **The most popular trail is first in the list,** and each one says where it stands. Nobody counts the hikers, so popularity
-  is how often people read about a trail on Wikipedia.
+- **The most popular trail is first in the list,** and each one has up to five stars for its popularity. Nobody counts the
+  hikers, so the stars say how often people read about a trail on Wikipedia. They do not say how good it is.
 - **Every trail has a direction**: the way most people walk it, or the one its club or a guidebook
   describes. *Reverse* turns the trail around, and then its miles, climb, chart and markers all count from
   the other end.

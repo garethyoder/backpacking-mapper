@@ -70,6 +70,7 @@ input[type=range] { accent-color: var(--on); width: 100%; }
 #list .open:not(:has(.walked)) .where { grid-column: 1 / -1; }
 #list .open .why { grid-column: 1 / -1; color: var(--on); }
 #list .rank { grid-column: 1 / -1; }
+.stars { color: var(--on); font-size: 15px; line-height: 1; letter-spacing: 1px; }
 #sorted { margin: 8px 0 0; color: var(--soft); font-size: 13px; }
 .walked, #list .walked { color: var(--on); font-weight: 600; }
 .star { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; background: none; }

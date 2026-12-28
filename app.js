@@ -579,7 +579,15 @@
 
   // ---------- trail list and trail page ----------
   // The most popular trail comes first. A trail without a number goes last: data/popularity.js.
-  const { views } = window.POPULARITY, ranked = [...trails].sort((a, b) => (views[b.id] ?? -1) - (views[a.id] ?? -1)), counted = Object.keys(views).length;
+  const { views } = window.POPULARITY, ranked = [...trails].sort((a, b) => (views[b.id] ?? -1) - (views[a.id] ?? -1));
+  // One star more means twice as many readers: 300 in a year for the second star, and 2,400 for the fifth.
+  const starsOf = (id) => 1 + [300, 600, 1200, 2400].filter((least) => views[id] >= least).length;
+  function popularity({ id }) {
+    if (!(id in views)) return window.el("small", { className: "rank" }, "Popularity: not known");
+    const stars = starsOf(id), row = window.el("span", { className: "stars", role: "img" }, "★".repeat(stars) + "☆".repeat(5 - stars));
+    row.setAttribute("aria-label", `${stars} of 5 stars`);
+    return window.el("small", { className: "rank" }, "Popularity: ", row);
+  }
   const listed = () => ranked.filter((t) => !($("hide-limited").checked && t.limited) && !($("favorites").checked && !trips.likesTrail(t.id)));
   // Trails that leave the list leave the map as well, and those that come back to it show again.
   let sifted = new Set(trails);
@@ -655,7 +663,7 @@
       if (why.length) li.querySelector(".open").append(window.el("small", { className: "why" }, why.join(" · ")));
       if (misses.length) li.querySelector(".open").append(window.el("small", { className: "why" }, `Misses: ${misses.join(", ")}`));
       if (walked.has(t.id)) li.querySelector(".open").append(window.el("small", { className: "walked" }, "✓ Walked"));
-      li.querySelector(".open").append(window.el("small", { className: "rank" }, t.id in views ? `Popularity: ${ranked.indexOf(t) + 1} of ${counted}` : "Popularity: not known"));
+      li.querySelector(".open").append(popularity(t));
       li.querySelector(".open").addEventListener("click", () => select(t.id, true));
       li.append(star(t));
       return li;

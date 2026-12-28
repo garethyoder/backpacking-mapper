@@ -71,7 +71,7 @@ The wording follows the original requests. M1 is the first version of the map, f
 | M18 | During the flyover the height is 2.5 by default, the settings menu is there to turn on topo, roads and so on, and the elevation chart is visible but can be hidden | Built | 2026-12-28 |
 | M19 | The search understands questions in everyday words, such as "find me a trail that is a loop and is less than 30 miles" | Built | 2026-12-28 |
 | M20 | The search box shows examples of what to ask, one after another | Built | 2026-12-28 |
-| M21 | The list says how popular each trail is, and starts with the most popular one | Built | 2026-12-28 |
+| M21 | The list shows how popular each trail is, as stars out of five, and starts with the most popular one | Built | 2026-12-28 |
 
 ### Trails on the map
 
@@ -189,7 +189,7 @@ Open `index.html` and go through this before a change counts as done:
 | M18 | During that flight, switch on *Topo map* in the settings, and hide the chart and show it again | The flight goes on over the topo map, and the chart goes and comes back |
 | M19 | Type "find me a trail that is a loop and is less than 30 miles" in the search box, then clear it | The list and the map have six loops, each with its miles, and then all the trails again |
 | M20 | Look at the empty search box for ten seconds | The example in it changes, and stops when you click into the box |
-| M21 | Look at the list of trails, then type "longest" in the search box | The Appalachian Trail is first, with "Popularity: 1", and then the longest trail is first |
+| M21 | Look at the list of trails, then type "longest" in the search box | The Appalachian Trail is first, with five stars, and then the longest trail is first |
 | M9 | Switch on *Dark mode* and open the map again | It is still dark |
 | M10 | Report a problem from a trail and from a place, up to the page on GitHub | Trail, mile and position are filled in |
 | S10 | Press *Settings*, then *Request a feature*, fill it in and go on to the page on GitHub | The title starts with "Feature request", and the idea is filled in |
@@ -248,7 +248,9 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
   movement (M20).
 - Nobody publishes how many people walk these trails. So popularity is how often a trail's article on Wikipedia was read in
   the last 12 full months, because that is public and counted in the same way for all (M21).
-- The list shows a trail's place, not the number of reads. A question in the search box puts the best answer first, and
+- One star more means twice as many readers: 300 in a year for two stars, 600 for three, 1,200 for four and 2,400 for five.
+  The word "Popularity" stands before the stars, so that nobody takes them for a rating by hikers (M21).
+- A question in the search box puts the best answer first, and
   popularity decides only between equals (M21).
 - 3D view without a flight keeps its height of 1.5. Each of the two remembers what someone chooses (M18).
 - Trails over 27 miles are flown faster and from higher up. The flight switches on satellite photos (M8).
@@ -388,3 +390,4 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-28 | D8 is built: the tag for costs is switched on in AWS |
 | 2026-12-28 | S10 added: requesting a feature from the settings |
 | 2026-12-28 | M21 added: the popularity of each trail, and the order of the list |
+| 2026-12-28 | M21 changed: the popularity was a place, such as "1 of 28". Now it is stars out of five |
