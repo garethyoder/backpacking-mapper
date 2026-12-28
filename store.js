@@ -1,5 +1,5 @@
 "use strict";
-// What the phone keeps. Small things (goals, markers, settings) are in localStorage, which can be written at once,
+// What the device keeps. Small things (trips, favorites, markers, settings) are in localStorage, which can be written at once,
 // before a phone closes the page. Map tiles and hikes are in a database.
 window.store = (() => {
   const NAME = "backpacking-mapper", TABLES = ["tiles", "hikes", "track"];

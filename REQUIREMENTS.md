@@ -103,6 +103,8 @@ The wording follows the original requests. M1 is the first version of the map, f
 | G1 | A goal for the day can be marked on the map, such as a special place to camp | Built | 2026-12-27 |
 | G2 | Trips of several days have a goal for each day | Built | 2026-12-27 |
 | G3 | People can add their own markers | Built | 2026-12-27 |
+| G4 | People can keep several trips, each with its own name, first day, goals and note | Built | 2026-12-27 |
+| G5 | People can mark trails and places as favorites | Built | 2026-12-27 |
 
 ### Offline
 
@@ -118,7 +120,7 @@ The wording follows the original requests. M1 is the first version of the map, f
 | A2 | The account keeps their favorites, trips and plans | Planned | 2026-12-27 |
 | A3 | Trips can be shared with other users and on social media, by a link that opens without an account | Planned | 2026-12-27 |
 | A4 | People can leave comments and pictures at points of interest. Comments show at once, and pictures after the owner has approved them | Planned | 2026-12-27 |
-| A5 | Trips can be marked as completed | Planned | 2026-12-27 |
+| A5 | Trips can be marked as completed | Built | 2026-12-27 |
 | A6 | It is serverless as far as possible, on AWS, so that there is no recurring cost | Planned | 2026-12-27 |
 
 ### Settings
@@ -175,6 +177,9 @@ Open `index.html` and go through this before a change counts as done:
 | M8 | Fly over a short trail and a long one | The camera follows the trail to its end |
 | M9 | Switch on *Dark mode* and open the map again | It is still dark |
 | M10 | Report a problem from a trail and from a place, up to the page on GitHub | Trail, mile and position are filled in |
+| G1, G4 | Pick a trail, press *Plan a trip*, right-click the map and choose *Set as goal* twice. Then make a second trip on the same trail | *My trips* has both, each with its own goals, days and miles, also after opening the map again |
+| A5 | Mark one of them as completed, correct its miles, press *Undo*, complete it once more and press *Walk it again* | It moves to *Completed* and into the total, the trail shows *Walked*, and the new trip has the same goals |
+| G5 | Click the star of a trail and of a campsite, then *Favorites only* | The list and the map have only that trail, and *My trips* lists the campsite |
 | T1 | Pick the Loyalsock Trail and click a thin line | It has the color of its blazes, or is gray and dashed, and says its name, length, blazes and miles |
 | T2 | Pick any trail | It is the widest line, with a dark edge, and the other trails turn pale |
 
@@ -212,8 +217,8 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - Trails over 27 miles are flown faster and from higher up. The flight switches on satellite photos (M8).
 - Dark mode follows the device until someone chooses (M9).
 - A report opens a filled-in issue on GitHub. Nothing is sent until the person sends it there (M10).
-- Apart from the settings menu, the computer version keeps its own layout. The phone pages show only on phones and
-  tablets (S1).
+- Apart from the settings menu and the tabs *Trails* and *My trips*, the computer version keeps its own layout. Walking
+  mode and saved maps show only on phones and tablets (S1, G4).
 - With a trail open, the same button hides and shows the trail's page. The 3D button moves over for it (S3).
 - On a phone, where that line is not shown, the terms and the privacy policy are in the settings (D3).
 - A closed chart comes back with a link on the trail's page, or with another trail. On a phone the chart is a part of the
@@ -233,7 +238,16 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - The off-trail warning starts beyond 75 meters, after several readings (W4).
 - Polluted water is never offered as a next source. If the next three sources are not reliable, the next reliable
   one is added (W2).
-- Positions, goals, markers and hikes stay on the phone (W5, G1, G3).
+- Positions and recorded hikes stay on the phone. Trips, favorites and markers stay on the device where they were made,
+  until there are accounts (W5, G3, G4, G5).
+- People plan on a computer too. There, a right-click on the map does what holding a finger does on a phone (G1, G4).
+- A trip is on one trail, and has its own direction. When someone turns the trail around, the trip on the map turns with
+  it. Goals from before version 0.10.0 are a trip after the update (G4, M7).
+- A trail can have several trips. Walking mode follows the one that was opened last (G4, W2).
+- When a trip is completed, the map fills in its last day and its miles, and people can correct both. What is left of the
+  trail after the last goal counts if it leads back to the start, or if it is no more than 15 miles. Reaching the last
+  goal offers to complete the trip. It can be undone, or walked again as a new trip (A5).
+- *Favorites only* leaves the other trails off the map too, as *Overnight trails only* does (G5).
 - A practice walk and a phone check help to try the app at home (P5).
 - A new version waits for a tap, and never interrupts a walk (P1).
 - On the map of the whole state each trail has a color of its own, because half of them have orange blazes. The blaze
@@ -244,8 +258,9 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - At the old address, a browser with nothing saved goes straight to the new one. A copy on a home screen, or one with
   goals, markers, hikes or saved maps, shows a notice and goes on working, because nobody should lose the map on a
   trail. It gets no more updates (P6).
-- *Save my things* makes a file with someone's goals, markers and hikes, and the trails they turned around. Opening it
-  adds what is missing and changes nothing else. Saved maps are too big for it (P6).
+- *Save my things* makes a file with someone's trips, favorites, markers and hikes. Opening it adds what is missing. Of a
+  trip that is on the device already, the one that was changed last stays. Nothing is deleted. Saved maps are too big for
+  it (P6, G4).
 - GitHub publishes to `prod` after a merge. `test` is published by hand before it, and its icon says *PA Trails test*
   (D7).
 - On a phone, messages are at the top of the map, because an open page would cover them further down (P1).
@@ -260,6 +275,8 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - Road walks come from OpenStreetMap and are approximate (M14).
 - The Mason-Dixon Trail has four gaps, 71 miles in all, where it leaves Pennsylvania (M1).
 - Without a GitHub account, people can only copy the text of a report, because there is no address to send it to (M10).
+- Until there are accounts, what someone plans on a computer gets to a phone only with the file from *Save my things*. If
+  the browser's data is cleared, trips and favorites are gone (A2, G4, G5).
 - GPS stops when the screen is off, so a recording pauses while the phone is locked (W5).
 - iPhones do not vibrate for a web page, so there the off-trail warning is only on the screen (W4).
 - The Roads layer cannot be saved. The topo map has roads on it (O1).
@@ -298,3 +315,4 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-27 | A1 to A6 added: accounts, trips, sharing, comments and pictures. None of them is built yet |
 | 2026-12-27 | S7 added: "Share" on phones. S2 changed: it was in the menu on phones too |
 | 2026-12-27 | M16 and S8 added: outlines of all the states, and a swipe that closes the list |
+| 2026-12-27 | G4 and G5 added: several trips, and favorites. A5 is built. All three are on the device for now, and accounts (A1, A2) come next |

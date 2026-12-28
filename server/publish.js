@@ -1,8 +1,7 @@
 "use strict";
 // Puts the map on the web, for one environment:
 //   node server/publish.js test
-//   node server/publish.js prod                 GitHub does this one, after a merge
-//   node server/publish.js prod --into site     only collects the files, in a folder
+//   node server/publish.js prod     GitHub does this one, after a merge
 // Where the files go comes from the stack that SAM made. This script changes files there, and nothing else in AWS.
 const { execFile } = require("node:child_process"), { promisify } = require("node:util"), { createHash } = require("node:crypto"), fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const address = require("./address.js");
@@ -90,8 +89,8 @@ async function publish(env) {
 }
 module.exports = { collect, TYPES };
 
-async function main([env, into, dir]) {
-  if (!["test", "prod"].includes(env) || (into && (into !== "--into" || !dir || env === "test"))) throw new Error("Say where: node server/publish.js test, or prod. To only collect the files: prod --into folder");
-  if (into) write(collect(env).files, dir); else await publish(env);
+async function main([env]) {
+  if (!["test", "prod"].includes(env)) throw new Error("Say where: node server/publish.js test, or prod");
+  await publish(env);
 }
 if (require.main === module) main(process.argv.slice(2)).catch((error) => { console.error(error.message); process.exitCode = 1; });

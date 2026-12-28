@@ -41,7 +41,7 @@ test("iPhone: the steps are shown, and the app itself does not ask", async ({ pa
   await reload(page);
   await page.waitForFunction(() => window.app?.walker);
   await expect(page.locator("#install")).toBeHidden();
-  await page.click('[data-tab="saved"]');
+  await page.click('#tabs [data-tab="saved"]');
   await expect(page.locator("#saved .card")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -53,7 +53,7 @@ test("\"Not now\" is remembered, and the Saved page still offers it", async ({ p
   await reload(page);
   await page.waitForFunction(() => window.app?.walker);
   await expect(page.locator("#install")).toBeHidden();
-  await page.click('[data-tab="saved"]');
+  await page.click('#tabs [data-tab="saved"]');
   await expect(page.locator("#saved .card .main")).toBeVisible();
   expect(errors).toEqual([]);
 });

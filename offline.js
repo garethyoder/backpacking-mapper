@@ -67,8 +67,7 @@ window.offline = (() => {
   // ---------- saving ----------
   // A saved map: which trail, which part (in miles of the preferred way, or null for all of it) and which layers.
   const packs = () => window.store.read("maps", []);
-  const jobs = new Map(), watchers = new Set();
-  const tell = () => { for (const watcher of watchers) watcher(); };
+  const jobs = new Map(), { tell, live } = window.el.news();
   const change = (id, set) => { window.store.write("maps", packs().map((p) => (p.id === id ? { ...p, ...set } : p))); tell(); };
   const trailOf = (id) => window.TRAIL_DATA.trails.find((t) => t.id === id);
   function linesOf({ trail, part }) {
@@ -178,24 +177,12 @@ window.offline = (() => {
   // One saved map: how far along it is, and what can be done with it.
   function row(pack, mileOf, withName = true) {
     const h = window.el, { id, state, done, total, bytes, problem } = pack, share = total ? Math.floor((100 * done) / total) : 0;
-    const act = (text, what, className = "link") => { const b = h("button", { type: "button", className }, text); b.addEventListener("click", what); return b; };
     const what = { saving: `Saving, ${share}%`, saved: `Saved, ${mb(bytes)}`, paused: `Paused at ${share}%`, broken: `Stopped at ${share}%. ${problem}` }[state];
     const box = h("div", { className: "pack" },
       h("p", {}, withName && h("b", {}, trailOf(pack.trail).name), withName ? `, ${partName(pack, mileOf)}` : h("b", {}, partName(pack, mileOf).replace(/^./, (c) => c.toUpperCase())), h("small", {}, `${what}${pack.maps.includes("satellite") ? ", with satellite" : ""}`)),
       state !== "saved" && h("progress", { max: 100, value: share, ariaLabel: "Saved so far" }));
-    const acts = h("p", { className: "acts" }, state === "saving" && act("Pause", () => pause(id)), ["paused", "broken"].includes(state) && act("Go on", () => run(id)));
-    // Ask once more on the page itself. A browser's own question would stop the walk.
-    const remove = act("Delete", () => { if (remove.textContent === "Delete") { remove.textContent = "Delete this map?"; setTimeout(() => { remove.textContent = "Delete"; }, 4000); } else forget(id); });
-    acts.append(remove);
-    box.append(acts);
-    return box;
-  }
-  // Redraw a piece of the page whenever a map changes, for as long as it is on the page.
-  function live(box, draw) {
-    let seen = false;
-    const watcher = () => { if (box.isConnected) seen = true; else if (seen) { watchers.delete(watcher); return; } draw(); };
-    watchers.add(watcher);
-    draw();
+    box.append(h("p", { className: "acts" }, state === "saving" && h.button("Pause", () => pause(id), "link"), ["paused", "broken"].includes(state) && h.button("Go on", () => run(id), "link"),
+      h.twice("Delete", "Delete this map?", () => forget(id))));
     return box;
   }
   const APPLE = "On an iPhone, first add this map to your home screen and open it from there. Safari and the app each keep their own maps, and Safari deletes them after a while.";

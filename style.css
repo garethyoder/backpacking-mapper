@@ -4,26 +4,26 @@
   --ink: #1d2a24; --soft: #58675f; --paper: #fbfaf5; --field: #fff; --line: #d9dbd0; --hair: #ebece4; --edge: #aab3a9;
   --on: #1f5a41; --fill: #1f5a41; --warn: #fff0cf; --halo: #fff; --ground: #dfe5da;
   --w4: #0b3a75; --w3: #1f66b5; --w2: #4a8fd8; --w1: #7fb2e8; --shelter: #8a4310; --camp: #2f9160; --road: #56625b; --bad: #6a736d;
-  --yes: #2e8b57; --limited: #d9a21b; --no: #a3341f; --ask: #b9bfb4; --plain: #87948b;
+  --yes: #2e8b57; --limited: #d9a21b; --no: #a3341f; --ask: #b9bfb4; --plain: #87948b; --star: #c27a00;
 }
 :root[data-look=dark] {
   color-scheme: dark;
   --ink: #e4eae3; --soft: #a5b2a9; --paper: #18201c; --field: #232d28; --line: #36433c; --hair: #2a352f; --edge: #5d6c63;
   --on: #84cfa8; --fill: #28704f; --warn: #46380f; --halo: #101613; --ground: #1c2621;
   --w4: #cfe3fb; --w3: #8fbdf0; --w2: #5b97dc; --w1: #4273ad; --shelter: #d98a4e; --camp: #4fb884; --road: #9aa8a0; --bad: #a5b2a9;
-  --yes: #3a9d67; --limited: #d9a21b; --no: #e0705a; --ask: #7c877f; --plain: #93a199;
+  --yes: #3a9d67; --limited: #d9a21b; --no: #e0705a; --ask: #7c877f; --plain: #93a199; --star: #f0b63c;
 }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body { display: grid; grid-template-columns: 340px minmax(0, 1fr); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--paper); }
 /* The button for the list is in the corner of the panel, or of the map once the panel is gone. */
-body { --in-panel: 76px; --on-map: 0px; }
+body { --on-map: 0px; }
 body.no-panel { grid-template-columns: minmax(0, 1fr); --on-map: calc(var(--list-button, 101px) + 10px); }
 body.no-panel #panel { display: none; }
 /* After the rule above: while it slides, the panel shows. */
 body.sliding #panel { display: flex; position: fixed; z-index: 4; inset: 0 auto 0 0; width: 340px; background: var(--paper); }
-button, input { font: inherit; color: inherit; }
+button, input, textarea { font: inherit; color: inherit; }
 button, summary { cursor: pointer; }
 :focus-visible { outline: 3px solid #2f7de1; outline-offset: 2px; }
 a { color: var(--on); }
@@ -41,23 +41,33 @@ i.line.main { height: 6px; border-radius: 3px; box-shadow: 0 0 0 1.5px #1d2a24, 
 #panel, #browse, #trail { display: flex; flex-direction: column; }
 #panel { height: 100dvh; border-right: 1px solid var(--line); }
 #browse, #trail { flex: 1; min-height: 0; }
-#browse header { padding: 18px 16px 10px; border-bottom: 1px solid var(--line); }
-h1 { font-size: 21px; line-height: 1.15; margin: 0 0 12px; padding-right: var(--in-panel); text-wrap: balance; }
+/* The two tabs leave room for the button that closes the panel. */
+#views { flex: none; display: flex; gap: 2px; padding: 9px 90px 0 8px; border-bottom: 1px solid var(--line); }
+#views button { min-height: 38px; padding: 0 10px; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--soft); font-weight: 600; }
+#views [aria-current] { border-color: var(--on); color: var(--on); }
+#browse header { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+h1 { font-size: 21px; line-height: 1.15; margin: 0 0 12px; text-wrap: balance; }
 .search input { width: 100%; height: 40px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 6px; background: var(--field); font-size: 16px; }
-#trail header .row { margin-top: 0; min-height: 40px; padding-right: var(--in-panel); }
+#trail header .row { margin-top: 0; min-height: 40px; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: 14px; }
+#browse .row { gap: 0 12px; }
 .check { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
 input[type=checkbox] { width: 18px; height: 18px; margin: 0; accent-color: var(--on); flex: none; }
 input[type=range] { accent-color: var(--on); width: 100%; }
 .link { border: 0; background: none; padding: 6px 2px; color: var(--on); text-decoration: underline; }
 #list { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
-#list li { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; border-bottom: 1px solid var(--hair); }
+#list li { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; border-bottom: 1px solid var(--hair); }
 #list .tick { display: grid; place-items: center; height: 100%; min-height: 44px; cursor: pointer; }
-#list button { border: 0; background: none; text-align: left; padding: 9px 14px 9px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; }
+#list .open { border: 0; background: none; text-align: left; padding: 9px 2px 9px 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; }
 #list b { font-weight: 600; }
 #list i { display: inline-block; width: 16px; height: 5px; border-radius: 3px; margin-right: 8px; vertical-align: middle; box-shadow: 0 0 0 1px var(--edge); }
 #list small { color: var(--soft); font-size: 13px; }
-#list .where { grid-column: 1 / -1; }
+#list .open:not(:has(.walked)) .where { grid-column: 1 / -1; }
+.walked, #list .walked { color: var(--on); font-weight: 600; }
+.star { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; background: none; }
+:is(.star, .link.star) svg { width: 21px; height: 21px; fill: none; stroke: var(--soft); stroke-width: 1.7; stroke-linejoin: round; }
+:is(.star, .link.star)[aria-pressed=true] svg { fill: var(--star); stroke: var(--star); }
+.link.star { display: inline-flex; align-items: center; gap: 4px; width: auto; min-height: 0; padding: 6px 2px; }
 #list .empty { display: block; padding: 20px 16px; color: var(--soft); }
 .pull { display: none; }
 #browse footer { padding: 8px 16px 6px; font-size: 11px; line-height: 1.4; color: var(--soft); border-top: 1px solid var(--line); }
@@ -67,7 +77,11 @@ input[type=range] { accent-color: var(--on); width: 100%; }
 #trail h2 { font-size: 21px; line-height: 1.15; margin: 0; text-wrap: balance; }
 #trail h2 .line { margin: 0 11px 4px 3px; }
 #trail h3 { font-size: 15px; margin: 0; }
-#trail-where { margin: 4px 0 0; color: var(--soft); font-size: 14px; }
+.title { display: flex; justify-content: space-between; align-items: start; gap: 6px; }
+.title .star { margin: -10px -10px -10px 0; }
+#trail-where, #trail-walked { margin: 4px 0 0; color: var(--soft); font-size: 14px; }
+#trail-walked { margin: 0; }
+#trail-walked .link { padding: 4px 0 0; }
 #trail-body { flex: 1; overflow-y: auto; padding: 12px 16px 24px; font-size: 14px; overflow-wrap: anywhere; }
 #trail-body p, #trail-body ul { margin: 0 0 8px; }
 #trail-body ul { padding-left: 18px; }
@@ -119,6 +133,47 @@ i.road { display: inline-block; width: 12px; height: 4px; background: var(--road
 #trail-body td img { width: 16px; height: 16px; margin-right: 5px; }
 #trail-body em { color: var(--soft); }
 
+/* ---------- side panel: trips, and on a phone the other pages ---------- */
+body:not([data-tab=trails]) :is(#browse, #trail) { display: none; }
+.tab:not([hidden]) { display: block; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 20px; overflow-wrap: anywhere; }
+.tab h2 { font-size: 21px; line-height: 1.15; margin: 0 0 8px; }
+.tab h3 { font-size: 15px; margin: 18px 0 4px; }
+.tab p { margin: 0 0 8px; }
+.tab .small, .tab small { color: var(--soft); font-size: 13px; }
+.tab ul { list-style: none; margin: 0; padding: 0; }
+.tab button:not(.link, .place, .grip), .save button:not(.link), .menu button:not(.link) { min-height: 40px; padding: 0 14px; border: 1px solid var(--on); border-radius: 8px; background: var(--field); color: var(--on); font-weight: 600; }
+.tab button.main, .save button.main, .menu button.main { border-color: var(--fill); background: var(--fill); color: #fff; }
+.acts { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.big { width: 100%; }
+.trips li { border-bottom: 1px solid var(--hair); }
+.trips + .start { margin-top: 14px; }
+.trips .place { padding: 6px 0; }
+.pack, .day, .card { border-top: 1px solid var(--line); padding: 8px 0; }
+.pack p, .day p { margin: 0 0 4px; }
+.pack small { display: block; }
+/* A name with what can be done with it: on one line, if there is room */
+.thing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; }
+.thing p { margin: 0; }
+.thing p:first-child { flex: 1 1 150px; }
+.card { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 12px; padding: 4px 12px 8px; background: var(--field); }
+.card h3 { margin-top: 8px; }
+.card p:last-child { margin: 0; }
+.day.done { opacity: 0.65; }
+.day h3 { margin-top: 4px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 10px; }
+.field { font-size: 14px; font-weight: 600; }
+.field :is(input, textarea), .menu input { display: block; width: 100%; height: 40px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 6px; background: var(--field); font-weight: 400; font-size: 15px; }
+.field textarea { height: auto; padding: 8px 10px; resize: vertical; line-height: 1.4; }
+/* On an iPhone a date field gets wider than its place (WebKit bug 301648), unless it gives up the look that iOS has for it. */
+@supports (-webkit-touch-callout: none) {
+  input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+  input[type=date]::-webkit-date-and-time-value { text-align: left; }
+}
+.tab > .field { display: block; margin: 14px 0 12px; }
+.menu, .menu form { display: grid; gap: 8px; }
+.menu p { margin: 0; }
+.menu label { font-weight: 600; }
+
 /* ---------- map ---------- */
 main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 #stage { position: relative; overflow: hidden; }
@@ -155,13 +210,15 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 #controls-3d { padding-top: 8px; }
 #status { top: 12px; left: 50%; transform: translateX(-50%); margin: 0; padding: 8px 14px; max-width: calc(100% - 480px); font-size: 14px; }
 #flight { top: 12px; left: calc(238px + var(--on-map)); right: 140px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; font-size: 14px; }
-#flight button, #fly { min-height: 36px; padding: 0 14px; border: 1px solid var(--fill); border-radius: 6px; background: var(--fill); color: #fff; font-weight: 600; }
+#flight button, .starts button { min-height: 36px; padding: 0 14px; border: 1px solid var(--fill); border-radius: 6px; background: var(--fill); color: #fff; font-weight: 600; }
 #flight-play { min-width: 84px; }
 #flight #flight-end { background: var(--field); color: var(--on); border-color: var(--on); }
 #flight-place { flex: 1 1 60px; width: auto; min-width: 0; }
 #flight-text { min-width: 126px; font-variant-numeric: tabular-nums; }
 #flight select { font: inherit; height: 32px; border: 1px solid var(--edge); border-radius: 5px; background: var(--field); }
-#fly { width: 100%; min-height: 40px; margin-bottom: 14px; }
+.starts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.starts button { flex: 1 0 auto; min-height: 40px; }
+.starts .trip { background: var(--field); color: var(--on); border-color: var(--on); }
 #flight-spot { position: absolute; top: -8px; left: -8px; }
 .flying #orbit { display: none; }
 .flying #status { top: 76px; }
@@ -304,7 +361,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 #guide-close { width: 100%; min-height: 44px; border: 0; border-radius: 6px; background: var(--fill); color: #fff; font-weight: 600; }
 
 /* ---------- phones ---------- */
-#tabs, #toast, .tab, #walk-top, #walk-tools, #install { display: none; }
+#tabs, #toast, #walk-top, #walk-tools, #install { display: none; }
 #toast { position: fixed; z-index: 9; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: min(420px, calc(100% - 24px)); align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--paper); font-size: 15px; box-shadow: 0 2px 12px #0007; }
 #toast:not([hidden]) { display: flex; }
 #toast button { min-height: 40px; padding: 0 12px; border: 1px solid currentColor; border-radius: 6px; background: none; }
@@ -312,8 +369,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 
 @media (max-width: 900px), (pointer: coarse) {
   :root { --bar: calc(58px + env(safe-area-inset-bottom)); }
-  #toggle-panel { display: none; }
-  body { --in-panel: 0px; }
+  #toggle-panel, #views { display: none; }
   #settings .legal { display: flex; font-size: 13.5px; } /* the footer of the list is not there on a phone */
   .legal .link { min-height: 40px; }
   .pull { display: block; width: 44px; height: 5px; margin: -8px auto 10px; border-radius: 3px; background: var(--edge); }
@@ -329,26 +385,14 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 
   #panel, .has-trail #panel { inset: 40dvh 0 var(--bar); }
   #list, #trail-body { padding-bottom: 12px; }
-  body:not([data-tab=trails]) :is(#browse, #trail) { display: none; }
-  .tab:not([hidden]) { display: block; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 20px; font-size: 15px; }
-  .tab h2 { font-size: 21px; line-height: 1.15; margin: 0 0 8px; }
-  .tab h3 { font-size: 15px; margin: 18px 0 4px; }
-  .tab p { margin: 0 0 8px; }
-  .tab .small, .tab small { color: var(--soft); font-size: 13px; }
-  .tab ul { list-style: none; margin: 0; padding: 0; }
-  .tab button:not(.link, .place, .grip), .save button:not(.link), .menu button { min-height: 44px; padding: 0 14px; border: 1px solid var(--on); border-radius: 8px; background: var(--field); color: var(--on); font-weight: 600; }
-  .tab button.main, .save button.main, .menu button.main { border-color: var(--fill); background: var(--fill); color: #fff; }
-  .tab .link, .save .link, .point .link { min-height: 40px; padding: 0 2px; }
-  .acts { display: flex; flex-wrap: wrap; gap: 2px 18px; }
-  .big { width: 100%; min-height: 52px !important; font-size: 17px; margin-bottom: 6px; }
-  .pack, .day, .card { border-top: 1px solid var(--line); padding: 8px 0; }
-  .pack p, .day p { margin: 0 0 4px; }
-  .pack small { display: block; }
+  .tab button:not(.link, .place, .grip), .save button:not(.link), .menu button:not(.link), .starts button { min-height: 44px; }
+  :is(.tab, .save, .point) .link { min-height: 40px; padding: 0 2px; }
+  .acts { gap: 2px 18px; }
+  .big { min-height: 52px !important; font-size: 17px; margin-bottom: 6px; }
+  .field :is(input, textarea), .menu input { min-height: 44px; font-size: 16px; } /* an iPhone zooms in on anything smaller */
   .pack progress { width: 100%; accent-color: var(--on); }
-  .card { border: 1px solid var(--line); border-radius: 8px; padding: 4px 12px 8px; background: var(--field); }
-  .card h3 { margin-top: 8px; }
-  /* Only on the open map: not over a page, a walk, a flyover or a message. */
-  .no-panel[data-tab=trails]:not(.flying):not(:has(#status:not([hidden]))) #install:not([hidden]) { display: block; }
+  /* Only on the open map: not over a page, a walk, a flyover, a message or what someone opened on the map. */
+  .no-panel[data-tab=trails]:not(.flying):not(:has(#status:not([hidden]), #map .point)) #install:not([hidden]) { display: block; }
   #install { position: absolute; z-index: 2; top: 62px; left: calc(8px + env(safe-area-inset-left)); right: calc(62px + env(safe-area-inset-right)); max-width: 400px; border-radius: 8px; padding: 10px 12px 6px; background: var(--paper); box-shadow: 0 1px 6px #0005; font-size: 15px; }
   #install .row { flex-wrap: wrap; gap: 0 10px; }
   :is(#install, .card) :is(p, ol) { margin: 0 0 8px; }
@@ -356,8 +400,6 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   :is(#install, .card) .row a { display: flex; align-items: center; min-height: 44px; padding: 0 6px; }
   :is(#install, .card) .main { width: auto; min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: var(--fill); color: #fff; font-weight: 600; }
   #install .link { min-height: 44px; padding: 0 6px; }
-  .day.done { opacity: 0.65; }
-  .day h3 { margin-top: 4px; }
   #trail-body .save { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; background: var(--field); }
   #trail-body .save p:last-child { margin: 0; }
   .save .main { width: 100%; margin-top: 8px; }
@@ -414,11 +456,6 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
   .walking .maplibregl-ctrl-compass { display: none; }
   .me { pointer-events: none; width: 48px; height: 48px; }
   .me.blind .cone, .me.blind path { display: none; }
-  .menu { display: grid; gap: 8px; }
-  .menu p { margin: 0; }
-  .menu label { font-weight: 600; }
-  .menu form { display: grid; gap: 8px; }
-  .menu input { display: block; width: 100%; height: 44px; margin-top: 4px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 6px; background: var(--field); font-size: 16px; }
 
   .maplibregl-ctrl-bottom-right { bottom: var(--bar); }
   .no-panel.walking[data-tab=walk] .maplibregl-ctrl-bottom-right { bottom: var(--cover); }

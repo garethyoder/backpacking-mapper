@@ -1,6 +1,6 @@
 "use strict";
 // One trail's page in the side panel, and its elevation chart. app.js owns the map and is told what to show.
-window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPick, onSection, onTurn, onHover, onGo, onPoint, onSide, onFly, backward = [], saveBox = () => null, goalButton = () => null }) {
+window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPick, onSection, onTurn, onHover, onGo, onPoint, onSide, onFly, backward = [], saveBox = () => null, goalButton = () => null, planButton = () => null }) {
   const { names, phones, trails: profiles } = window.PROFILE_DATA;
   const { read, trails: guides } = window.GUIDE;
   const { say, swatch, list: words } = window.blazes;
@@ -31,37 +31,39 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
   };
 
   // Miles in the data files run the preferred way. A trail that is turned around counts them from its other end.
+  // `back` asks about one of the two ways, as a trip does. Without it, the answer is for the way the trail runs now.
   const turned = new Set(backward), routes = new Map();
-  function routeOf(id) {
-    if (!routes.has(id)) routes.set(id, makeRoute(trails.get(id), profiles[id].feet, turned.has(id)));
-    return routes.get(id);
+  function routeOf(id, back = turned.has(id)) {
+    const key = `${id} ${back}`;
+    if (!routes.has(key)) routes.set(key, makeRoute(trails.get(id), profiles[id].feet, back));
+    return routes.get(key);
   }
-  const turnMile = (id, mile) => (turned.has(id) ? routeOf(id).miles - mile : mile);
+  const turnMile = (id, mile, back = turned.has(id)) => (back ? routeOf(id, back).miles - mile : mile);
   // Where a place is along the trail. The trailhead of a loop is at mile 0 either way.
-  const mileOn = (id, mile) => (mile === 0 && trails.get(id).kind !== "Point to point" ? 0 : turnMile(id, mile));
+  const mileOn = (id, mile, back) => (mile === 0 && trails.get(id).kind !== "Point to point" ? 0 : turnMile(id, mile, back));
 
   // Stretches of a trail, given as [from, to, ...more], in the order they are walked.
-  const stretches = (id, rows, tell) => rows.map(([a, b, ...more]) => {
-    const [from, to] = [a, b].map((mile) => turnMile(id, mile)).sort((p, q) => p - q);
+  const stretches = (id, back, rows, tell) => rows.map(([a, b, ...more]) => {
+    const [from, to] = [a, b].map((mile) => turnMile(id, mile, back)).sort((p, q) => p - q);
     return { from, to, ...tell(...more) };
   }).sort((p, q) => p.from - q.from || p.to - q.to);
   // Some streets are called a trail. Say that they are roads.
   const roadName = (name) => (!name ? "an unnamed road" : /trail$/i.test(name) ? `a road called ${name}` : name);
-  const roadsOf = (id) => stretches(id, trails.get(id).roads, (name) => ({ name: roadName(roadNames[name]) }));
+  const roadsOf = (id, back) => stretches(id, back, trails.get(id).roads, (name) => ({ name: roadName(roadNames[name]) }));
 
-  function load(id) {
-    const trail = trails.get(id), guide = guides[id], { land, meets } = profiles[id], allow = guide.allow ?? {}, route = routeOf(id);
+  function load(id, back) {
+    const trail = trails.get(id), guide = guides[id], { land, meets } = profiles[id], allow = guide.allow ?? {}, route = routeOf(id, back);
     return {
       trail, guide, route, from: 0, to: route.miles,
-      stops: points.flatMap((p) => p.near.filter(([t, , mile]) => t === id && mile !== null).map(([, metres, mile]) => ({ p, metres, mile: mileOn(id, mile) }))).sort((a, b) => a.mile - b.mile),
-      land: stretches(id, land, (usual, name) => {
+      stops: points.flatMap((p) => p.near.filter(([t, , mile]) => t === id && mile !== null).map(([, metres, mile]) => ({ p, metres, mile: mileOn(id, mile, back) }))).sort((a, b) => a.mile - b.mile),
+      land: stretches(id, back, land, (usual, name) => {
         const own = allow["*"] ?? (names[name] ? allow[Object.keys(allow).find((k) => names[name].startsWith(k))] : allow.private);
         return { name: names[name], camp: own ?? usual };
       }),
       // The side trails, in the order they are met. A few official ones are not joined to the trail in the map data.
-      sides: sides.flatMap((s) => s.meets.filter(([t]) => t === id).map(([, ...at]) => ({ s, at: at.map((mile) => mileOn(id, mile)).sort((a, b) => a - b) }))).sort((a, b) => (a.at[0] ?? Infinity) - (b.at[0] ?? Infinity)),
-      roads: roadsOf(id),
-      meets: stretches(id, meets.map(([other, from, to]) => [from, to, other]), (other) => ({ other })),
+      sides: sides.flatMap((s) => s.meets.filter(([t]) => t === id).map(([, ...at]) => ({ s, at: at.map((mile) => mileOn(id, mile, back)).sort((a, b) => a - b) }))).sort((a, b) => (a.at[0] ?? Infinity) - (b.at[0] ?? Infinity)),
+      roads: roadsOf(id, back),
+      meets: stretches(id, back, meets.map(([other, from, to]) => [from, to, other]), (other) => ({ other })),
     };
   }
   // In the notes, {44} stands for mile 44 of the preferred way.
@@ -120,7 +122,7 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
     const { trail: { id }, guide: { way } } = now, back = turned.has(id);
     const turn = h("button", { id: "turn" }, "Reverse");
     turn.setAttribute("aria-describedby", "way");
-    turn.addEventListener("click", turnAround);
+    turn.addEventListener("click", () => { turnAround(); $("turn").focus({ preventScroll: true }); });
     return h("section", { className: "way" }, h("h3", { id: "way" }, `Direction: ${back ? opposite(way.go) : way.go}`), turn,
       h("p", {}, way.either ? "There is no preferred direction. " : back ? `The preferred direction is ${way.go}. ` : "This is the preferred direction. ", way.why, way.link && [" ", link("Source", way.link)]));
   }
@@ -322,7 +324,7 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
   function writePage() {
     const { trail: t, guide: g } = now, body = $("trail-body");
     body.replaceChildren(...[
-      flyover(),
+      h("div", { className: "starts" }, flyover(), planButton(now.trail.id)),
       saveBox(now.trail.id, whole() ? null : [now.from, now.to].map((mile) => Math.round(turnMile(now.trail.id, mile) * 100) / 100).sort((a, b) => a - b)),
       g.alerts && h("section", { className: "alert" }, h("h3", {}, "Notices"), g.alerts.map((a) => h("p", {}, h("b", {}, `${a.when}. `), note(a.text), " ", link("Source", a.link))), h("p", { className: "small" }, `Read on ${read}. Check for newer ones before you go.`)),
       t.limited && !now.guide.allow?.["*"] && h("p", { className: "alert" }, "Few legal places to camp. Plan each night before you go."),
@@ -500,13 +502,14 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
   }
   // Everything about a trail that someone walking it needs, whether or not its page is open.
   const known = new Map();
-  function about(id) {
-    if (!known.has(id)) { const { trail, guide, route, stops, land } = load(id); known.set(id, { trail, guide, route, stops, land, loop: window.ahead.isLoop(trail, route) }); }
-    return known.get(id);
+  function about(id, back = turned.has(id)) {
+    const key = `${id} ${back}`;
+    if (!known.has(key)) { const { trail, guide, route, stops, land } = load(id, back); known.set(key, { trail, guide, route, stops, land, loop: window.ahead.isLoop(trail, route) }); }
+    return known.get(key);
   }
   // Whose land a mile is on, and whether camping is allowed there.
-  function campAt(id, mile) {
-    const { land } = about(id), { name, camp } = land.find((l) => mile <= l.to) ?? land[land.length - 1];
+  function campAt(id, mile, back) {
+    const { land } = about(id, back), { name, camp } = land.find((l) => mile <= l.to) ?? land[land.length - 1];
     return { name: name || "Private or other land", camp, means: CAMP[camp].means };
   }
 
@@ -514,14 +517,11 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
   function turnAround() {
     const { trail: { id }, from, to, route: { miles } } = now, all = whole();
     if (!turned.delete(id)) turned.add(id);
-    routes.delete(id);
-    known.delete(id);
     unpoint();
     now = load(id);
     if (!all) Object.assign(now, { from: miles - to, to: miles - from });
     showSection();
     onTurn(now.from, now.to);
-    $("turn").focus({ preventScroll: true });
   }
   function showSection() {
     $("from").value = mi(now.from); $("to").value = mi(now.to);
@@ -579,10 +579,9 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
     routeOf, mileOn, roadsOf, about, campAt, turnMile,
     turn: () => now && turnAround(),
     redraw: draw,
-    refresh: () => now && writePage(),
-    get turned() { return [...turned]; },
-    // Which way the miles of a trail are counted now.
-    wayOf(id) { const { go } = guides[id].way; return turned.has(id) ? opposite(go) : go; },
+    isBack: (id) => turned.has(id),
+    // Which way the miles of a trail are counted.
+    wayOf(id, back = turned.has(id)) { const { go } = guides[id].way; return back ? opposite(go) : go; },
     // The road that the trail being shown follows at this mile, if it does.
     roadAt: (mile) => roadAt(mile)?.name,
   };

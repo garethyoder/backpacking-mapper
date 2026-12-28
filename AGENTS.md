@@ -45,18 +45,22 @@ are ordinary scripts that share `window`, so their order in `index.html` matters
 | `blaze.js` | The colors of the blazes, on the map and in words |
 | `trail.js`, `measure.js` | A trail's page and chart, and the math of miles and heights |
 | `fly.js`, `report.js`, `settings.js` | Flyover, problem reports, and the settings menu with the QR code |
-| `phone.js` | What only a phone has: the bar at the bottom, its pages, and updates |
+| `phone.js` | The tabs and what they show, on phones and computers, and updates |
 | `walk.js`, `ahead.js` | Walking mode, and its math |
-| `plan.js`, `record.js`, `practice.js` | Goals and markers, recorded hikes, practice walk and phone check |
+| `trips.js` | What a trip and a favorite are, and keeping them. No page code, so that `npm test` can check it |
+| `plan.js`, `record.js`, `practice.js` | The pages of the trips, goals and markers, recorded hikes, practice walk and phone check |
 | `offline.js`, `store.js`, `sw.js` | Saved maps, what the phone keeps, and opening without service |
-| `backup.js` | Someone's goals, markers and hikes in one file |
-| `install.js` | The offer to put the map on the home screen. At the old address, the notice that it has moved |
+| `backup.js` | Someone's trips, favorites, markers and hikes in one file |
+| `install.js` | The offer to put the map on the home screen |
 | `server/` | Everything in AWS: `template.yaml` and its two environments in `samconfig.toml`. `publish.js` puts the map there |
 | `data/`, `scripts/` | Trail data, and the Python scripts that build it. The README has their order |
 
 ## Rules
 
-- **The computer version keeps its layout.** Phone features show only for `(max-width: 900px), (pointer: coarse)`.
+- **The computer version keeps its layout.** Trips and favorites are on both. Walking mode, saved maps and the bar at the
+  bottom show only for `(max-width: 900px), (pointer: coarse)`.
+- **Trips and favorites change only through `trips.js`.** It notes when a trip was changed, so that a file, and later an
+  account, can tell which copy is newer.
 - **A new file that `index.html` loads** also goes into the list in `sw.js`, or it is missing without service. A test
   checks this.
 - **It has to open as a file.** People double-click `index.html`, so nothing may depend on a server. Data files are

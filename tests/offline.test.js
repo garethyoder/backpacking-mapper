@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict");
 const { load, trailOf } = require("./load.js");
-load("offline.js");
+load("el.js", "offline.js");
 const { offline, measure } = globalThis;
 const at = ([lon, lat], z) => [Math.floor(((lon + 180) / 360) * 2 ** z), Math.floor(((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * 2 ** z)];
 

@@ -28,6 +28,13 @@ working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each vers
 - **Points of interest** have their own layers: water, shelters, campsites, parking, vistas,
   waterfalls, landmarks, toilets, food and supplies, and lodging.
 - **Water is rated** from a trickle that is often dry in summer to a river that always has water.
+- **My trips** has as many trips as you like, also several on one trail. Each has a name, a first day, a goal for each day
+  and a note. Pick a trail and press *Plan a trip*. Then right-click the map where you want to stop for the night, or
+  click a camp, and choose *Set as goal*. You see the miles, climb, water and camping rules of each day.
+- **Mark a trip as completed** when you are back. The map fills in the day and the miles, and you can correct them. *My
+  trips* adds up your miles, and the trail shows when you walked it. *Undo* takes it back, and *Walk it again* makes a new
+  trip with the same goals.
+- **A star** makes a trail or a place a favorite. *Favorites only*, above the list, leaves the other trails off the map.
 - **Settings**, in the upper right, has the map layers, points of interest, and dark mode. On a computer it also has *Send
   to phone*, which shows a QR code to scan. On a phone it has *Share* instead, which sends the map's link to someone.
 - **Dark mode** follows your device until you switch it on or off in the settings.
@@ -66,19 +73,20 @@ What it does there:
   want it. Pick a stretch first to save only that part. The trails, water, camps and notes are always on the phone.
 - **Walk** turns the map with you. It shows how far it is to the next water, camp and your goal, warns you when you
   leave the trail, and can record your hike.
-- **Plan** has a goal for each day. Hold your finger on the map, or tap a camp, to set one. The same way you can add
-  your own markers.
-- **Saved** has your maps, hikes (as GPX files) and markers. *Save my things* puts your goals, markers and hikes in one
-  file, to keep or to open on another phone. *Practice walk* shows how walking mode works without
-  leaving the couch, and *Phone check* shows what the phone measures.
+- **Trips** is what *My trips* is on a computer. Hold your finger on the map, or tap a camp, to set a goal. The same way
+  you can add your own markers. Walking mode counts down to the goals of the trip that you opened last.
+- **Saved** has your maps, hikes (as GPX files), favorite places and markers. *Save my things* puts your trips, favorites,
+  markers and hikes in one file, to keep or to open on another device. On a computer it is under *My trips*, so you can
+  plan there and take the trip to your phone. *Practice walk* shows how walking mode works without leaving the couch, and
+  *Phone check* shows what the phone measures.
 
 Things to know:
 
 - GPS works only while the app is open and the screen is on, so a recording pauses when the phone locks. *Keep the
   screen on* helps, but uses battery. On an iPhone it needs iOS 18.4 or later.
 - The Roads layer cannot be saved. The topo map has roads on it.
-- Your position, goals, markers and hikes stay on the phone. If you delete the app, only what you saved in a file is
-  left. While you have service, the map servers see which tiles you look at.
+- Your position, trips, favorites, markers and hikes stay on the phone. If you delete the app, only what you saved in a
+  file is left. While you have service, the map servers see which tiles you look at.
 
 ## Where the data comes from
 
