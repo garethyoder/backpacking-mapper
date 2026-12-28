@@ -12,6 +12,6 @@ module.exports = defineConfig({
   projects: [
     phone("android", "chromium", "Pixel 7"), phone("iphone", "webkit", "iPhone 15"),
     { name: "sizes", testMatch: "sizes.spec.js" },
-    { name: "computer", testMatch: ["computer.spec.js", "phone-ask.spec.js", "phone-wish.spec.js"], use: { browserName: "chromium", viewport: { width: 1280, height: 800 } } },
+    { name: "computer", testMatch: ["computer.spec.js", "phone-ask.spec.js", "phone-wish.spec.js", "phone-popular.spec.js"], use: { browserName: "chromium", viewport: { width: 1280, height: 800 } } },
   ],
 });

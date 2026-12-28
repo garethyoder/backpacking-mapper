@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict");
 const { load, trailOf } = require("./load.js");
-load("data/guide.js", "data/towns.js", "ask.js");
+load("data/guide.js", "data/towns.js", "data/popularity.js", "ask.js");
 const ids = TRAIL_DATA.trails.map((t) => t.id), me = { walked: new Set(["old-loggers"]), favorites: new Set(["loyalsock"]) };
 const ask = (question) => { const { rows, wishes, ...rest } = window.ask.answer(question, ids, me); return { ...rest, rows, wishes, ids: rows.map(({ id }) => id) }; };
 const same = (a, b) => assert.deepEqual(ask(a).ids, ask(b).ids, `${a} / ${b}`);
@@ -65,6 +65,10 @@ test("the best of something comes first", () => {
   assert.equal(ask("most vistas").ids[0], "appalachian");
   assert.ok(ask("longest loop").ids.every((id) => trailOf(id).kind !== "Point to point"));
   assert.ok(ask("shortest").ids.length <= 5);
+  assert.equal(ask("the most popular trails").ids[0], "appalachian");
+  const loops = ask("most popular loop"), { views } = POPULARITY;
+  assert.deepEqual(loops.unknown, []);
+  assert.ok(loops.ids.every((id, i) => trailOf(id).kind !== "Point to point" && (!i || views[loops.ids[i - 1]] >= views[id])));
 });
 
 test("what someone has walked and likes", () => {

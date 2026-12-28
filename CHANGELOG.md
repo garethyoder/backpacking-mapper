@@ -9,6 +9,17 @@ list of trails. Versions are major.minor.patch, as in [Semantic Versioning](http
 
 0 as the first number means that it has not been tried on real phones yet.
 
+## 0.15.0 - 2026-12-28
+
+### Added
+- *Request a feature*, in the settings, opens a GitHub issue with your idea filled in. You can also copy the text
+- The list says how popular each trail is, by how often people read about it on Wikipedia. You can also ask for "the most
+  popular loops"
+
+### Changed
+- The list starts with the most popular trail
+- The privacy policy and the terms say what happens with a feature request
+
 ## 0.14.0 - 2026-12-28
 
 ### Added

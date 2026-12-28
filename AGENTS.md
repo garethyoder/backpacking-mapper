@@ -46,7 +46,7 @@ are ordinary scripts that share `window`, so their order in `index.html` matters
 | `trail.js`, `measure.js` | A trail's page and chart, and the math of miles and heights |
 | `ask.js` | Understands questions in the search box, with rules and no AI service. No page code, so that `npm test` can check it |
 | `highlights.js` | What the flyover calls out |
-| `fly.js`, `report.js`, `settings.js` | Flyover, problem reports, and the settings menu with the QR code |
+| `fly.js`, `report.js`, `settings.js` | Flyover, problem reports and feature requests, and the settings menu with the QR code |
 | `phone.js` | The tabs and what they show, on phones and computers, and updates |
 | `walk.js`, `ahead.js` | Walking mode, and its math |
 | `trips.js` | What a trip and a favorite are, and keeping them. No page code, so that `npm test` can check it |

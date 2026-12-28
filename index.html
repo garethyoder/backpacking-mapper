@@ -37,6 +37,7 @@
         <label class="check"><input id="favorites" type="checkbox"> Favorites only</label>
         <span><button id="all" class="link">Show all</button> <button id="none" class="link">Hide all</button></span>
       </div>
+      <p id="sorted"><span id="sorted-first">Most popular first. </span>Popularity: readers on Wikipedia.</p>
     </header>
     <ul id="list"></ul>
     <footer>Routes, places and heights from © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, USGS,
@@ -96,7 +97,7 @@
       </details>
       <details id="points" open><summary>Points of interest</summary>
         <p id="zoom-hint">Zoom in to see these.</p></details>
-      <button id="report-map" class="link">Report a problem</button>
+      <p class="tell"><button id="report-map" class="link">Report a problem</button> <button id="wish-open" class="link">Request a feature</button></p>
       <p class="legal"><button class="link" data-opens="terms">Terms and conditions</button> <button class="link" data-opens="privacy">Privacy policy</button> <span class="version"></span></p>
     </section>
     <section id="flight" aria-label="Flyover" hidden>
@@ -176,7 +177,7 @@
   <h3>Accounts</h3>
   <p>An account is free and optional. You have to be 13 or older. Keep your password to yourself, and do not use the account to harm the map or other people. We can close an account that does, and we can limit or end accounts. Keep a file of what matters to you: “Download my things” makes one.</p>
   <h3>Reports and changes</h3>
-  <p>Reports you send are public. Send only what is true as far as you know, and nothing private. These terms can change, and the date at the top shows when they last did.</p>
+  <p>Reports and requests you send are public. Send only what is true as far as you know, and nothing private. These terms can change, and the date at the top shows when they last did.</p>
   <div class="row"><button class="shut">Close</button></div>
 </dialog>
 <dialog id="privacy" class="text" aria-labelledby="privacy-title">
@@ -198,10 +199,20 @@
     <li><b>Links</b> open other sites, which have their own policies. Driving directions send Google Maps the place you want to go to.</li>
   </ul>
   <h3>What you choose to share</h3>
-  <p>A problem report becomes public on GitHub under your account there, with the trail, the place and what you wrote. Nothing is sent until you send it on GitHub. <i>Share</i> in the settings passes only the address of this map to the app you pick. A hike leaves your phone only if you share its file, which shows where you walked and when. “Save my things” puts your trips with their dates and notes, your favorites, your markers and all of your hikes in one file, so choose with care who gets it.</p>
+  <p>A problem report becomes public on GitHub under your account there, with the trail, the place and what you wrote. So does a feature request, with what you wrote and the version of the map. Nothing is sent until you send it on GitHub. <i>Share</i> in the settings passes only the address of this map to the app you pick. A hike leaves your phone only if you share its file, which shows where you walked and when. “Save my things” puts your trips with their dates and notes, your favorites, your markers and all of your hikes in one file, so choose with care who gets it.</p>
   <h3>Questions and changes</h3>
   <p>Ask on <a href="https://github.com/garethyoder/backpacking-mapper/issues" target="_blank" rel="noopener">this map’s page on GitHub</a>. Questions there are public. If this policy changes, so does the date at the top.</p>
   <div class="row"><button class="shut">Close</button></div>
+</dialog>
+<dialog id="wish" aria-labelledby="wish-title">
+  <form id="wish-form">
+    <h2 id="wish-title">Request a feature</h2>
+    <label>Your idea in a few words <input id="wish-name" type="text" maxlength="80" pattern=".*\S.*" title="A few words" autocomplete="off" required></label>
+    <label>What should it do, and when would it help you? <textarea id="wish-text" rows="5" maxlength="1500" required></textarea></label>
+    <p class="small">Requests are public. They go to this map’s page on GitHub, which needs a free account. You can read yours over there before you send it. <a href="https://github.com/garethyoder/backpacking-mapper/issues" target="_blank" rel="noopener">See what others have asked for</a>.</p>
+    <p id="wish-said" role="status"></p>
+    <div class="row"><button id="wish-send" class="main">Continue to GitHub</button> <button id="wish-copy">Copy the text</button> <button id="wish-close" type="button" class="link">Close</button></div>
+  </form>
 </dialog>
 <dialog id="report" aria-labelledby="report-title">
   <form id="report-form">
@@ -233,6 +244,7 @@
 <script src="data/states.js"></script>
 <script src="data/guide.js"></script>
 <script src="data/towns.js"></script>
+<script src="data/popularity.js"></script>
 <script src="cloud.js"></script>
 <script src="el.js"></script>
 <script src="blaze.js"></script>

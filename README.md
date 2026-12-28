@@ -19,6 +19,8 @@ working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each vers
   trip", "near Scranton with waterfalls". The list and the map keep only the trails that fit, and the list says why. It
   understands miles, days, loops, difficulty, climbing, water, camping, road walks, sights, towns and parts of the state,
   and it works without service. It is a set of rules, not an AI service, and your questions stay on your device.
+- **The most popular trail is first in the list,** and each one says where it stands. Nobody counts the hikers, so popularity
+  is how often people read about a trail on Wikipedia.
 - **Every trail has a direction**: the way most people walk it, or the one its club or a guidebook
   describes. *Reverse* turns the trail around, and then its miles, climb, chart and markers all count from
   the other end.
@@ -49,6 +51,7 @@ working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each vers
 - **Report a problem** is in the settings, on every trail's page and on every place you click. It opens a
   GitHub issue with the trail, mile and position already filled in. Without a GitHub account you can copy the
   text and send it another way.
+- **Request a feature** is beside it in the settings. It opens a GitHub issue in the same way, with your idea filled in.
 
 ## Open it
 
@@ -107,6 +110,7 @@ Things to know:
 | Other points of interest | OpenStreetMap, National Park Service and Appalachian Trail Conservancy, North Country Trail Association, Rachel Carson Trails Conservancy, Pennsylvania DCNR and Game Commission, USGS |
 | Whose land it is | Pennsylvania DCNR and Game Commission, US Forest Service, National Park Service |
 | Trail notes, rules and notices | The trails' and agencies' own pages, copied by hand into `data/guide.js` |
+| Popularity | Wikimedia page views (CC0): reads of each trail's English Wikipedia article in 12 months, without robots |
 | Preferred direction | Trail clubs, agencies and guidebooks. The trail's page links to the one used |
 | Satellite, topo, roads | USGS The National Map |
 | 3D terrain, hill shading | Terrain Tiles on AWS |
@@ -168,13 +172,14 @@ Run these in order. The first two and the last one need the extra packages.
     python scripts/build_points.py
     python scripts/build_sides.py
     python scripts/build_towns.py
+    python scripts/build_popularity.py
     python scripts/build_states.py
 
 `build_trails.py` holds the trail list and prints how much of each trail was found, and how much of it
 follows roads. `build_profiles.py` adds heights and land, and `build_points.py` the points of interest,
 which can be refreshed on its own. `build_sides.py` finds the side trails and uses what the others wrote.
 `build_states.py` draws the outlines of the other states, from the US Census Bureau. `build_towns.py` lists the towns that a
-question can name, from the same source.
+question can name, from the same source. `build_popularity.py` counts the last 12 full months, so run it again now and then.
 Replies that rarely change are kept in `scripts/cache/replies/`; delete that folder to ask again. If the
 Overture release in `fetch_sources.py` has expired, set `OVERTURE_RELEASE` to a current one.
 

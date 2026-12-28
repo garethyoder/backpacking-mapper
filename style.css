@@ -69,6 +69,8 @@ input[type=range] { accent-color: var(--on); width: 100%; }
 #list small { color: var(--soft); font-size: 13px; }
 #list .open:not(:has(.walked)) .where { grid-column: 1 / -1; }
 #list .open .why { grid-column: 1 / -1; color: var(--on); }
+#list .rank { grid-column: 1 / -1; }
+#sorted { margin: 8px 0 0; color: var(--soft); font-size: 13px; }
 .walked, #list .walked { color: var(--on); font-weight: 600; }
 .star { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; background: none; }
 :is(.star, .link.star) svg { width: 21px; height: 21px; fill: none; stroke: var(--soft); stroke-width: 1.7; stroke-linejoin: round; }
@@ -191,7 +193,7 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 #settings-open[aria-expanded=true] { background: var(--fill); color: #fff; }
 #settings { z-index: 6; top: 58px; right: 10px; width: 262px; max-height: calc(100% - 70px); overflow-y: auto; overscroll-behavior: contain; padding: 12px; font-size: 14px; }
 #settings > .check { display: flex; margin-top: 6px; min-height: 36px; }
-#settings > .link { margin-top: 6px; border-top: 1px solid var(--line); width: 100%; text-align: left; padding-top: 10px; }
+#settings > .tell { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-wrap: wrap; gap: 6px 16px; }
 #layers button, #send-open, #share-map, #account button:not(.link) { width: 100%; padding: 0 14px; min-height: 40px; border: 1px solid var(--fill); border-radius: 6px; background: var(--fill); color: #fff; font-weight: 600; }
 /* The buttons on the map look alike: 3D view, the one for the list, and Settings. */
 #layers #mode[aria-pressed=false] { background: none; color: inherit; border: 0; border-radius: 8px; }
@@ -268,21 +270,21 @@ main { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100dvh; }
 .point .far { color: var(--soft); }
 .point .rate .line { margin-left: 1px; }
 
-/* ---------- reporting a problem ---------- */
-#report, #send, #guide, .text { width: min(460px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); box-shadow: 0 6px 30px #0006; }
-:is(#report, #send, #guide, .text)::backdrop { background: #0006; }
-#report-form { padding: 16px 18px; }
-:is(#report, #send, #guide, .text) h2 { font-size: 19px; line-height: 1.2; margin: 0 0 10px; }
-#report label { display: block; margin: 10px 0 0; font-weight: 600; font-size: 14px; }
-#report select, #report input, #report textarea { display: block; width: 100%; min-height: 40px; margin-top: 4px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 6px; background: var(--field); color: var(--ink); font: 400 16px/1.4 system-ui, sans-serif; }
-#report textarea { resize: vertical; }
-:is(#report, #send, #guide, .text) p { margin: 10px 0 0; font-size: 14px; }
-#report .small { color: var(--soft); font-size: 13px; }
-#report-said:empty { display: none; }
-#report .row { justify-content: flex-start; margin-top: 14px; gap: 10px; }
-#report .row button:not(.link) { min-height: 40px; padding: 0 14px; border: 1px solid var(--on); border-radius: 6px; background: var(--field); color: var(--on); font-weight: 600; }
-#report .row button.main:not(.link) { background: var(--fill); border-color: var(--fill); color: #fff; }
-#report .row .link { margin-left: auto; }
+/* ---------- reporting a problem, requesting a feature ---------- */
+#report, #wish, #send, #guide, .text { width: min(460px, calc(100% - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); box-shadow: 0 6px 30px #0006; }
+:is(#report, #wish, #send, #guide, .text)::backdrop { background: #0006; }
+:is(#report-form, #wish-form) { padding: 16px 18px; }
+:is(#report, #wish, #send, #guide, .text) h2 { font-size: 19px; line-height: 1.2; margin: 0 0 10px; }
+:is(#report, #wish) label { display: block; margin: 10px 0 0; font-weight: 600; font-size: 14px; }
+:is(#report, #wish) select, :is(#report, #wish) input, :is(#report, #wish) textarea { display: block; width: 100%; min-height: 40px; margin-top: 4px; padding: 6px 10px; border: 1px solid var(--edge); border-radius: 6px; background: var(--field); color: var(--ink); font: 400 16px/1.4 system-ui, sans-serif; }
+:is(#report, #wish) textarea { resize: vertical; }
+:is(#report, #wish, #send, #guide, .text) p { margin: 10px 0 0; font-size: 14px; }
+:is(#report, #wish) .small { color: var(--soft); font-size: 13px; }
+:is(#report-said, #wish-said):empty { display: none; }
+:is(#report, #wish) .row { justify-content: flex-start; margin-top: 14px; gap: 10px; }
+:is(#report, #wish) .row button:not(.link) { min-height: 40px; padding: 0 14px; border: 1px solid var(--on); border-radius: 6px; background: var(--field); color: var(--on); font-weight: 600; }
+:is(#report, #wish) .row button.main:not(.link) { background: var(--fill); border-color: var(--fill); color: #fff; }
+:is(#report, #wish) .row .link { margin-left: auto; }
 
 .legal { display: flex; flex-wrap: wrap; gap: 0 14px; margin: 2px 0 0; font-size: 11px; }
 .legal .link { min-height: 24px; font-size: inherit; }

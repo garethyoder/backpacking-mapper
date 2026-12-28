@@ -578,7 +578,9 @@
   }
 
   // ---------- trail list and trail page ----------
-  const listed = () => trails.filter((t) => !($("hide-limited").checked && t.limited) && !($("favorites").checked && !trips.likesTrail(t.id)));
+  // The most popular trail comes first. A trail without a number goes last: data/popularity.js.
+  const { views } = window.POPULARITY, ranked = [...trails].sort((a, b) => (views[b.id] ?? -1) - (views[a.id] ?? -1)), counted = Object.keys(views).length;
+  const listed = () => ranked.filter((t) => !($("hide-limited").checked && t.limited) && !($("favorites").checked && !trips.likesTrail(t.id)));
   // Trails that leave the list leave the map as well, and those that come back to it show again.
   let sifted = new Set(trails);
   function sift() {
@@ -631,6 +633,7 @@
   function drawList() {
     const walked = new Set(trips.completed().map((trip) => trip.trail)), found = answers(), rows = found.rows.map(({ id }) => byId.get(id)), told = new Map(found.rows.map((row) => [row.id, row]));
     drawAnswer(found);
+    $("sorted-first").hidden = found.asked; // the best answer to a question comes first instead
     swatches.clear();
     window.el.put($("list"), rows.map((t) => {
       const li = document.createElement("li");
@@ -652,6 +655,7 @@
       if (why.length) li.querySelector(".open").append(window.el("small", { className: "why" }, why.join(" · ")));
       if (misses.length) li.querySelector(".open").append(window.el("small", { className: "why" }, `Misses: ${misses.join(", ")}`));
       if (walked.has(t.id)) li.querySelector(".open").append(window.el("small", { className: "walked" }, "✓ Walked"));
+      li.querySelector(".open").append(window.el("small", { className: "rank" }, t.id in views ? `Popularity: ${ranked.indexOf(t) + 1} of ${counted}` : "Popularity: not known"));
       li.querySelector(".open").addEventListener("click", () => select(t.id, true));
       li.append(star(t));
       return li;
@@ -828,6 +832,7 @@
   const report = window.reporter({ trails, wayOf: page.wayOf, spotOf: (id, mile) => { const route = page.routeOf(id); return spotAt(route, Math.min(mile, route.miles)); } });
   const askReport = (about) => { flight.pause(); report.open(about); };
   $("report-map").addEventListener("click", () => askReport());
+  $("wish-open").addEventListener("click", () => { flight.pause(); report.ask(); });
   $("report-page").addEventListener("click", () => askReport({ id: state.selected }));
   $("mode").addEventListener("click", () => whenReady(() => set3d(!state.is3d)));
   $("height").addEventListener("input", (e) => {
