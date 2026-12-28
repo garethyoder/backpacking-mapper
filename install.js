@@ -27,7 +27,7 @@ window.install = (() => {
     $("install").hidden = offline.installed() || store.read("on-home", false) || store.read("no-banner", false);
     for (const box of boxes) if (box.id === "install" || box.isConnected) fill(box); else boxes.delete(box);
   }
-  // The same for the Saved page, where it stays after "Not now".
+  // The same for the Offline page, where it stays after "Not now".
   function card() {
     if (offline.installed()) return null;
     const box = h("section", { className: "card" });

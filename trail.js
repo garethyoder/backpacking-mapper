@@ -343,10 +343,12 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
   function draw() {
     const width = chart.clientWidth;
     if (!now || !width) return;
-    const { route, from, to } = now, tall = clamp(innerHeight * 0.14, 84, 130), floor = TOP + tall;
+    // During a flight on a phone there is room for the heights only, without the rows under them.
+    const small = Boolean(chart.closest("#flight"));
+    const { route, from, to } = now, tall = small ? clamp(innerHeight * 0.1, 44, 80) : clamp(innerHeight * 0.14, 84, 130), floor = TOP + tall;
     const lanes = { water: floor + 8 + LANE.water, beds: floor + 14 + LANE.water + LANE.beds, camp: floor + 21 + LANE.water + LANE.beds + LANE.camp };
     lanes.roads = lanes.camp + 9 + LANE.roads;
-    const bottom = lanes.roads + 6, x = (mile) => LEFT + ((mile - from) / (to - from)) * (width - LEFT - RIGHT);
+    const bottom = small ? floor + 2 : lanes.roads + 6, x = (mile) => LEFT + ((mile - from) / (to - from)) * (width - LEFT - RIGHT);
     const g = ground(route, from, to), step = stepFor(Math.max(g.high - g.low, 300), 3, [100, 200, 500, 1000]);
     const low = Math.floor(g.low / step) * step, high = Math.max(Math.ceil(g.high / step) * step, low + 300), y = (feet) => floor - ((feet - low) / (high - low)) * tall;
     chart.style.setProperty("--trail", now.trail.paint.ink);
@@ -379,23 +381,25 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
       if (leg.to < route.miles && leg.to < to) out.append(svg("line", { x1: ends[1], x2: ends[1], y1: TOP, y2: bottom, class: "break" }));
     }
 
-    for (const [name, line] of [["Water", lanes.water - 4], ["Sleep", lanes.beds - 1], ["Camping", lanes.camp + 1], ["Roads", lanes.roads + 2]]) out.append(text(name, { x: LEFT - 8, y: line, class: "end" }));
-    out.append(svg("line", { x1: LEFT, x2: width - RIGHT, y1: lanes.water, y2: lanes.water, class: "base" }));
-    // The most reliable water is drawn last, on top.
-    for (const { p, mile } of of("water").sort((a, b) => (a.p.rate ?? 0) - (b.p.rate ?? 0))) {
-      const px = clamp(x(mile), LEFT + 1, width - RIGHT - 1), level = levels.find((l) => l.id === levelOf(p));
-      if (p.bad) out.append(svg("path", { d: `M${px - 3},${lanes.water - 8}l6,6m0,-6l-6,6`, class: "bad" }));
-      else if (p.rate) out.append(svg("line", { x1: px, x2: px, y1: lanes.water, y2: lanes.water - TICK[p.rate], style: `stroke: var(--${level.id})`, "stroke-width": 2 }));
-      else out.append(svg("circle", { cx: clamp(px, LEFT + 4, width - RIGHT - 4), cy: lanes.water - 5, r: 3, style: "fill: var(--field); stroke: var(--w3)", "stroke-width": 1.75 }));
-    }
-    for (const { p, mile } of of("camp", "shelter").filter((s) => !s.p.kind.startsWith("Unconfirmed")).sort((a, b) => (a.p.layer < b.p.layer ? -1 : 1))) {
-      const px = clamp(x(mile), LEFT + 5, width - RIGHT - 5), base = lanes.beds;
-      out.append(svg("path", { d: p.layer === "camp" ? `M${px - 5},${base}h10l-5,-10z` : `M${px - 5},${base}v-6l5,-5l5,5v6z`, style: `fill: var(--${p.layer})`, class: "mark" }));
-    }
-    for (const w of roadWalks()) out.append(svg("rect", { x: x(w.from), y: lanes.roads - LANE.roads, width: Math.max(1, x(w.to) - x(w.from)), height: LANE.roads, class: "road" }));
-    for (const l of clip(now.land)) {
-      const a = x(l.from), wide = Math.max(1, x(l.to) - a - 1);
-      out.append(svg("rect", { x: a, y: lanes.camp - LANE.camp, width: wide, height: LANE.camp, fill: l.camp === "no" ? "url(#no-camping)" : `var(--${l.camp})` }));
+    if (!small) {
+      for (const [name, line] of [["Water", lanes.water - 4], ["Sleep", lanes.beds - 1], ["Camping", lanes.camp + 1], ["Roads", lanes.roads + 2]]) out.append(text(name, { x: LEFT - 8, y: line, class: "end" }));
+      out.append(svg("line", { x1: LEFT, x2: width - RIGHT, y1: lanes.water, y2: lanes.water, class: "base" }));
+      // The most reliable water is drawn last, on top.
+      for (const { p, mile } of of("water").sort((a, b) => (a.p.rate ?? 0) - (b.p.rate ?? 0))) {
+        const px = clamp(x(mile), LEFT + 1, width - RIGHT - 1), level = levels.find((l) => l.id === levelOf(p));
+        if (p.bad) out.append(svg("path", { d: `M${px - 3},${lanes.water - 8}l6,6m0,-6l-6,6`, class: "bad" }));
+        else if (p.rate) out.append(svg("line", { x1: px, x2: px, y1: lanes.water, y2: lanes.water - TICK[p.rate], style: `stroke: var(--${level.id})`, "stroke-width": 2 }));
+        else out.append(svg("circle", { cx: clamp(px, LEFT + 4, width - RIGHT - 4), cy: lanes.water - 5, r: 3, style: "fill: var(--field); stroke: var(--w3)", "stroke-width": 1.75 }));
+      }
+      for (const { p, mile } of of("camp", "shelter").filter((s) => !s.p.kind.startsWith("Unconfirmed")).sort((a, b) => (a.p.layer < b.p.layer ? -1 : 1))) {
+        const px = clamp(x(mile), LEFT + 5, width - RIGHT - 5), base = lanes.beds;
+        out.append(svg("path", { d: p.layer === "camp" ? `M${px - 5},${base}h10l-5,-10z` : `M${px - 5},${base}v-6l5,-5l5,5v6z`, style: `fill: var(--${p.layer})`, class: "mark" }));
+      }
+      for (const w of roadWalks()) out.append(svg("rect", { x: x(w.from), y: lanes.roads - LANE.roads, width: Math.max(1, x(w.to) - x(w.from)), height: LANE.roads, class: "road" }));
+      for (const l of clip(now.land)) {
+        const a = x(l.from), wide = Math.max(1, x(l.to) - a - 1);
+        out.append(svg("rect", { x: a, y: lanes.camp - LANE.camp, width: wide, height: LANE.camp, fill: l.camp === "no" ? "url(#no-camping)" : `var(--${l.camp})` }));
+      }
     }
     const hatch = svg("pattern", { id: "no-camping", width: 5, height: 5, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }, svg("rect", { width: 5, height: 5, style: "fill: var(--no)" }), svg("rect", { width: 1.6, height: 5, style: "fill: var(--paper)" }));
     cross = svg("g", { class: "cross", visibility: "hidden" }, svg("line", { y1: TOP, y2: bottom }), svg("circle", { r: 4.5, style: "fill: var(--own)" }));
@@ -576,6 +580,8 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
     hover(mile) { if (now && plot && mile !== null && mile >= now.from && mile <= now.to) point(mile); else if (now) unpoint(); },
     // The flight is at this mile. Someone who is pointing at the chart comes first, but a finger that is long gone does not.
     follow(mile) { if (now && plot && !chart.matches(mouse.matches ? ":hover, :focus-visible" : ":focus-visible")) point(clamp(mile, now.from, now.to)); },
+    // What is worth calling out on a flight over the stretch that is shown.
+    highlights: (pace) => window.highlights.find({ route: now.route, from: now.from, to: now.to, pace, water: clean(now.stops).filter((s) => s.p.rate !== 1).map((s) => s.mile), roads: roadWalks(), stops: of("vista", "waterfall", "landmark") }),
     routeOf, mileOn, roadsOf, about, campAt, turnMile,
     turn: () => now && turnAround(),
     redraw: draw,

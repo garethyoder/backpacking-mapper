@@ -253,7 +253,7 @@ window.walker = function ({ app, plan, recorder, say, practiceActs }) {
   }
   function recordRow() {
     return h("div", { className: "switch" }, h("span", {}, recorder.on ? h("b", { id: "recorded" }) : h("b", {}, "Record this hike"), h("small", {}, recorder.on ? "It pauses while the phone is locked or the app is closed." : "Keep the screen on while you record. GPS stops when the phone locks.")),
-      recorder.on ? button("Finish", async () => { const kept = await recorder.stop(); say(kept ? "Your hike is under Saved." : "There was nothing to keep yet."); draw(); }, "main") : button("Record", () => { recorder.start(id, byId.get(id).name, practice); if (!keepOn) setKeepOn(true); if (fix) feed(fix); draw(); }, "main"));
+      recorder.on ? button("Finish", async () => { const kept = await recorder.stop(); say(kept ? "Your hike is under Offline." : "There was nothing to keep yet."); draw(); }, "main") : button("Record", () => { recorder.start(id, byId.get(id).name, practice); if (!keepOn) setKeepOn(true); if (fix) feed(fix); draw(); }, "main"));
   }
   function awakeRow() {
     const box = h("input", { type: "checkbox", checked: keepOn, id: "keep-on" });
@@ -327,7 +327,7 @@ window.walker = function ({ app, plan, recorder, say, practiceActs }) {
     me.remove();
     app.whenReady(() => map.getSource("me").setData(collection()));
     document.body.classList.remove("walking");
-    if (recorder.on) recorder.stop().then((kept) => { if (kept) say("Your hike is under Saved."); });
+    if (recorder.on) recorder.stop().then((kept) => { if (kept) say("Your hike is under Offline."); });
     page.hover(null);
     for (const watcher of ended) watcher();
     app.setPanel(true);

@@ -4,7 +4,7 @@ What Backpacking Mapper has to do, for whom, and how far along each part is. Thi
 or changed requirement goes in here as it comes up. [README.md](README.md) explains how to use the map, and
 [AGENTS.md](AGENTS.md) how to work on it.
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 
 ## The problem
 
@@ -67,6 +67,8 @@ The wording follows the original requests. M1 is the first version of the map, f
 | M14 | Road walks are marked, because that is what people commonly do where a trail has a gap | Built | 2026-12-25 |
 | M15 | The elevation chart has a close button, to the right of *Hide* | Built | 2026-12-27 |
 | M16 | The map has the dotted outlines of all the states | Built | 2026-12-27 |
+| M17 | The flyover calls out the main highlights that a hiker should be aware of, such as popular points of interest, steep climbs and long water carries, without being overwhelming | Built | 2026-12-28 |
+| M18 | During the flyover the height is 2.5 by default, the settings menu is there to turn on topo, roads and so on, and the elevation chart is visible but can be hidden | Built | 2026-12-28 |
 
 ### Trails on the map
 
@@ -134,7 +136,8 @@ The wording follows the original requests. M1 is the first version of the map, f
 | S5 | The buttons on the map look alike | Built | 2026-12-27 |
 | S6 | The sources, terms and privacy lines under the list are in small print | Built | 2026-12-27 |
 | S7 | On a phone, the menu has "Share" in the place of "Send to phone" | Check on a phone | 2026-12-27 |
-| S8 | On a phone, the list of trails closes with a swipe down | Check on a phone | 2026-12-27 |
+| S8 | On a phone, the list of trails, *Walk*, *Trips* and *Offline* close with a swipe down | Check on a phone | 2026-12-27 |
+| S9 | On a phone, the tab with offline maps, hikes and markers is called "Offline" | Built | 2026-12-28 |
 
 ### Home screen shortcut
 
@@ -175,6 +178,8 @@ Open `index.html` and go through this before a change counts as done:
 | M14 | Pick the Conestoga Trail | Its road walks have dashes, a row in the chart, and a list with the names of the roads |
 | M7 | Press *Reverse* | The miles count from the other end |
 | M8 | Fly over a short trail and a long one | The camera follows the trail to its end |
+| M17 | Fly over the Loyalsock Trail | Climbs, water carries and sights show when the flight gets there, one or two at a time |
+| M18 | During that flight, switch on *Topo map* in the settings, and hide the chart and show it again | The flight goes on over the topo map, and the chart goes and comes back |
 | M9 | Switch on *Dark mode* and open the map again | It is still dark |
 | M10 | Report a problem from a trail and from a place, up to the page on GitHub | Trail, mile and position are filled in |
 | G1, G4 | Pick a trail, press *Plan a trip*, right-click the map and choose *Set as goal* twice. Then make a second trip on the same trail | *My trips* has both, each with its own goals, days and miles, also after opening the map again |
@@ -191,7 +196,7 @@ phone:
 | For | Do this | It passes when |
 | --- | --- | --- |
 | S2 | Scan the code under *Send to phone* on the computer | The map opens in the phone's browser |
-| S8 | Swipe down on the list of trails, from its top and after scrolling | At its top it follows the finger and closes. Further down it scrolls first |
+| S8 | Swipe down on the list of trails, *Walk*, *Trips* and *Offline*, from the top and after scrolling | At its top it follows the finger and closes. Further down it scrolls first |
 | S7 | Press *Settings*, then *Share* | The phone's own share menu opens, and the link that it sends opens the map |
 | H1, H2, H3 | Add the map to the home screen from the banner | It opens from its icon, full screen, with nothing under the notch |
 | O1 | Save a trail, turn on airplane mode, close and open the app | The map and the trail's page appear |
@@ -214,6 +219,13 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
   lists as polluted have a warning (M13).
 - The direction is the one that a trail's club, agency or guidebook describes. For six trails the sources do not favor
   one, and their pages say so (M7).
+- A steep climb gains 500 feet or more and stays above 400 feet a mile. A long water carry is 5 miles or more, and a long
+  road walk 2. The flight calls out only the greatest of each, and never more than one thing in about 14 seconds on
+  average (M17).
+- For a water carry, small streams, springs and taps count as water, and trickles and polluted streams do not (M17).
+- No source says which sights are popular. So vistas, lookout towers, waterfalls and natural landmarks with a name come
+  first, spread along the way (M17).
+- 3D view without a flight keeps its height of 1.5. Each of the two remembers what someone chooses (M18).
 - Trails over 27 miles are flown faster and from higher up. The flight switches on satellite photos (M8).
 - Dark mode follows the device until someone chooses (M9).
 - A report opens a filled-in issue on GitHub. Nothing is sent until the person sends it there (M10).
@@ -228,11 +240,12 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - The QR code opens the main map, not the trail that is on the screen (S2).
 - *Share* sends the link to the main map, with no trail or position in it. Where a browser has no share menu, it copies the
   link (S7).
-- The swipe starts anywhere on the list. If the list is scrolled down, it scrolls up first. A short, slow pull lets it
-  spring back. *Trails* in the bar opens it again (S8).
+- The swipe starts anywhere on the page, except on the chart, sliders and larger text boxes. If the page is scrolled down,
+  it scrolls up first. A short, slow pull lets it spring back. Its button in the bar opens it again (S8).
+- During a walk, the swipe leaves the three numbers for water, camp and goal in view (S8).
 - The other states have a thinner outline than Pennsylvania. Far from Pennsylvania the lines are less exact, and small
   islands are left out, to keep the app small (M16).
-- The offer for the home screen shows on the map until someone taps *Not now*. *Saved* always has it (H2, H3).
+- The offer for the home screen shows on the map until someone taps *Not now*. *Offline* always has it (H2, H3).
 - A saved map reaches about a mile to each side of the trail, but only half a mile at the closest zoom, to keep
   downloads small (O1).
 - The off-trail warning starts beyond 75 meters, after several readings (W4).
@@ -316,3 +329,6 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-27 | S7 added: "Share" on phones. S2 changed: it was in the menu on phones too |
 | 2026-12-27 | M16 and S8 added: outlines of all the states, and a swipe that closes the list |
 | 2026-12-27 | G4 and G5 added: several trips, and favorites. A5 is built. All three are on the device for now, and accounts (A1, A2) come next |
+| 2026-12-28 | S8 changed: the swipe closed only the list of trails |
+| 2026-12-28 | S9 added: the tab was called "Saved" |
+| 2026-12-28 | M17 and M18 added: what the flyover calls out, its height, the settings and the chart |

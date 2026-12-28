@@ -46,7 +46,7 @@ test("iPhone: the steps are shown, and the app itself does not ask", async ({ pa
   expect(errors).toEqual([]);
 });
 
-test("\"Not now\" is remembered, and the Saved page still offers it", async ({ page }) => {
+test("\"Not now\" is remembered, and the Offline page still offers it", async ({ page }) => {
   const errors = await open(page, { id: null });
   await page.locator("#install").getByRole("button", { name: "Not now" }).click();
   await expect(page.locator("#install")).toBeHidden();
