@@ -246,7 +246,7 @@ window.walker = function ({ app, plan, recorder, say, practiceActs }) {
       h("ul", {}, camps.map((s) => line(s, [measure.away(s.metres), page.campAt(id, s.mile).means].join(", ")))),
       !camps.length && h("p", {}, "No shelter or campsite is mapped ahead. See the camping rules on the trail’s page."),
       h("h3", {}, "Today’s goal"), goalPart,
-      leaves !== null && h("p", { className: "alert" }, `The trail leaves Pennsylvania in ${mi(leaves)} miles. This map has nothing past there.`),
+      leaves !== null && h("p", { className: "alert" }, `The mapped part of the trail ends in ${mi(leaves)} miles. This map has nothing past there.`),
     ].flat().filter(Boolean));
     drawTail();
     app.placeChart();

@@ -20,6 +20,9 @@ RCTC = "https://www.rachelcarsontrails.org/gis/"  # the Baker Trail and the Rach
 CELL = 1000  # metres: the squares the routes are filed under
 
 
+WAITS, TIMEOUT = (3, 10, 30, 90, None), 300  # seconds before each new try, and for one answer
+
+
 def ask(url, keep=False, **form):
     """Send a form (or nothing) and return the JSON reply.
 
@@ -30,9 +33,9 @@ def ask(url, keep=False, **form):
     if keep and saved.exists():
         return json.loads(saved.read_text(encoding="utf-8"))
     request = urllib.request.Request(url, urllib.parse.urlencode(form).encode() or None, {"User-Agent": "trail-map-build/1.0"})
-    for wait in (3, 10, 30, 90, None):
+    for wait in WAITS:
         try:
-            with urllib.request.urlopen(request, timeout=300) as reply:
+            with urllib.request.urlopen(request, timeout=TIMEOUT) as reply:
                 data = json.load(reply)
             # These services report most failures inside a normal reply.
             problem = data.get("remark") or data.get("error")

@@ -17,7 +17,7 @@
     document.documentElement.dataset.look = look ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   }
 </script>
-<title>Pennsylvania backpacking map</title>
+<title>Backpacking map of Pennsylvania and its neighbors</title>
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -28,10 +28,11 @@
   <div id="browse">
     <header>
       <i class="pull" aria-hidden="true"></i>
-      <h1>Pennsylvania backpacking trails</h1>
+      <h1>Backpacking trails in and around Pennsylvania</h1>
       <label class="search"><span class="sr">Find a trail, or ask for one</span>
         <input id="search" type="search" placeholder="Find a trail or place" autocomplete="off" enterkeyhint="search" aria-describedby="answer"></label>
       <p id="answer" role="status" hidden></p>
+      <label class="state">State <select id="state"></select></label>
       <div class="row">
         <label class="check"><input id="hide-limited" type="checkbox"> Overnight trails only</label>
         <label class="check"><input id="favorites" type="checkbox"> Favorites only</label>
@@ -245,6 +246,14 @@
 <script src="data/guide.js"></script>
 <script src="data/towns.js"></script>
 <script src="data/popularity.js"></script>
+<script src="data/near-pa.js"></script>
+<script src="data/near-ny.js"></script>
+<script src="data/near-nj.js"></script>
+<script src="data/near-md.js"></script>
+<script src="data/near-wv.js"></script>
+<script src="data/near-oh.js"></script>
+<script src="data/near-links.js"></script>
+<script src="join.js"></script>
 <script src="cloud.js"></script>
 <script src="el.js"></script>
 <script src="blaze.js"></script>

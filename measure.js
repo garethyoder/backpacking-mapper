@@ -2,13 +2,14 @@
 // Miles, heights and gaps along a trail's main route. Nothing here touches the page or the map.
 window.measure = (() => {
   // Metres per degree at 41 N, treating the ground as flat, as in scripts/common.py.
-  const KX = 111320 * Math.cos((41 * Math.PI) / 180), KY = 111100;
+  const KY = 111100, wide = (lat) => 111320 * Math.cos((lat * Math.PI) / 180); // metres in a degree north, and in one east
   const clamp = (v, low, high) => Math.min(high, Math.max(low, v));
 
   // A route is one leg, or several where it leaves Pennsylvania. Miles run on from one leg to the next.
   // Walked backward, it starts from the other end.
   function route(trail, feet, backward = false) {
     let end = 0;
+    const KX = wide(trail.north ?? 41); // as the scripts measured it, so that the miles of the places fit
     const turn = (list) => (backward ? [...list].reverse() : list);
     const legs = turn(trail.legs.map((miles, i) => {
       let height = 0;
@@ -19,7 +20,7 @@ window.measure = (() => {
       end += miles;
       return { from, to: end, line, reach, heights };
     });
-    return { legs, miles: end };
+    return { legs, miles: end, KX };
   }
 
   const legAt = ({ legs }, mile) => legs.find((leg) => mile <= leg.to) ?? legs[legs.length - 1];
@@ -41,7 +42,7 @@ window.measure = (() => {
 
   // The mile closest to a place, and how many metres away it is. Some trails come back close to themselves, or walk
   // the same path twice. There, `near`, the mile someone was at a moment ago, decides which of the two it is.
-  function mileAt({ legs, miles }, [lon, lat], near = null, loop = false) {
+  function mileAt({ legs, miles, KX = wide(41) }, [lon, lat], near = null, loop = false) {
     let best = { metres: Infinity, mile: 0 }, least = Infinity;
     const jump = (mile) => {
       if (near === null) return 0;
@@ -63,6 +64,7 @@ window.measure = (() => {
 
   // The closest place on any of some lines, and how many metres away it is.
   function nearest(lines, [lon, lat]) {
+    const KX = wide(lat);
     let best = { metres: Infinity, spot: null };
     for (const line of lines) {
       for (let n = 1; n < line.length; n++) {
@@ -74,9 +76,9 @@ window.measure = (() => {
     }
     return best;
   }
-  const metresBetween = (a, b) => Math.hypot((a[0] - b[0]) * KX, (a[1] - b[1]) * KY);
+  const metresBetween = (a, b) => Math.hypot((a[0] - b[0]) * wide(a[1]), (a[1] - b[1]) * KY);
   // Which way one place lies from another: 0 is north, 90 is east.
-  const bearing = (a, b) => ((Math.atan2((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) * 180) / Math.PI + 360) % 360;
+  const bearing = (a, b) => ((Math.atan2((b[0] - a[0]) * wide(a[1]), (b[1] - a[1]) * KY) * 180) / Math.PI + 360) % 360;
 
   // The part of the route between two miles, as one line for each leg it touches.
   const between = (route, from, to) => route.legs.filter((leg) => leg.to > from && leg.from < to).map((leg) => {

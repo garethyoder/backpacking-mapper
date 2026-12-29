@@ -181,8 +181,8 @@ test("a star makes a trail or a place a favorite", async ({ page }) => {
   await expect(rows).toHaveText([/Loyalsock Trail/]);
   expect(await page.evaluate(() => [...app.state.shown])).toEqual(["loyalsock"]);
   await page.getByLabel("Favorites only").uncheck();
-  await expect(rows).toHaveCount(29);
-  expect(await page.evaluate(() => app.state.shown.size)).toBe(29);
+  await expect(rows).toHaveCount(await page.evaluate(() => TRAIL_DATA.trails.length));
+  expect(await page.evaluate(() => app.state.shown.size)).toBe(await page.evaluate(() => TRAIL_DATA.trails.length));
   await rows.filter({ hasText: "Loyalsock Trail" }).click();
   await expect(page.locator("#trail-star .star")).toHaveAttribute("aria-pressed", "true");
   await page.getByText(/^Shelters and campsites/).click();

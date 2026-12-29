@@ -2,8 +2,8 @@
 
     python scripts/build_towns.py
 
-From the US Census Bureau's gazetteer, which is public domain: every city, borough and town in Pennsylvania, and a few
-large cities close to it. Needs only Python itself.
+From the US Census Bureau's gazetteer, which is public domain: every city, borough and town in Pennsylvania, and some
+cities in the states around it. Needs only Python itself.
 """
 import json
 import re
@@ -12,9 +12,11 @@ import urllib.request
 from common import CACHE, DATA
 
 URL = "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/2025_gaz_place_%s.txt"
-NEARBY = {"36": ["New York", "Buffalo", "Rochester", "Syracuse", "Binghamton", "Ithaca", "Elmira", "Corning", "Jamestown", "Olean"],
-          "34": ["Newark", "Trenton", "Camden"], "24": ["Baltimore", "Hagerstown", "Frederick", "Cumberland"], "11": ["Washington"],
-          "39": ["Cleveland", "Akron", "Youngstown", "Columbus"], "10": ["Wilmington"], "54": ["Morgantown", "Wheeling"]}
+# Where a town in Pennsylvania has the same name, that one wins, so towns such as Kingston or Athens are left out here.
+NEARBY = {"36": ["New York", "Buffalo", "Rochester", "Syracuse", "Binghamton", "Ithaca", "Elmira", "Corning", "Jamestown", "Olean",
+                 "Albany", "Schenectady", "Saratoga Springs", "Lake Placid", "Poughkeepsie", "Plattsburgh", "Glens Falls", "Cortland", "Hornell", "Watertown"],
+          "34": ["Newark", "Trenton", "Camden", "Paterson", "Morristown", "Atlantic City", "Vineland"], "24": ["Baltimore", "Hagerstown", "Frederick", "Cumberland", "Annapolis", "Rockville", "Frostburg", "Thurmont", "Hancock"], "11": ["Washington"],
+          "39": ["Cleveland", "Akron", "Youngstown", "Columbus", "Cincinnati", "Toledo", "Chillicothe", "Portsmouth", "Ironton", "Logan", "Zanesville"], "10": ["Wilmington"], "54": ["Morgantown", "Wheeling", "Elkins", "Charleston", "Marlinton", "Richwood", "Summersville"]}
 
 
 def places(state):
@@ -35,7 +37,7 @@ def main():
     for state in [*NEARBY, "42"]:
         best = {}
         for place in places(state):
-            kind = re.search(r" (city|borough|town|municipality)( \(balance\))?$", place["NAME"])
+            kind = re.search(r" (city|borough|town|village|municipality)( \(balance\))?$", place["NAME"])
             if not kind:
                 continue
             name, size = place["NAME"][:kind.start()], int(place["ALAND"])

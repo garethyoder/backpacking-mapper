@@ -4,7 +4,7 @@ What Backpacking Mapper has to do, for whom, and how far along each part is. Thi
 or changed requirement goes in here as it comes up. [README.md](README.md) explains how to use the map, and
 [AGENTS.md](AGENTS.md) how to work on it.
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 ## The problem
 
@@ -16,7 +16,7 @@ someone is, and work without service. Listing an app in a store costs more than 
 
 ## Who it is for
 
-People who plan and walk backpacking trips in Pennsylvania. They plan at home on a computer, and carry an iPhone or
+People who plan and walk backpacking trips in Pennsylvania and the states around it. They plan at home on a computer, and carry an iPhone or
 an Android phone on the trail.
 
 ## Goals
@@ -33,7 +33,7 @@ an Android phone on the trail.
 ## Not part of it
 
 - A paid listing in an app store (P2).
-- Trails outside Pennsylvania. Of a trail that crosses the state line, only the Pennsylvania part is mapped.
+- Trails outside Pennsylvania and the six states around it.
 - Replacing an official map. The water ratings are estimates, and rules and closures change.
 
 ## Requirements
@@ -79,6 +79,8 @@ The wording follows the original requests. M1 is the first version of the map, f
 | --- | --- | --- | --- |
 | T1 | Side trails, connectors and alternates are on the map, in the color of the blazes that they really have, or else in a lighter shade | Built | 2026-12-27 |
 | T2 | The main trail is pronounced, so that it is clear which line is the main trail | Built | 2026-12-27 |
+| T3 | The backpacking trails of the states around Pennsylvania are on the map too, with their side trails and connectors | Built | 2026-12-28 |
+| T4 | Trails that branch off a side trail or connector are on the map as well, so that people can put together shorter routes | Built | 2026-12-28 |
 
 ### Phone app
 
@@ -165,6 +167,7 @@ The wording follows the original requests. M1 is the first version of the map, f
 | D6 | AWS SAM sets up everything in AWS | Built | 2026-12-27 |
 | D7 | There are two environments in AWS, `test` and `prod` | Built | 2026-12-27 |
 | D8 | The owner gets a warning if `test` costs more than 10 cents | Built | 2026-12-28 |
+| D9 | Notes in a file say where the trail data comes from and how to refresh it | Built | 2026-12-28 |
 
 ## Done when
 
@@ -198,6 +201,8 @@ Open `index.html` and go through this before a change counts as done:
 | G5 | Click the star of a trail and of a campsite, then *Favorites only* | The list and the map have only that trail, and *My trips* lists the campsite |
 | T1 | Pick the Loyalsock Trail and click a thin line | It has the color of its blazes, or is gray and dashed, and says its name, length, blazes and miles |
 | T2 | Pick any trail | It is the widest line, with a dark edge, and the other trails turn pale |
+| T3 | Choose *Maryland* under *State*, and pick the Catoctin Trail | Only Maryland's trails are listed, and its page has a chart, water, camps, parking and side trails |
+| T4 | On the same page, open *Paths off the side trails* | Each says which side trail it branches off, and a click shows them on the map |
 
 ### On a real phone
 
@@ -320,9 +325,21 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - The email with a code is the same for a new account and a new password. Its sender is Amazon's address, because one of our
   own needs a domain (A8).
 - The 10 cents are for each month. A first email comes at 5 cents. For `prod` it is $1 (D8).
+- Pennsylvania's trails keep their own data, and each other state has a file of its own. So a refresh of one state cannot move the
+  miles of a trip in another (T3, D9).
+- A trail through several states has an entry for each state or region, such as *Appalachian Trail (Maryland)* (T3).
+- A wilderness without an official main trail has the outside of its network of paths as the main route (T3).
+- Side trails go two steps out from a main trail, and up to 5 miles from it (T4).
+- Where nobody has checked a new trail's camping rules, its page says so and tells people to ask (T3).
+- The list has a choice of state, and the map starts with all of them (T3).
 
 ## Limits
 
+- The new trails have no notices, phone numbers or preferred direction yet, and the camping rules of 27 of them are not checked.
+  Their pages say so. DATA.md lists what is missing (T3).
+- Only Pennsylvania's list of polluted streams is on the map, and the water ratings were set with Pennsylvania's stream gauges
+  (T3).
+- The map shows the shorter routes, but it cannot add up a loop over several trails for you (T4).
 - The water ratings are estimates, and in a drought even a reliable stream can stop. Most springs, taps and wells have no
   rating, because no source has one (M13).
 - The search knows only what the map knows. It cannot answer questions about dogs, swimming, crowds or permits (M19).
@@ -343,7 +360,7 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - On an iPhone, maps saved in Safari do not carry over to the app (O1, H3).
 - The $0 plan covers 1 million requests and 100 GB a month, about 15,000 new visitors. If it stays above that, AWS may
   slow the map down, but it sends no bill (P4).
-- The blazes are known for 253 of 713 side trails. The East Fork Trail and the South Link Trail, near the Susquehannock
+- In Pennsylvania, the blazes are known for 253 of 713 side trails. The East Fork Trail and the South Link Trail, near the Susquehannock
   Trail System, are missing because no public map has them (T1).
 
 ## Still open
@@ -392,3 +409,4 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-28 | M21 added: the popularity of each trail, and the order of the list |
 | 2026-12-28 | M21 changed: the popularity was a place, such as "1 of 28". Now it is stars out of five |
 | 2026-12-28 | M21 changed: the stars had a line of their own. Now they are under the miles, at the right |
+| 2026-12-28 | T3, T4 and D9 added: the states around Pennsylvania, trails off the side trails, and notes for a refresh. "Not part of it" was everything outside Pennsylvania |

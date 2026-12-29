@@ -141,7 +141,7 @@ test("the settings are in one menu, which sends the map to a phone", async ({ pa
 test("side trails wear their blazes, and the settings can hide them", async ({ page }) => {
   const errors = await open(page, { id: "loyalsock" });
   await page.locator("summary", { hasText: "Side trails and connectors" }).click();
-  await page.locator("#trail-body li button", { hasText: "Canyon Vista Trail" }).click();
+  await page.locator("#trail-body li button", { hasText: /^Canyon Vista Trail/ }).click();
   await expect(page.locator(".maplibregl-popup.point")).toContainText("Blue blazes");
   const seen = () => page.evaluate(() => app.map.getLayoutProperty("sides", "visibility"));
   expect(await seen()).toBe("visible");
@@ -206,6 +206,7 @@ test("a trip is planned on a computer, with a right-click and from the list of c
 test("a goal on the map opens its trip and can be removed there, and a second click on a tab leads to its first page", async ({ page }) => {
   const errors = await open(page, { id: null }), days = page.locator("#plan .day h3"), box = page.locator(".maplibregl-popup.point");
   await page.locator("#list").getByRole("button", { name: /^Old Loggers Path/ }).click();
+  await spotOf(page, 16); // a goal that is set while the map still moves there would stop it
   await page.evaluate(() => { for (const mile of [9, 16]) { app.plan.menu(measure.spotAt(app.page.routeOf("old-loggers"), mile)); document.querySelector(".menu .main").click(); } });
   const [x, y] = await spotOf(page, 16);
   await page.mouse.click(x, y - 24);

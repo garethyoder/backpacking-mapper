@@ -8,7 +8,7 @@
   const { trips } = window;
   const $ = (id) => document.getElementById(id);
   const phone = matchMedia("(max-width: 900px), (pointer: coarse)");
-  const PA = [[-80.6, 39.65], [-74.6, 42.35]];
+  const HOME = [[-84.6, 38.1], [-71.8, 44.5]]; // Pennsylvania and the states around it
   // On the map of the whole state every trail has a color of its own. Half of them are blazed orange, so in their real
   // colors they could not be told apart there. Once a trail is chosen, or close up, they all wear their blazes.
   const COLORS = ["#c2185b", "#d84315", "#6a1b9a", "#1565c0", "#a3480b", "#00695c", "#ad1f1f", "#4527a0"];
@@ -22,7 +22,7 @@
   trails.forEach((t, i) => {
     t.color = COLORS[i % COLORS.length];
     t.blaze = window.GUIDE.trails[t.id].blaze;
-    t.paint = paint(t.blaze);
+    t.paint = paint(t.blaze) ?? { line: "#87948b", ink: "#4b5a52", pale: false, second: "" }; // gray, as side trails without a known color
     t.bounds = boundsOf(t.lines);
   });
   const BLAZED_FROM = 10, blazed = () => Boolean(state.selected) || map.getZoom() >= BLAZED_FROM;
@@ -125,7 +125,7 @@
   const whenReady = (what) => { if (ready) what(); else map.once("style.load", what); };
   try {
     map = new maplibregl.Map({
-      container: "map", bounds: PA, fitBoundsOptions: { padding: phone.matches ? 24 : { top: 24, bottom: 24, left: 40, right: 70 } }, maxPitch: 80, maxZoom: 17, minZoom: 5,
+      container: "map", bounds: HOME, fitBoundsOptions: { padding: phone.matches ? 24 : { top: 24, bottom: 24, left: 40, right: 70 } }, maxPitch: 80, maxZoom: 17, minZoom: 4,
       attributionControl: { compact: true },
       style: {
         version: 8,
@@ -476,7 +476,7 @@
   function set3d(on) {
     flight.end();
     showTerrain(on);
-    moveTo(state.stretch ? boundsOf(state.stretch) : state.selected ? byId.get(state.selected).bounds : PA);
+    moveTo(state.stretch ? boundsOf(state.stretch) : state.selected ? byId.get(state.selected).bounds : $("state").value ? boundsOf(listed().flatMap((t) => t.lines)) : HOME);
   }
   function showTerrain(on) {
     state.is3d = on;
@@ -535,7 +535,7 @@
       if (!tell) return;
       page.follow(mile);
       callOut(crossing ? null : mile);
-      $("flight-text").textContent = crossing ? "Skipping: outside PA" : `Mile ${mile.toFixed(1)}, ${Math.round(heightAt(route, mile)).toLocaleString("en-US")} ft`;
+      $("flight-text").textContent = crossing ? "Skipping: not on this map" : `Mile ${mile.toFixed(1)}, ${Math.round(heightAt(route, mile)).toLocaleString("en-US")} ft`;
     },
     onEnd() {
       document.body.classList.remove("flying");
@@ -588,7 +588,9 @@
     row.setAttribute("aria-label", row.title);
     return row;
   }
-  const listed = () => ranked.filter((t) => !($("hide-limited").checked && t.limited) && !($("favorites").checked && !trips.likesTrail(t.id)));
+  const isIn = (t, id) => (t.states ?? ["PA"]).includes(id);
+  $("state").append(new Option("All states", ""), ...Object.entries(window.STATES).filter(([id]) => trails.some((t) => isIn(t, id))).map(([id, name]) => new Option(name, id)));
+  const listed = () => ranked.filter((t) => (!$("state").value || isIn(t, $("state").value)) && !($("hide-limited").checked && t.limited) && !($("favorites").checked && !trips.likesTrail(t.id)));
   // Trails that leave the list leave the map as well, and those that come back to it show again.
   let sifted = new Set(trails);
   function sift() {
@@ -859,6 +861,12 @@
   $("search").addEventListener("input", () => { drawList(); clearTimeout(typing); typing = setTimeout(search, 250); });
   $("search").addEventListener("keydown", (e) => { if (e.key === "Enter") { clearTimeout(typing); search(); if (phone.matches) e.target.blur(); } });
   showExamples();
+  $("state").addEventListener("change", () => {
+    if (state.selected) select(null);
+    sift(); search(); redraw();
+    const some = listed();
+    if (some.length) moveTo(boundsOf(some.flatMap((t) => t.lines)));
+  });
   for (const id of ["hide-limited", "favorites"]) $(id).addEventListener("change", () => { sift(); search(); redraw(); });
   $("all").addEventListener("click", () => { const { asked, rows } = answers(); state.shown = new Set((asked ? rows : listed()).map(({ id }) => id)); drawList(); redraw(); });
   $("none").addEventListener("click", () => { state.shown.clear(); select(null); });
@@ -878,13 +886,13 @@
     pointPopup.remove();
     pointPopup.options.anchor = anchor; // or wherever there is room
     const el = document.createElement("div"), [main, ...rest] = [...s.meets].sort((a, b) => (b[0] === state.selected) - (a[0] === state.selected) || state.shown.has(b[0]) - state.shown.has(a[0]));
-    const where = ([id, ...miles]) => (miles.length ? `${id === main[0] ? "Meets the main trail" : `Meets the ${byId.get(id).name}`} at mile ${list(miles.map((mile) => page.mileOn(id, mile)).sort((a, b) => a - b).map((mile) => mile.toFixed(1).replace(".0", "")))}.` : `Belongs to the ${byId.get(id).name}.`);
+    const where = ([id, ...miles]) => (miles.length ? `${id === main[0] ? "Meets the main trail" : `Meets the ${byId.get(id).name}`} at mile ${list(miles.map((mile) => page.mileOn(id, mile)).sort((a, b) => a - b).map((mile) => mile.toFixed(1).replace(".0", "")))}.` : s.via ? `Branches off the ${s.via}, near the ${byId.get(id).name}.` : `Belongs to the ${byId.get(id).name}.`);
     const color = h("p", "", "rate"), told = say(s.blaze);
     color.append(swatch(s.blaze), h("span", `${told[0].toUpperCase()}${told.slice(1)}${s.by === "own" ? ", like the other side trails here" : s.by ? `, according to ${SAYS[s.by]}` : ""}.`));
     const report = h("button", "Report a problem", "link report"), last = h("p", "");
     report.addEventListener("click", () => askReport({ id: main[0], at: main[1] === undefined ? null : Number(page.mileOn(main[0], main[1]).toFixed(1)), point: { layer: "side", kind: "Side trail", name: s.name, at } }));
     last.append(report);
-    el.append(h("b", page.sideName(s)), h("p", `Side trail of the ${byId.get(main[0]).name}, ${page.long(s.miles)}`, "kind"), color, h("p", [main, ...rest].map(where).join(" "), "far"), ...(s.note ? [h("p", s.note, "note")] : []), last);
+    el.append(h("b", page.sideName(s)), h("p", `${s.via ? "Path off a side trail" : "Side trail"} of the ${byId.get(main[0]).name}, ${page.long(s.miles)}`, "kind"), color, h("p", [main, ...rest].map(where).join(" "), "far"), ...(s.note ? [h("p", s.note, "note")] : []), last);
     pointPopup.setLngLat(at).setDOMContent(el).addTo(map);
     openSide = [s, at];
     pickOut(s);
