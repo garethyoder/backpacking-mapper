@@ -149,6 +149,10 @@ Resources:
       AccountRecoverySetting: { RecoveryMechanisms: [{ Name: verified_email, Priority: 1 }] }
       # A long password is better than one with odd characters in it.
       Policies: { PasswordPolicy: { MinimumLength: 10, RequireLowercase: false, RequireUppercase: false, RequireNumbers: false, RequireSymbols: false } }
+  # Who may remove a comment. The owner's account is put in here by hand, because it is nobody's business who that is.
+  Owner:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref People, GroupName: owner, Description: May remove ratings and comments }
   # The map itself, as the one that asks people to sign in. It is public, so it has no secret. It proves with PKCE that the
   # sign-in is its own.
   Map:
@@ -209,10 +213,16 @@ Resources:
     DeletionPolicy: !If [IsProd, Retain, Delete]
     UpdateReplacePolicy: !If [IsProd, Retain, Delete]
     Properties:
-      AttributeDefinitions: [{ AttributeName: pk, AttributeType: S }, { AttributeName: sk, AttributeType: S }]
+      AttributeDefinitions: [{ AttributeName: pk, AttributeType: S }, { AttributeName: sk, AttributeType: S }, { AttributeName: trail, AttributeType: S }, { AttributeName: posted, AttributeType: N }]
       KeySchema: [{ AttributeName: pk, KeyType: HASH }, { AttributeName: sk, KeyType: RANGE }]
       BillingMode: PROVISIONED
-      ProvisionedThroughput: { ReadCapacityUnits: !If [IsProd, 20, 5], WriteCapacityUnits: !If [IsProd, 20, 5] }
+      ProvisionedThroughput: { ReadCapacityUnits: !If [IsProd, 14, 3], WriteCapacityUnits: !If [IsProd, 14, 3] }
+      # The ratings and comments that everyone can see, by trail. Both environments together stay within the free 25.
+      GlobalSecondaryIndexes:
+        - IndexName: Reviews
+          KeySchema: [{ AttributeName: trail, KeyType: HASH }, { AttributeName: posted, KeyType: RANGE }]
+          Projection: { ProjectionType: ALL }
+          ProvisionedThroughput: { ReadCapacityUnits: !If [IsProd, 6, 2], WriteCapacityUnits: !If [IsProd, 6, 2] }
       TimeToLiveSpecification: { AttributeName: expires, Enabled: true }
       DeletionProtectionEnabled: !If [IsProd, true, false]
       PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: !If [IsProd, true, false] }
@@ -229,12 +239,13 @@ Resources:
       Environment: { Variables: { TABLE: !Ref Table, POOL: !Ref People, CLIENT: !Ref Map } }
       Policies:
         - Statement:
-            - { Effect: Allow, Action: ["dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:BatchWriteItem"], Resource: !GetAtt Table.Arn }
+            - { Effect: Allow, Action: ["dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:BatchWriteItem"], Resource: !GetAtt Table.Arn }
+            - { Effect: Allow, Action: ["dynamodb:Query", "dynamodb:Scan"], Resource: !Sub "${Table.Arn}/index/Reviews" }
             - { Effect: Allow, Action: "cognito-idp:AdminDeleteUser", Resource: !GetAtt People.Arn }
       FunctionUrlConfig:
         AuthType: NONE
-        # Any page may ask, but only with a sign-in, which no other page has.
-        Cors: { AllowOrigins: ["*"], AllowMethods: [POST, DELETE], AllowHeaders: [authorization, content-type], MaxAge: 86400 }
+        # Any page may ask. Without a sign-in, which no other page has, it gets only what is public.
+        Cors: { AllowOrigins: ["*"], AllowMethods: [GET, POST, DELETE], AllowHeaders: [authorization, content-type], MaxAge: 86400 }
 
   # Says yes or no to each new account. AWS sends 50 emails a day for free and no more, so more people than that could not get
   # their code anyway.

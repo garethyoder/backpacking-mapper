@@ -206,7 +206,7 @@ window.ask = (() => {
   // What someone has walked or likes.
   rule("(?:that |which )?(?:(?:i|we)(?: have|'ve)? )?(?:haven'?t|have not|not|never)(?: yet)? (?:walked|done|hiked|completed|been on)(?: yet| before)?|new to me", () => ({ text: "not walked yet", fits: (f, { walked }) => !walked.has(f.id), why: () => "Not walked yet" }));
   rule("(?:that |which )?(?:i|we)(?: have|'ve)? (?:already )?(?:walked|done|hiked|completed)|already (?:walked|done|hiked)", () => ({ text: "walked", fits: (f, { walked }) => walked.has(f.id), why: () => "Walked" }));
-  rule("(?:of |from )?(?:my |our )?(?:favou?rites?|starred)", () => ({ text: "favorites", fits: (f, { favorites }) => favorites.has(f.id), why: () => "Favorite" }));
+  rule("(?:of |from )?(?:my |our )?(?:favou?rites?|starred|hearted)", () => ({ text: "favorites", fits: (f, { favorites }) => favorites.has(f.id), why: () => "Favorite" }));
 
   // ---------- reading a question ----------
   // Words that say nothing about a trail.

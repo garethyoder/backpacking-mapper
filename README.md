@@ -19,8 +19,11 @@ working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each vers
   trip", "near Scranton with waterfalls". The list and the map keep only the trails that fit, and the list says why. It
   understands miles, days, loops, difficulty, climbing, water, camping, road walks, sights, towns and parts of the state,
   and it works without service. It is a set of rules, not an AI service, and your questions stay on your device.
-- **The most popular trail is first in the list,** and each one has up to five stars for its popularity. Nobody counts the
-  hikers, so the stars say how often people read about a trail on Wikipedia. They do not say how good it is.
+- **The most popular trail is first in the list.** Nobody counts the hikers, so this goes by how often people read about a
+  trail on Wikipedia. Up to five stars show it. They do not say how good the trail is.
+- **Ratings** from hikers, such as 4.3 of 5, take the place of those stars once five people have rated a trail. Their comments are
+  on the trail's page from the first one on. They need the accounts, so a copy of the map without those has no ratings.
+- **Filters**, under the search box, opens to show only overnight trails or only your favorites, and to show or hide all trails.
 - **Every trail has a direction**: the way most people walk it, or the one its club or a guidebook
   describes. *Reverse* turns the trail around, and then its miles, climb, chart and markers all count from
   the other end.
@@ -41,7 +44,9 @@ working on the code. [CHANGELOG.md](CHANGELOG.md) says what changed in each vers
 - **Mark a trip as completed** when you are back. The map fills in the day and the miles, and you can correct them. *My
   trips* adds up your miles, and the trail shows when you walked it. *Undo* takes it back, and *Walk it again* makes a new
   trip with the same goals.
-- **A star** makes a trail or a place a favorite. *Favorites only*, above the list, leaves the other trails off the map.
+- **Rate the trail** with one to five stars once a trip is completed, and write some comments. They are saved with the trip.
+  With an account, *Post for other hikers* shows them to everyone, without your name. *Stop showing it* takes them back.
+- **A heart** makes a trail or a place a favorite. *Favorites only*, in the *Filters*, leaves the other trails off the map.
 - **Settings**, in the upper right, has the map layers, points of interest, and dark mode. On a computer it also has *Send
   to phone*, which shows a QR code to scan. On a phone it has *Share* instead, which sends the map's link to someone.
 - **Dark mode** follows your device until you switch it on or off in the settings.

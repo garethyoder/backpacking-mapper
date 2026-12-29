@@ -38,7 +38,7 @@ for (const [name, engine] of SIZES) {
       await page.evaluate(() => {
         trips.likePlace(POINT_DATA.points.reduce((a, b) => ((b.name ?? "").length > (a.name ?? "").length ? b : a)), true);
         store.write("markers", [{ id: "1", at: [-76.9, 41.5], name: "A blowdown that takes some time to get around on the left", date: 1 }]);
-        trips.save(trips.make("mid-state", { id: "0", name: "From the Maryland line to New York with everybody", date: "2026-05-01", finished: { date: "2026-06-04", miles: 319.4 } }));
+        trips.save(trips.make("mid-state", { id: "0", name: "From the Maryland line to New York with everybody", date: "2026-05-01", finished: { date: "2026-06-04", miles: 319.4 }, review: { stars: 4, text: "Long" } }));
       });
       for (const tab of ["trails", "plan", "all trips", "completed", "saved", "walk"]) {
         await page.evaluate((t) => {
@@ -51,7 +51,7 @@ for (const [name, engine] of SIZES) {
         const bad = await page.evaluate(() => {
           const found = [], seen = (el) => el.getClientRects().length > 0;
           if (document.documentElement.scrollWidth > innerWidth) found.push("the page is wider than the screen");
-          for (const b of document.querySelectorAll("#tabs button, .tab button:not(.grip), .field input, #walk-tools button, #walk-top button, .save button, .starts button, .star")) {
+          for (const b of document.querySelectorAll("#tabs button, .tab button:not(.grip), .field input, #walk-tools button, #walk-top button, .save button, .starts button, .heart, .rating label")) {
             const r = b.getBoundingClientRect();
             if (!seen(b)) continue;
             if (r.height < 39.5) found.push(`${b.textContent} is only ${r.height} high`);

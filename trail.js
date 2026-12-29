@@ -1,6 +1,6 @@
 "use strict";
 // One trail's page in the side panel, and its elevation chart. app.js owns the map and is told what to show.
-window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPick, onSection, onTurn, onHover, onGo, onPoint, onSide, onFly, backward = [], saveBox = () => null, goalButton = () => null, planButton = () => null }) {
+window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPick, onSection, onTurn, onHover, onGo, onPoint, onSide, onFly, backward = [], saveBox = () => null, goalButton = () => null, planButton = () => null, ratings = () => null }) {
   const { names, phones, trails: profiles } = window.PROFILE_DATA;
   const { read, trails: guides } = window.GUIDE;
   const { say, swatch, list: words } = window.blazes;
@@ -328,7 +328,7 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
       saveBox(now.trail.id, whole() ? null : [now.from, now.to].map((mile) => Math.round(turnMile(now.trail.id, mile) * 100) / 100).sort((a, b) => a - b)),
       g.alerts && h("section", { className: "alert" }, h("h3", {}, "Notices"), g.alerts.map((a) => h("p", {}, h("b", {}, `${a.when}. `), note(a.text), " ", link("Source", a.link))), h("p", { className: "small" }, `Read on ${read}. Check for newer ones before you go.`)),
       t.limited && !now.guide.allow?.["*"] && h("p", { className: "alert" }, "Few legal places to camp. Plan each night before you go."),
-      direction(), numbers(), facts(), water(), camping(), beds(), parking(), food(), roads(), connections(), sideTrails(), sights(), planning(), byMile(),
+      direction(), numbers(), facts(), ratings(now.trail.id), water(), camping(), beds(), parking(), food(), roads(), connections(), sideTrails(), sights(), planning(), byMile(),
       h("p", { className: "small" }, `Miles are measured along the line on this map, so they can differ from guidebooks and trail signs. Trail notes are from the trails’ own pages, read on ${read}. For planning only: carry a current official map.`),
     ].flat().filter(Boolean));
   }

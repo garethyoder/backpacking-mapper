@@ -14,8 +14,8 @@ const NONE = { trips: 0, favorites: 0, markers: 0, hikes: 0, updated: 0 };
 const POINTS = [[-76.9, 41.5, 1500, 1000, 1], [-76.901, 41.501, 1510, 61000], [-76.902, 41.502, null, 121000]];
 const goal = { id: "g1", at: [-76.9, 41.5], mile: 3.2, metres: 12, name: "Spring", done: true }, marker = { id: "m1", at: [-77, 41], name: "View <b>", date: 5 };
 const hike = { id: "h1", trail: "old-loggers", name: "Old Loggers Path", practice: false, start: 1000, end: 121000, ...hikes.sum(POINTS), points: POINTS };
-const trip = { id: "t1", trail: "old-loggers", name: "June <i>", date: "2027-06-12", note: "Two\ncars", back: true, start: { at: [-76.9, 41.5], mile: 1 }, goals: [goal], finished: null, changed: 1000 };
-const past = { ...trip, id: "t2", name: "", finished: { date: "2026-10-04", miles: 26.8 } };
+const trip = { id: "t1", trail: "old-loggers", name: "June <i>", date: "2027-06-12", note: "Two\ncars", back: true, start: { at: [-76.9, 41.5], mile: 1 }, goals: [goal], finished: null, review: null, changed: 1000 };
+const past = { ...trip, id: "t2", name: "", finished: { date: "2026-10-04", miles: 26.8 }, review: { stars: 4, text: "Good water.\nMud <b>", posted: { stars: 4, text: "Good water." } } };
 const favorites = { trails: ["loyalsock"], places: [{ id: "camp -76.9 41.5 Camp", layer: "camp", kind: "Campsite", name: "Camp", at: [-76.9, 41.5], date: 7 }] };
 
 test("what is saved in a file comes back on an empty device", async () => {
@@ -33,6 +33,12 @@ test("what is saved in a file comes back on an empty device", async () => {
   assert.deepEqual(big.get("h1"), hike);
   assert.deepEqual(await backup.open(made), NONE);
   for (const [key, value] of Object.entries(kept)) assert.deepEqual(store.read(key), value);
+});
+
+test("a damaged rating is left out, and a long comment is cut", async () => {
+  wipe();
+  await backup.open(ours({ trips: [6, 0, 2.5, "3", null].map((stars, i) => ({ ...past, id: `r${i}`, review: { stars, text: "x" } })).concat({ ...past, id: "ok", review: { stars: 1, text: "x".repeat(3000), posted: { stars: 9 }, more: 1 } }) }));
+  assert.deepEqual(trips.all().map(({ review }) => review), [null, null, null, null, null, { stars: 1, text: "x".repeat(2000), posted: null }]);
 });
 
 test("a trip that is here already changes only if the one in the file is newer", async () => {

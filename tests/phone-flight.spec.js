@@ -43,6 +43,6 @@ test("the settings work during a flight on a phone, and everything goes back to 
   await page.click("#flight-end");
   await expect(page.locator("#trail #profile")).toBeVisible();
   await expect(page.locator("#callouts div")).toHaveCount(0);
-  expect(await page.evaluate(() => [document.getElementById("height").value, app.map.getPadding().bottom])).toEqual(["1.5", 0]);
+  expect(await page.evaluate(() => [document.getElementById("height").value, app.map.getPadding().bottom])).toEqual(["2.5", 0]);
   expect(errors).toEqual([]);
 });

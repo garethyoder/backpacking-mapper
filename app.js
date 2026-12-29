@@ -215,20 +215,19 @@
   // Mile markers, arrowheads and the names of side trails are drawn when the map first needs them.
   map.on("styleimagemissing", ({ id }) => {
     const [what, color, ...words] = id.split(" "), text = words.join(" ");
-    if (!["way", "mile", "post", "goal", "pin", "star", "side"].includes(what)) return;
+    if (!["way", "mile", "post", "goal", "pin", "heart", "side"].includes(what)) return;
     const canvas = document.createElement("canvas"), c = canvas.getContext("2d");
     if (what === "way") {
       canvas.width = canvas.height = 44;
       c.beginPath(); c.moveTo(8, 6); c.lineTo(38, 22); c.lineTo(8, 38); c.lineTo(15, 22); c.closePath();
       c.lineJoin = "round"; c.strokeStyle = "#fff"; c.lineWidth = 7; c.stroke();
       c.fillStyle = color; c.fill();
-    } else if (what === "pin" || what === "star") {
+    } else if (what === "pin" || what === "heart") {
       canvas.width = 52; canvas.height = 64;
       c.beginPath(); c.arc(26, 25, 21, Math.PI * 0.8, Math.PI * 0.2); c.lineTo(26, 61); c.closePath();
       c.fillStyle = color; c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 4; c.lineJoin = "round"; c.stroke();
-      c.beginPath();
-      if (what === "pin") c.arc(26, 24, 8, 0, 7); else for (let i = 0; i < 10; i++) c.lineTo(26 + Math.sin((i * Math.PI) / 5) * (i % 2 ? 5.5 : 13), 25 - Math.cos((i * Math.PI) / 5) * (i % 2 ? 5.5 : 13));
-      c.fillStyle = "#fff"; c.fill();
+      c.fillStyle = "#fff";
+      if (what === "pin") { c.beginPath(); c.arc(26, 24, 8, 0, 7); c.fill(); } else { c.translate(12, 13); c.scale(1.17, 1.17); c.fill(new Path2D("M12 20.5l-1.3-1.2C5.9 15 3 12.3 3 8.9 3 6.2 5.1 4.1 7.8 4.1c1.6 0 3.1.7 4.2 1.9 1.1-1.2 2.6-1.9 4.2-1.9 2.7 0 4.8 2.1 4.8 4.8 0 3.4-2.9 6.1-7.7 10.4z")); }
     } else if (what === "goal") {
       c.font = "700 26px system-ui, sans-serif";
       canvas.width = Math.ceil(c.measureText(text).width) + 28; canvas.height = 72;
@@ -501,7 +500,7 @@
 
   // ---------- flyover ----------
   // How much higher than in reality the hills are. A flight has a height of its own, and both keep what someone chooses.
-  const lifts = { view: 1.5, flight: 2.5 };
+  const lifts = { view: 2.5, flight: 2.5 };
   function setLift(v) {
     $("height").value = v;
     $("height-out").textContent = `${v}×`;
@@ -588,6 +587,11 @@
     row.setAttribute("aria-label", row.title);
     return row;
   }
+  // What hikers gave a trail, as a number, once enough of them have rated it. Until then, how popular it is, in stars.
+  function rating(trail) {
+    const one = window.reviews.of(trail.id);
+    return one?.enough ? window.el("small", { className: "rank", title: `${one.average} of 5, from ${one.from}` }, `Rated ${one.average}`) : popularity(trail);
+  }
   const listed = () => ranked.filter((t) => !($("hide-limited").checked && t.limited) && !($("favorites").checked && !trips.likesTrail(t.id)));
   // Trails that leave the list leave the map as well, and those that come back to it show again.
   let sifted = new Set(trails);
@@ -596,7 +600,7 @@
     for (const t of trails) if (!now.has(t)) { if (t.id !== state.selected) state.shown.delete(t.id); } else if (!sifted.has(t)) state.shown.add(t.id);
     sifted = now;
   }
-  const star = ({ id, name }) => window.el.star(name, () => trips.likesTrail(id), (yes) => trips.likeTrail(id, yes));
+  const heart = ({ id, name }) => window.el.heart(name, () => trips.likesTrail(id), (yes) => trips.likeTrail(id, yes));
   // The search box takes questions too: ask.js. While there is one, the map shows only the trails that answer it. `unticked` has
   // what someone had taken off the map before that.
   const answers = () => window.ask.answer($("search").value, listed().map((t) => t.id), { walked: new Set(trips.completed().map((trip) => trip.trail)), favorites: new Set(trips.favorites().trails) });
@@ -640,8 +644,8 @@
   }
   function drawList() {
     const walked = new Set(trips.completed().map((trip) => trip.trail)), found = answers(), rows = found.rows.map(({ id }) => byId.get(id)), told = new Map(found.rows.map((row) => [row.id, row]));
-    drawAnswer(found);
     $("sorted-first").hidden = found.asked; // the best answer to a question comes first instead
+    drawAnswer(found);
     swatches.clear();
     window.el.put($("list"), rows.map((t) => {
       const li = document.createElement("li");
@@ -659,20 +663,22 @@
       li.querySelector("b span").textContent = t.name;
       li.querySelector(".mi").textContent = `${t.miles.match(/^[\d.]+\+?( to \d+)?/)[0]} mi`;
       li.querySelector(".where").textContent = t.where;
-      li.querySelector(".where").after(popularity(t));
+      li.querySelector(".where").after(rating(t));
       const { why, misses } = told.get(t.id);
       if (why.length) li.querySelector(".open").append(window.el("small", { className: "why" }, why.join(" · ")));
       if (misses.length) li.querySelector(".open").append(window.el("small", { className: "why" }, `Misses: ${misses.join(", ")}`));
       if (walked.has(t.id)) li.querySelector(".open").append(window.el("small", { className: "walked" }, "✓ Walked"));
       li.querySelector(".open").addEventListener("click", () => select(t.id, true));
-      li.append(star(t));
+      li.append(heart(t));
       return li;
     }));
     const none = $("favorites").checked && !trips.favorites().trails.length;
-    if (!rows.length) $("list").replaceChildren(window.el("li", { className: "empty" }, none ? "You have no favorites yet. The star beside a trail makes it one." : found.asked ? "No trail has all of that. Try it with one wish less." : "No trail matches that search."));
+    if (!rows.length) $("list").replaceChildren(window.el("li", { className: "empty" }, none ? "You have no favorites yet. The heart beside a trail makes it one." : found.asked ? "No trail has all of that. Try it with one wish less." : "No trail matches that search."));
   }
-  let boxStar = null; // the star in the box about a place
-  trips.watch((typing) => { if (typing) return; boxStar?.draw(); if ($("favorites").checked) { sift(); redraw(); } search(); });
+  window.reviews.watch(() => drawList());
+  $("sorted-until").hidden = !window.reviews.able; // without accounts nobody can rate a trail for others
+  let boxHeart = null; // the heart in the box about a place
+  trips.watch((typing) => { if (typing) return; boxHeart?.draw(); if ($("favorites").checked) { sift(); redraw(); } search(); });
 
   const page = window.trailPage({
     points, sides, kinds: POINTS, levels: LEVELS, levelOf,
@@ -680,6 +686,7 @@
     saveBox: (id, part) => phone.matches && window.offline.box(id, part, page.turnMile),
     goalButton: (p, id) => hooks.goal(p, id),
     planButton: (id) => hooks.trip(id),
+    ratings: (id) => window.reviews.box(id),
     icon: (p) => ICONS[iconOf(p)].icon,
     onPick: (id) => select(id, Boolean(id)),
     onSection: (lines) => { flight.end(); state.stretch = lines; redraw(); drawChosen(); moveTo(lines ? boundsOf(lines) : byId.get(state.selected).bounds); },
@@ -859,7 +866,10 @@
   $("search").addEventListener("input", () => { drawList(); clearTimeout(typing); typing = setTimeout(search, 250); });
   $("search").addEventListener("keydown", (e) => { if (e.key === "Enter") { clearTimeout(typing); search(); if (phone.matches) e.target.blur(); } });
   showExamples();
-  for (const id of ["hide-limited", "favorites"]) $(id).addEventListener("change", () => { sift(); search(); redraw(); });
+  for (const id of ["hide-limited", "favorites"]) $(id).addEventListener("change", () => { sift(); search(); redraw(); countFilters(); });
+  // Closed, the filters still say that some are on. A browser can bring back the ticks of the last visit.
+  function countFilters() { const on = ["hide-limited", "favorites"].filter((id) => $(id).checked).length; $("filters-on").textContent = on ? `(${on} on)` : ""; }
+  countFilters();
   $("all").addEventListener("click", () => { const { asked, rows } = answers(); state.shown = new Set((asked ? rows : listed()).map(({ id }) => id)); drawList(); redraw(); });
   $("none").addEventListener("click", () => { state.shown.clear(); select(null); });
   $("toggle-panel").addEventListener("click", () => setPanel(!listOpen));
@@ -917,8 +927,8 @@
     q(".go").hidden = p.layer !== "parking";
     q(".report").addEventListener("click", () => askReport({ id, at: mile === null ? null : Number(mile), point: p }));
     q("a").href = `https://www.google.com/maps/dir/?api=1&destination=${p.at[1]},${p.at[0]}`;
-    boxStar = window.el.star(p.name || p.kind, () => trips.likesPlace(p), (yes) => trips.likePlace(p, yes), "Favorite");
-    q(".acts").prepend(...[hooks.goal(p, id), boxStar].filter(Boolean));
+    boxHeart = window.el.heart(p.name || p.kind, () => trips.likesPlace(p), (yes) => trips.likePlace(p, yes), "Favorite");
+    q(".acts").prepend(...[hooks.goal(p, id), boxHeart].filter(Boolean));
     pointPopup.options.anchor = undefined;
     pointPopup.setLngLat(p.at).setDOMContent(el).addTo(map);
     openPoint = p;
@@ -988,5 +998,5 @@
 
   setPanel(!phone.matches);
   drawList();
-  window.app = { map, page, state, trails, byId, points, phone, calm, hooks, flight, select, goTo, moveTo, setPanel, set3d, boundsOf, whenReady, placeLabels, placeChart, showPoint, pick, bringIn, star, turnOn, shape, collection, pointPopup, levels: LEVELS, levelOf, icon: (p) => ICONS[iconOf(p)].icon };
+  window.app = { popularity, map, page, state, trails, byId, points, phone, calm, hooks, flight, select, goTo, moveTo, setPanel, set3d, boundsOf, whenReady, placeLabels, placeChart, showPoint, pick, bringIn, heart, turnOn, shape, collection, pointPopup, levels: LEVELS, levelOf, icon: (p) => ICONS[iconOf(p)].icon };
 }

@@ -32,12 +32,14 @@
       <label class="search"><span class="sr">Find a trail, or ask for one</span>
         <input id="search" type="search" placeholder="Find a trail or place" autocomplete="off" enterkeyhint="search" aria-describedby="answer"></label>
       <p id="answer" role="status" hidden></p>
-      <div class="row">
-        <label class="check"><input id="hide-limited" type="checkbox"> Overnight trails only</label>
-        <label class="check"><input id="favorites" type="checkbox"> Favorites only</label>
-        <span><button id="all" class="link">Show all</button> <button id="none" class="link">Hide all</button></span>
-      </div>
-      <p id="sorted"><span id="sorted-first">Most popular first. </span>Stars: readers on Wikipedia.</p>
+      <details id="filters"><summary>Filters <span id="filters-on"></span></summary>
+        <div class="row">
+          <label class="check"><input id="hide-limited" type="checkbox"> Overnight trails only</label>
+          <label class="check"><input id="favorites" type="checkbox"> Favorites only</label>
+          <span><button id="all" class="link">Show all</button> <button id="none" class="link">Hide all</button></span>
+        </div>
+      </details>
+      <p id="sorted"><span id="sorted-first">Most popular first. </span>Stars: readers on Wikipedia<span id="sorted-until">, until 5 hikers have rated a trail</span>.</p>
     </header>
     <ul id="list"></ul>
     <footer>Routes, places and heights from © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, USGS,
@@ -48,8 +50,9 @@
   <article id="trail" aria-labelledby="trail-name" hidden>
     <header>
       <div class="row"><button id="back" class="link">‹ All trails</button> <button id="report-page" class="link">Report a problem</button></div>
-      <div class="title"><h2 id="trail-name"></h2><span id="trail-star"></span></div>
+      <div class="title"><h2 id="trail-name"></h2><span id="trail-heart"></span></div>
       <p id="trail-where"></p>
+      <p id="trail-rating"></p>
       <p id="trail-walked"></p>
       <button id="chart-show" class="link">Show elevation chart</button>
     </header>
@@ -65,8 +68,8 @@
     <section id="layers" aria-label="3D view">
       <button id="mode" aria-pressed="false">3D view</button>
       <div id="controls-3d" hidden>
-        <label>Height <output id="height-out">1.5×</output>
-          <input id="height" type="range" min="1" max="4" step="0.5" value="1.5"></label>
+        <label>Height <output id="height-out">2.5×</output>
+          <input id="height" type="range" min="1" max="4" step="0.5" value="2.5"></label>
         <button id="orbit" aria-pressed="false">Circle around</button>
       </div>
     </section>
@@ -176,6 +179,8 @@
   <p>The map data belongs to its sources and has their terms. Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> is under the Open Database License. We do not control the sites that this map links to.</p>
   <h3>Accounts</h3>
   <p>An account is free and optional. You have to be 13 or older. Keep your password to yourself, and do not use the account to harm the map or other people. We can close an account that does, and we can limit or end accounts. Keep a file of what matters to you: “Download my things” makes one.</p>
+  <h3>Ratings and comments</h3>
+  <p>Rate only trails that you have walked, and write what is true as far as you know. No insults, no advertising, nothing illegal, and nothing private about you or others. What you post stays yours, and you allow this map to show it. We can remove anything, and several reports hide a comment. Comments are from other hikers and can be wrong, so do not rely on them for your safety.</p>
   <h3>Reports and changes</h3>
   <p>Reports and requests you send are public. Send only what is true as far as you know, and nothing private. These terms can change, and the date at the top shows when they last did.</p>
   <div class="row"><button class="shut">Close</button></div>
@@ -185,9 +190,9 @@
   <p class="small">Last changed December 28, 2026</p>
   <p>This map has no ads and no tracking, and you do not need an account. Without one, the people who make it do not receive anything you save in it. They never receive your location.</p>
   <h3>What stays on your device</h3>
-  <p>Your settings, trips with their dates and notes, favorites, markers, recorded hikes and saved maps are kept in this browser or app. Without an account they are nowhere else. To remove them, delete them in the app, or clear this site’s data in your browser. Goals from before version 0.10.0 became trips. A copy of those goals stays until you clear this site’s data.</p>
+  <p>Your settings, trips with their dates and notes, what you think of the trails you walked, favorites, markers, recorded hikes and saved maps are kept in this browser or app. Without an account they are nowhere else. To remove them, delete them in the app, or clear this site’s data in your browser. The last ratings of all trails are kept too, for when there is no service. Goals from before version 0.10.0 became trips. A copy of those goals stays until you clear this site’s data.</p>
   <h3>If you make an account</h3>
-  <p>Amazon Web Services keeps your email address and your password for us, in the United States. We cannot see the password. Your trips with their dates, notes and goals, your favorites and your markers are kept there too, so that all your devices have them. We use them for nothing else, and give them to nobody. We can technically look at them, but do so only to fix a problem or if the law requires it. Hikes and saved maps are never sent.</p>
+  <p>Amazon Web Services keeps your email address and your password for us, in the United States. We cannot see the password. Your trips with their dates, notes and goals, your stars and comments for the trails you walked, your favorites and your markers are kept there too, so that all your devices have them. Except for what you post, we use them for nothing else, and give them to nobody. We can technically look at them, but do so only to fix a problem or if the law requires it. Hikes and saved maps are never sent.</p>
   <p>We use your email address only for codes, such as for a new password. The sign-in page belongs to Amazon and sets cookies that it needs to work. The map itself sets none.</p>
   <p>“Download my things” in the settings gives you all of it as a file. “Delete my account” removes your address and everything in the account at once. Backups are gone after 35 days at the latest. Accounts are for people of 13 or older. If you know of a younger child with one, please tell us, and we delete it.</p>
   <h3>Your location</h3>
@@ -199,7 +204,8 @@
     <li><b>Links</b> open other sites, which have their own policies. Driving directions send Google Maps the place you want to go to.</li>
   </ul>
   <h3>What you choose to share</h3>
-  <p>A problem report becomes public on GitHub under your account there, with the trail, the place and what you wrote. So does a feature request, with what you wrote and the version of the map. Nothing is sent until you send it on GitHub. <i>Share</i> in the settings passes only the address of this map to the app you pick. A hike leaves your phone only if you share its file, which shows where you walked and when. “Save my things” puts your trips with their dates and notes, your favorites, your markers and all of your hikes in one file, so choose with care who gets it.</p>
+  <p>With an account, you can post your stars and comments about a trail that you walked. Everyone can then see them, with the month of your walk and without your name or email address. So do not write anything private. You can stop showing them at any time, and they go when you delete the trip or your account. If you report a comment, we keep a code that stands for your account, so that each person counts once.</p>
+  <p>A problem report becomes public on GitHub under your account there, with the trail, the place and what you wrote. So does a feature request, with what you wrote and the version of the map. Nothing is sent until you send it on GitHub. <i>Share</i> in the settings passes only the address of this map to the app you pick. A hike leaves your phone only if you share its file, which shows where you walked and when. “Save my things” puts your trips with their dates and notes, your stars and comments, your favorites, your markers and all of your hikes in one file, so choose with care who gets it.</p>
   <h3>Questions and changes</h3>
   <p>Ask on <a href="https://github.com/garethyoder/backpacking-mapper/issues" target="_blank" rel="noopener">this map’s page on GitHub</a>. Questions there are public. If this policy changes, so does the date at the top.</p>
   <div class="row"><button class="shut">Close</button></div>
@@ -252,6 +258,7 @@
 <script src="ahead.js"></script>
 <script src="store.js"></script>
 <script src="trips.js"></script>
+<script src="reviews.js"></script>
 <script src="offline.js"></script>
 <script src="backup.js"></script>
 <script src="install.js"></script>

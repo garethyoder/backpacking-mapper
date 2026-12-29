@@ -12,7 +12,9 @@ window.trips = (() => {
 
   // ---------- trips ----------
   // The miles are those of the data files, which run the trail's preferred way. `back` is for a trip that goes the other way.
-  const make = (trail, more) => ({ id: newId(), trail, name: "", date: "", note: "", back: false, start: null, goals: [], finished: null, ...more });
+  const make = (trail, more) => ({ id: newId(), trail, name: "", date: "", note: "", back: false, start: null, goals: [], finished: null, review: null, ...more });
+  // `review` is what someone thinks of the trail once they have walked it: { stars: 1 to 5, text, posted }.
+  // `posted` is what other hikers see of that, or null.
   // Before version 0.10.0 a trail had one trip, without a name.
   const fromOld = (old, turned) => Object.entries(old).filter(([, trip]) => trip.start || trip.goals.length)
     .map(([trail, { start, goals }]) => ({ ...make(trail, { start, goals, back: turned.includes(trail) }), changed: Date.now() }));

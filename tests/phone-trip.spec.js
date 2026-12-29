@@ -156,6 +156,45 @@ test("a trip is completed, corrected, taken back and walked again", async ({ pag
   expect(errors).toEqual([]);
 });
 
+test("a completed trip gets stars, and then comments", async ({ page }) => {
+  const errors = await open(page), plan = page.locator("#plan"), stars = (n) => plan.getByRole("radio", { name: n === 1 ? "1 star" : `${n} stars` });
+  await goals(page, 8, 18);
+  await tab(page, "plan");
+  await expect(plan).not.toContainText("Rate this trail");
+  await plan.getByRole("button", { name: "Mark as completed" }).click();
+  await expect(plan).toContainText("Rate this trail");
+  await expect(plan.getByLabel("Comments")).toHaveCount(0);
+  await stars(3).click();
+  await expect(stars(3)).toBeChecked();
+  await stars(3).press("ArrowRight");
+  await expect(stars(4)).toBeChecked();
+  await expect(stars(4)).toBeFocused();
+  await plan.getByLabel("Comments").fill("Good water.\nMud <b>");
+  await stars(5).click();
+  await stars(4).click();
+  await expect(plan.getByLabel("Comments")).toHaveValue("Good water.\nMud <b>");
+  await page.waitForFunction(() => app.map.loaded());
+  await page.reload();
+  await page.waitForFunction(() => window.app?.walker);
+  await page.evaluate(() => app.select("old-loggers"));
+  await expect(page.locator("#trail-walked")).toContainText("Your rating: 4.0");
+  await expect(page.locator("#trail-rating")).toHaveText(/^Popularity/); // no accounts here, so no ratings of others
+  await tab(page, "plan");
+  await plan.locator(".trips").last().getByRole("button", { name: /Your rating: 4\.0/ }).click();
+  await expect(plan.getByLabel("Comments")).toHaveValue("Good water.\nMud <b>");
+  await expect(plan).toContainText("Other hikers do not see this.");
+  // Taking the trip back does not lose what was written.
+  await plan.getByRole("button", { name: "Undo" }).click();
+  await expect(plan).not.toContainText("Rate this trail");
+  await plan.getByRole("button", { name: "Mark as completed" }).click();
+  await expect(stars(4)).toBeChecked();
+  await plan.getByRole("button", { name: "Remove rating" }).click();
+  await plan.getByRole("button", { name: "Really remove it?" }).click();
+  await expect(plan.getByLabel("Comments")).toHaveCount(0);
+  await expect(plan.locator(".rating :checked")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 test("goals from before version 0.10.0 are a trip after the update", async ({ page }) => {
   const errors = await open(page, { id: null });
   await page.evaluate(() => {
@@ -173,29 +212,32 @@ test("goals from before version 0.10.0 are a trip after the update", async ({ pa
   expect(errors).toEqual([]);
 });
 
-test("a star makes a trail or a place a favorite", async ({ page }) => {
+test("a heart makes a trail or a place a favorite", async ({ page }) => {
   const errors = await open(page, { id: null }), rows = page.locator("#list li .open");
   await tab(page, "trails");
   await page.getByRole("button", { name: "Favorite: Loyalsock Trail" }).click();
+  await expect(page.getByLabel("Favorites only")).toBeHidden();
+  await page.getByText("Filters").click();
   await page.getByLabel("Favorites only").check();
+  await expect(page.locator("#filters summary")).toHaveText("Filters (1 on)");
   await expect(rows).toHaveText([/Loyalsock Trail/]);
   expect(await page.evaluate(() => [...app.state.shown])).toEqual(["loyalsock"]);
   await page.getByLabel("Favorites only").uncheck();
   await expect(rows).toHaveCount(29);
   expect(await page.evaluate(() => app.state.shown.size)).toBe(29);
   await rows.filter({ hasText: "Loyalsock Trail" }).click();
-  await expect(page.locator("#trail-star .star")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#trail-heart .heart")).toHaveAttribute("aria-pressed", "true");
   await page.getByText(/^Shelters and campsites/).click();
   const camp = page.locator("#trail-body .places .place").first(), name = await camp.locator("b").textContent();
   await camp.click();
-  await page.locator(".maplibregl-popup .star").click();
-  await expect(page.locator(".maplibregl-popup .star")).toHaveAttribute("aria-pressed", "true");
+  await page.locator(".maplibregl-popup .heart").click();
+  await expect(page.locator(".maplibregl-popup .heart")).toHaveAttribute("aria-pressed", "true");
   await tab(page, "saved");
   const place = page.locator("#saved .thing", { hasText: name });
   await place.getByRole("button", { name: "Show" }).click();
   await expect(page.locator(".maplibregl-popup")).toContainText(name);
   await place.getByRole("button", { name: "Remove" }).click();
   await expect(place).toHaveCount(0);
-  await expect(page.locator(".maplibregl-popup .star")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator(".maplibregl-popup .heart")).toHaveAttribute("aria-pressed", "false");
   expect(errors).toEqual([]);
 });

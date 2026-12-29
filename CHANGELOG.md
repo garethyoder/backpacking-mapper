@@ -9,6 +9,19 @@ list of trails. Versions are major.minor.patch, as in [Semantic Versioning](http
 
 0 as the first number means that it has not been tried on real phones yet.
 
+## 0.17.0 - 2026-12-29
+
+### Added
+- Rate a trail with one to five stars after you mark a trip as completed. Then you can write comments
+- With an account, you can post both for other hikers. They see them without your name, and you can take them back
+- Once five hikers have rated a trail, the list and its page show their rating, as a number such as 4.3. Until then they show the
+  stars for its popularity. The page also has the hikers' comments, and you can report one
+
+### Changed
+- *Filters*, under the search box, opens *Overnight trails only*, *Favorites only*, *Show all* and *Hide all*
+- 3D view starts with a height of 2.5, as the flyover does
+- Favorites are hearts now, in the list, on a trail's page, at a place and on the map
+
 ## 0.15.0 - 2026-12-28
 
 ### Added

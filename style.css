@@ -4,14 +4,14 @@
   --ink: #1d2a24; --soft: #58675f; --paper: #fbfaf5; --field: #fff; --line: #d9dbd0; --hair: #ebece4; --edge: #aab3a9;
   --on: #1f5a41; --fill: #1f5a41; --warn: #fff0cf; --halo: #fff; --ground: #dfe5da;
   --w4: #0b3a75; --w3: #1f66b5; --w2: #4a8fd8; --w1: #7fb2e8; --shelter: #8a4310; --camp: #2f9160; --road: #56625b; --bad: #6a736d;
-  --yes: #2e8b57; --limited: #d9a21b; --no: #a3341f; --ask: #b9bfb4; --plain: #87948b; --star: #c27a00;
+  --yes: #2e8b57; --limited: #d9a21b; --no: #a3341f; --ask: #b9bfb4; --plain: #87948b; --star: #b06f00; --heart: #c2255c;
 }
 :root[data-look=dark] {
   color-scheme: dark;
   --ink: #e4eae3; --soft: #a5b2a9; --paper: #18201c; --field: #232d28; --line: #36433c; --hair: #2a352f; --edge: #5d6c63;
   --on: #84cfa8; --fill: #28704f; --warn: #46380f; --halo: #101613; --ground: #1c2621;
   --w4: #cfe3fb; --w3: #8fbdf0; --w2: #5b97dc; --w1: #4273ad; --shelter: #d98a4e; --camp: #4fb884; --road: #9aa8a0; --bad: #a5b2a9;
-  --yes: #3a9d67; --limited: #d9a21b; --no: #e0705a; --ask: #7c877f; --plain: #93a199; --star: #f0b63c;
+  --yes: #3a9d67; --limited: #d9a21b; --no: #e0705a; --ask: #7c877f; --plain: #93a199; --star: #f0b63c; --heart: #ff7d9c;
 }
 * { box-sizing: border-box; min-width: 0; }
 [hidden] { display: none !important; }
@@ -67,20 +67,25 @@ input[type=range] { accent-color: var(--on); width: 100%; }
 #list b { font-weight: 600; }
 #list i { display: inline-block; width: 16px; height: 5px; border-radius: 3px; margin-right: 8px; vertical-align: middle; box-shadow: 0 0 0 1px var(--edge); }
 #list small { color: var(--soft); font-size: 13px; }
-/* The stars are under the miles, and "Walked" is under the stars. */
+/* The rating is under the miles, and "Walked" is under the rating. */
 #list .mi { justify-self: end; }
 #list .where { grid-area: 2 / 1; }
 #list .rank { grid-area: 2 / 2; justify-self: end; white-space: nowrap; }
 #list .open .walked { grid-area: 3 / 2; justify-self: end; }
 #list .open:has(.walked) .where { grid-row-end: span 2; }
 #list .open .why { grid-column: 1 / -1; color: var(--on); }
-#list .stars { color: var(--on); font-size: 14px; }
+#list .rank { color: var(--on); font-weight: 600; }
+#list .stars { font-size: 14px; font-weight: 400; }
 #sorted { margin: 8px 0 0; color: var(--soft); font-size: 13px; }
+#filters { margin-top: 6px; font-size: 14px; }
+#filters summary { min-height: 32px; line-height: 32px; font-weight: 600; }
+#filters .row { margin-top: 0; }
+#filters-on { color: var(--on); }
 .walked, #list .walked { color: var(--on); font-weight: 600; }
-.star { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; background: none; }
-:is(.star, .link.star) svg { width: 21px; height: 21px; fill: none; stroke: var(--soft); stroke-width: 1.7; stroke-linejoin: round; }
-:is(.star, .link.star)[aria-pressed=true] svg { fill: var(--star); stroke: var(--star); }
-.link.star { display: inline-flex; align-items: center; gap: 4px; width: auto; min-height: 0; padding: 6px 2px; }
+.heart { display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 0; background: none; }
+:is(.heart, .link.heart) svg { width: 21px; height: 21px; fill: none; stroke: var(--soft); stroke-width: 1.7; stroke-linejoin: round; }
+:is(.heart, .link.heart)[aria-pressed=true] svg { fill: var(--heart); stroke: var(--heart); }
+.link.heart { display: inline-flex; align-items: center; gap: 4px; width: auto; min-height: 0; padding: 6px 2px; }
 #list .empty { display: block; padding: 20px 16px; color: var(--soft); }
 .pull { display: none; }
 #browse footer { padding: 8px 16px 6px; font-size: 11px; line-height: 1.4; color: var(--soft); border-top: 1px solid var(--line); }
@@ -91,8 +96,10 @@ input[type=range] { accent-color: var(--on); width: 100%; }
 #trail h2 .line { margin: 0 11px 4px 3px; }
 #trail h3 { font-size: 15px; margin: 0; }
 .title { display: flex; justify-content: space-between; align-items: start; gap: 6px; }
-.title .star { margin: -10px -10px -10px 0; }
-#trail-where, #trail-walked { margin: 4px 0 0; color: var(--soft); font-size: 14px; }
+.title .heart { margin: -10px -10px -10px 0; }
+#trail-where, #trail-rating, #trail-walked { margin: 4px 0 0; color: var(--soft); font-size: 14px; }
+#trail-rating b { color: var(--ink); }
+#trail-rating .stars { color: var(--on); font-size: inherit; }
 #trail-walked { margin: 0; }
 #trail-walked .link { padding: 4px 0 0; }
 #trail-body { flex: 1; overflow-y: auto; padding: 12px 16px 24px; font-size: 14px; overflow-wrap: anywhere; }
@@ -117,6 +124,8 @@ input[type=range] { accent-color: var(--on); width: 100%; }
 .group { border-top: 1px solid var(--line); }
 .group summary { padding: 11px 0; font-weight: 600; }
 .group[open] { padding-bottom: 6px; }
+.comments section { border-top: 1px solid var(--hair); padding: 8px 0 2px; }
+.comments .said { white-space: pre-line; overflow-wrap: anywhere; }
 #trail-body .levels, #trail-body .places, #trail-body .lands { list-style: none; padding: 0; }
 #trail-body .levels li { display: grid; grid-template-columns: 22px 28px minmax(0, 1fr); gap: 8px; align-items: center; padding: 3px 0; }
 #trail-body .levels b { text-align: right; }
@@ -171,6 +180,13 @@ body:not([data-tab=trails]) :is(#browse, #trail) { display: none; }
 .card { border: 1px solid var(--line); border-radius: 8px; margin-bottom: 12px; padding: 4px 12px 8px; background: var(--field); }
 .card h3 { margin-top: 8px; }
 .card p:last-child { margin: 0; }
+/* Stars for a trail that someone has walked. The real buttons are under the stars, so that the keyboard works. */
+.rating { display: flex; margin: 0 0 4px -10px; padding: 0; border: 0; }
+.rating legend { padding: 0 0 0 10px; font-size: 14px; font-weight: 600; }
+.rating label { position: relative; display: grid; place-items: center; width: 44px; height: 44px; font-size: 30px; line-height: 1; color: var(--edge); cursor: pointer; }
+.rating .on { color: var(--star); }
+.rating input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.rating label:has(:focus-visible) { outline: 3px solid #2f7de1; outline-offset: -2px; border-radius: 6px; }
 .day.done { opacity: 0.65; }
 .day h3 { margin-top: 4px; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 10px; }

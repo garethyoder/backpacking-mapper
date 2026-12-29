@@ -3,7 +3,7 @@
 // are places on the ground, so turning the trail around does not move them. What a trip is, and keeping it, is in trips.js.
 window.planner = function ({ app, say, others, onChange }) {
   const { map, page, phone, state, trails, byId, shape, collection, pointPopup } = app;
-  const { ahead, store, measure, trips, el: h } = window, { button, twice } = h, { tell, live } = h.news(), $ = (id) => document.getElementById(id);
+  const { ahead, store, measure, trips, reviews, el: h } = window, { button, twice } = h, { tell, live } = h.news(), $ = (id) => document.getElementById(id);
   const markers = () => store.read("markers", []);
   const mi = (v) => v.toFixed(1).replace(".0", ""), count = (n, one) => `${n} ${one}${n === 1 ? "" : "s"}`, big = (text) => text[0].toUpperCase() + text.slice(1);
   const newId = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -101,7 +101,7 @@ window.planner = function ({ app, say, others, onChange }) {
     if (!change(id, { finished: { date: end < now ? end : now, miles: Number(miles.toFixed(1)) } })) return;
     show(id);
     $("plan").scrollTop = 0;
-    say("Completed. Correct the day or the miles if they are off.");
+    say("Completed. Correct the day or the miles if they are off, and rate the trail.");
   }
   function again(trip) {
     const next = trips.again(trip);
@@ -142,20 +142,23 @@ window.planner = function ({ app, say, others, onChange }) {
     const made = button("", () => { const trip = trips.current(trail); if (trip) show(trip.id); else create(trail); }, "trip");
     return live(made, () => { made.textContent = trips.current(trail) ? "My trip" : "Plan a trip"; });
   }
-  // The star beside its name, and when someone walked it.
+  const rated = ({ review: { stars } }) => `Your rating: ${stars.toFixed(1)}`;
+  // The heart beside its name, and when someone walked it.
   function head() {
     const trail = byId.get(state.selected), walks = trail ? trips.completed(trail.id) : [];
-    h.put($("trail-star"), trail && app.star(trail));
-    h.put($("trail-walked"), walks.length > 0 && button(`✓ Walked ${walks.length > 1 ? `${walks.length} times, last on ` : ""}${written(walks[0].finished.date)}`, () => show(walks[0].id), "link walked"));
+    h.put($("trail-heart"), trail && app.heart(trail));
+    h.put($("trail-walked"), walks.length > 0 && button(`✓ Walked ${walks.length > 1 ? `${walks.length} times, last on ` : ""}${written(walks[0].finished.date)}`, () => show(walks[0].id), "link walked"), walks[0]?.review && ` ${rated(walks[0])}`);
+    const one = trail && reviews.of(trail.id);
+    if (trail) $("trail-rating").replaceChildren(...(one?.enough ? ["Rated ", h("b", {}, one.average), ` by hikers, from ${one.from}`] : ["Popularity: ", app.popularity(trail), " (readers on Wikipedia)"]));
   }
 
   // ---------- on the map ----------
   const popup = new maplibregl.Popup({ className: "point", maxWidth: "270px", offset: 12, closeOnClick: true });
   function draw() {
     const trip = shown(), goals = trip ? days(trip).list : [], taken = new Set(goals.map(({ goal }) => String(goal.at)));
-    const stars = trips.favorites().places.map((one) => ({ id: one.id, at: trips.placeOf(one)?.at ?? one.at })).filter(({ at }) => !taken.has(String(at)));
+    const hearts = trips.favorites().places.map((one) => ({ id: one.id, at: trips.placeOf(one)?.at ?? one.at })).filter(({ at }) => !taken.has(String(at)));
     app.whenReady(() => map.getSource("mine").setData(collection([
-      ...stars.map(({ id, at }) => shape("Point", at, { favorite: id, icon: "star #a35f00" })),
+      ...hearts.map(({ id, at }) => shape("Point", at, { favorite: id, icon: "heart #c2255c" })),
       ...markers().map((m) => shape("Point", m.at, { marker: m.id, icon: "pin #b3261e" })),
       ...goals.map(({ goal, n }) => shape("Point", goal.at, { goal: goal.id, trip: trip.id, icon: `goal ${goal.done || trip.finished ? "#6a736d" : "#1d2a24"} Day ${n}` })),
     ])));
@@ -219,7 +222,7 @@ window.planner = function ({ app, say, others, onChange }) {
     const row = (trip) => {
       const { days: n, miles } = size(trip), made = button("", () => show(trip.id), "place"), own = byId.get(trip.trail);
       const told = trip.finished ? `${written(trip.finished.date)}: ${mi(trip.finished.miles)} miles` : `${trip.date ? `${written(trip.date)}: ` : ""}${trip.goals.length ? `${count(n, "day")}, ${mi(miles)} miles` : "no goals yet"}`;
-      made.append(h("span", {}, h("b", {}, trip.name || own.name), trip.name && h("small", {}, own.name), h("small", {}, big(told))));
+      made.append(h("span", {}, h("b", {}, trip.name || own.name), trip.name && h("small", {}, own.name), h("small", {}, big(told)), trip.finished && trip.review && h("small", {}, rated(trip))));
       return h("li", {}, made);
     };
     const start = trail ? button(`New trip: ${trail.name}`, () => create(trail.id), "main big")
@@ -257,6 +260,27 @@ window.planner = function ({ app, say, others, onChange }) {
     return h("label", { className: "field" }, label, made);
   }
   const dated = (keep) => (day) => { if (!day || day > "1900") keep(day); }; // while someone types a year, it begins with 0002
+  // Stars for a trail, after it was walked. With them comes room for a comment.
+  function reviewCard({ id, review }) {
+    const write = (more, typing) => change(id, { review: { stars: 0, text: "", posted: null, ...trips.get(id)?.review, ...more } }, typing), foot = h("div");
+    const post = (posted) => { if (write({ posted })) { say(posted ? "Posted. Other hikers can see it once your device has a connection." : "Other hikers no longer see it."); reviews.refresh(); } };
+    // What is typed goes to others only with a button, so that nobody reads half a sentence.
+    function fill() {
+      const { stars, text, posted } = trips.get(id)?.review ?? {}, now = { stars, text: text?.trim() }, same = posted?.stars === now.stars && posted?.text === now.text;
+      if (!stars) return;
+      const small = (words) => h("p", { className: "small" }, words), remove = twice("Remove rating", "Really remove it?", () => { if (change(id, { review: null }) && posted) reviews.refresh(); });
+      if (!reviews.able) return foot.replaceChildren(small("Other hikers do not see this."), h("p", { className: "acts" }, remove));
+      if (!reviews.signedIn()) return foot.replaceChildren(small("This is saved with your trip. Sign in to show it to other hikers."), h("p", { className: "acts" }, button("Sign in", () => window.account.signIn(), "link"), remove));
+      foot.replaceChildren(small(same ? "Other hikers can see this, with the month of your walk and without your name." : posted ? "Other hikers still see what you posted before." : "Only you can see this so far. Others see it without your name, with the month of your walk."),
+        ...(same ? [] : [button(posted ? "Post changes" : "Post for other hikers", () => post(now), "main")]),
+        h("p", { className: "acts" }, ...(posted ? [button("Stop showing it", () => post(null), "link")] : []), remove));
+    }
+    fill();
+    return h("section", { className: "card" }, h("h3", {}, "Rate this trail"),
+      h.stars(review ? "Your stars" : "How did you like it?", review?.stars ?? 0, (stars) => { if (!write({ stars })) render(); }),
+      review && field("Comments", { rows: 4, maxLength: 2000, value: review.text, placeholder: "What was good, what was hard, what to know before you go" }, (text) => { write({ text }, true); fill(); }, "textarea"),
+      foot);
+  }
   function tripPage(trip) {
     const { id, finished, start } = trip, trail = byId.get(trip.trail), { list, from } = days(trip), done = list.length > 0 && list.every(({ goal }) => goal.done), rows = h("div"), way = page.wayOf(trip.trail, trip.back);
     const type = (more) => change(id, more, true), fill = () => rows.replaceChildren(...dayRows(trips.get(id) ?? trip));
@@ -269,6 +293,7 @@ window.planner = function ({ app, say, others, onChange }) {
         h("div", { className: "fields" }, field("Last day", { type: "date", value: finished.date }, dated((date) => { if (date) correct({ date }); })),
           field("Miles", { type: "number", min: 0, step: 0.1, inputMode: "decimal", value: finished.miles }, (miles) => { if (Number(miles) > 0) correct({ miles: Number(miles) }); })),
         h("p", { className: "acts" }, button("Walk it again", () => again(trips.get(id)), "link"), button("Undo", () => { if (change(id, { finished: null })) show(id); }, "link"))),
+      finished && reviewCard(trip),
       !finished && done && h("section", { className: "card" }, h("p", {}, h("b", {}, "You have reached every goal of this trip.")), button("Mark as completed", () => complete(id), "main")),
       h("div", { className: "fields" }, field("Name", { type: "text", maxLength: 60, value: trip.name, placeholder: "With the kids" }, (name) => type({ name: name.trim() })),
         field("First day", { type: "date", value: trip.date }, dated((date) => { type({ date }); fill(); }))),
@@ -306,6 +331,7 @@ window.planner = function ({ app, say, others, onChange }) {
     align(); draw(); onChange();
   }
   trips.watch(changed);
+  reviews.watch(head);
   // The map can be open in two windows.
   addEventListener("storage", (e) => { if (e.key === null || ["mapper-my-trips", "mapper-favorites", "mapper-markers"].includes(e.key)) trips.tell(); });
 

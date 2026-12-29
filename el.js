@@ -19,15 +19,24 @@ window.el.twice = (text, sure, what) => {
   }, "link");
   return made;
 };
-// A star that makes something a favorite. `on` says whether it is one now, and `set` changes that. Whoever hears of a change that
+// A heart that makes something a favorite. `on` says whether it is one now, and `set` changes that. Whoever hears of a change that
 // was made elsewhere can call draw().
-window.el.star = (name, on, set, words = "") => {
-  const draw = () => made.setAttribute("aria-pressed", on()), made = Object.assign(window.el.button(words, () => { set(!on()); draw(); }, words ? "link star" : "star"), { draw });
-  made.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1-5.4-3-5.4 3 1.1-6.1-4.5-4.3 6.1-.8z"/></svg>');
+window.el.heart = (name, on, set, words = "") => {
+  const draw = () => made.setAttribute("aria-pressed", on()), made = Object.assign(window.el.button(words, () => { set(!on()); draw(); }, words ? "link heart" : "heart"), { draw });
+  made.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5l-1.3-1.2C5.9 15 3 12.3 3 8.9 3 6.2 5.1 4.1 7.8 4.1c1.6 0 3.1.7 4.2 1.9 1.1-1.2 2.6-1.9 4.2-1.9 2.7 0 4.8 2.1 4.8 4.8 0 3.4-2.9 6.1-7.7 10.4z"/></svg>');
   made.setAttribute("aria-label", `Favorite: ${name}`);
   if (!words) made.title = "Favorite";
   draw();
   return made;
+};
+// Five stars to choose from, as one group for the keyboard and for screen readers. `now` is how many are chosen, or 0.
+window.el.stars = (question, now, choose) => {
+  const { el } = window, name = `stars-${Math.random().toString(36).slice(2)}`;
+  return el("fieldset", { className: "rating" }, el("legend", {}, question), [1, 2, 3, 4, 5].map((n) => {
+    const one = el("input", { type: "radio", name, value: n, checked: n === now, ariaLabel: `${n} ${n === 1 ? "star" : "stars"}` });
+    one.addEventListener("change", () => choose(n));
+    return el("label", { className: n <= now ? "on" : "" }, one, el("span", { ariaHidden: "true" }, n <= now ? "★" : "☆"));
+  }));
 };
 // Puts new pieces in a box. Someone who uses the keyboard keeps their place in it.
 window.el.put = (box, ...kids) => {

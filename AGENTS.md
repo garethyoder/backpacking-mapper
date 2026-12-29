@@ -52,6 +52,7 @@ are ordinary scripts that share `window`, so their order in `index.html` matters
 | `trips.js` | What a trip and a favorite are, and keeping them. No page code, so that `npm test` can check it |
 | `plan.js`, `record.js`, `practice.js` | The pages of the trips, goals and markers, recorded hikes, practice walk and phone check |
 | `offline.js`, `store.js`, `sw.js` | Saved maps, what the phone keeps, and opening without service |
+| `reviews.js` | The ratings and comments of other hikers. Someone's own are in their trips |
 | `backup.js` | Someone's trips, favorites, markers and hikes in one file |
 | `cloud.js`, `account.js` | Where the accounts are, and signing in. With `null` in `cloud.js` the map has no accounts |
 | `sync.js` | Keeps trips, favorites and markers the same on the device and in the account. No page code |
@@ -127,6 +128,10 @@ phone there before the merge.
   additions.
 - **Accounts for tests** have made-up addresses at `example.com`, and get no email:
   `aws cognito-idp admin-create-user --message-action SUPPRESS`.
+- **The owner can remove comments** in the map, once their account is in the group `owner`:
+  `aws cognito-idp admin-add-user-to-group --group-name owner`. They have to sign in again after that.
+- **DynamoDB is free up to 25 reads and 25 writes a second** for the whole AWS account. The tables and indexes of `test` and `prod`
+  together use all of it, so a new index has to take its share from the others.
 - **Touch only what is in the stacks `backpacking-mapper-test` and `backpacking-mapper-prod`.** The rest of the account
   is not part of this project.
 - **No account number, key or email address** in a file, a log or a message to others.

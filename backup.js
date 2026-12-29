@@ -20,11 +20,12 @@ window.backup = (() => {
   const readStart = (s) => (place(s?.at) && number(s.mile) ? { at: s.at.slice(0, 2), mile: s.mile } : null);
   const readGoal = (g) => place(g?.at) && number(g.mile) && { id: words(g.id, 40), at: g.at.slice(0, 2), mile: g.mile, metres: number(g.metres) ? g.metres : 0, name: words(g.name, 100), done: g.done === true };
   const readGoals = (goals) => fresh(list(goals).map(readGoal));
+  const STARS = [1, 2, 3, 4, 5], readReview = (r) => (STARS.includes(r?.stars) ? { stars: r.stars, text: words(r.text, 2000), posted: STARS.includes(r.posted?.stars) ? { stars: r.posted.stars, text: words(r.posted.text, 2000) } : null } : null);
   function readTrip(t) {
     if (!known.has(t?.trail)) return null;
     const end = day(t.finished?.date), miles = t.finished?.miles;
     return { id: words(t.id, 40), trail: t.trail, name: words(t.name, 60), date: day(t.date), note: words(t.note, 2000), back: t.back === true, start: readStart(t.start), goals: readGoals(t.goals),
-      finished: end && number(miles) && miles >= 0 ? { date: end, miles } : null, changed: number(t.changed) ? Math.min(t.changed, Date.now()) : 0 };
+      finished: end && number(miles) && miles >= 0 ? { date: end, miles } : null, review: readReview(t.review), changed: number(t.changed) ? Math.min(t.changed, Date.now()) : 0 };
   }
   // Before version 0.10.0 a trail had one trip. It may be one of the trips here by now, and then the two have goals in common.
   function readOld({ trips: theirs, turned }) {

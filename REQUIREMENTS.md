@@ -4,7 +4,7 @@ What Backpacking Mapper has to do, for whom, and how far along each part is. Thi
 or changed requirement goes in here as it comes up. [README.md](README.md) explains how to use the map, and
 [AGENTS.md](AGENTS.md) how to work on it.
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 ## The problem
 
@@ -71,7 +71,9 @@ The wording follows the original requests. M1 is the first version of the map, f
 | M18 | During the flyover the height is 2.5 by default, the settings menu is there to turn on topo, roads and so on, and the elevation chart is visible but can be hidden | Built | 2026-12-28 |
 | M19 | The search understands questions in everyday words, such as "find me a trail that is a loop and is less than 30 miles" | Built | 2026-12-28 |
 | M20 | The search box shows examples of what to ask, one after another | Built | 2026-12-28 |
-| M21 | The list shows how popular each trail is, as stars out of five under the miles, and starts with the most popular one | Built | 2026-12-28 |
+| M21 | The list starts with the most popular trail, and shows how popular each one is, with stars out of five, until it has a rating from hikers (A11) | Built | 2026-12-28 |
+| M22 | 3D view has a height of 2.5 by default | Built | 2026-12-28 |
+| M23 | The options under the search are together in *Filters*, which opens and closes | Built | 2026-12-28 |
 
 ### Trails on the map
 
@@ -109,7 +111,7 @@ The wording follows the original requests. M1 is the first version of the map, f
 | G2 | Trips of several days have a goal for each day | Built | 2026-12-27 |
 | G3 | People can add their own markers | Built | 2026-12-27 |
 | G4 | People can keep several trips, each with its own name, first day, goals and note | Built | 2026-12-27 |
-| G5 | People can mark trails and places as favorites | Built | 2026-12-27 |
+| G5 | People can mark trails and places as favorites, with a heart | Built | 2026-12-27 |
 
 ### Offline
 
@@ -126,6 +128,9 @@ The wording follows the original requests. M1 is the first version of the map, f
 | A3 | Trips can be shared with other users and on social media, by a link that opens without an account | Planned | 2026-12-27 |
 | A4 | People can leave comments and pictures at points of interest. Comments show at once, and pictures after the owner has approved them | Planned | 2026-12-27 |
 | A5 | Trips can be marked as completed | Built | 2026-12-27 |
+| A9 | After completing a trip, people can rate the trail with 1 to 5 stars | Built | 2026-12-28 |
+| A10 | After rating a trail, people can leave comments about it | Built | 2026-12-28 |
+| A11 | Other people can see the ratings and comments. A trail shows its rating once 5 or more people have rated it, as a number with one decimal place instead of stars. Until then it shows its popularity (M21) | Built | 2026-12-28 |
 | A6 | It is serverless as far as possible, on AWS, so that there is no recurring cost | Planned | 2026-12-27 |
 | A7 | The pages to sign in and sign up show the logo and the name of the map | Built | 2026-12-28 |
 | A8 | The emails with a code say that they are from this map | Planned | 2026-12-28 |
@@ -189,13 +194,17 @@ Open `index.html` and go through this before a change counts as done:
 | M18 | During that flight, switch on *Topo map* in the settings, and hide the chart and show it again | The flight goes on over the topo map, and the chart goes and comes back |
 | M19 | Type "find me a trail that is a loop and is less than 30 miles" in the search box, then clear it | The list and the map have six loops, each with its miles, and then all the trails again |
 | M20 | Look at the empty search box for ten seconds | The example in it changes, and stops when you click into the box |
-| M21 | Look at the list of trails, then type "longest" in the search box | The Appalachian Trail is first, with five stars, and then the longest trail is first |
+| M21 | Look at the list of trails, then type "longest" in the search box | The Appalachian Trail is first, and then the longest trail is first |
+| M22 | Press *3D view* | The height says 2.5 |
+| M23 | Open *Filters*, tick *Favorites only* and close it again | It says that one is on |
 | M9 | Switch on *Dark mode* and open the map again | It is still dark |
 | M10 | Report a problem from a trail and from a place, up to the page on GitHub | Trail, mile and position are filled in |
 | S10 | Press *Settings*, then *Request a feature*, fill it in and go on to the page on GitHub | The title starts with "Feature request", and the idea is filled in |
 | G1, G4 | Pick a trail, press *Plan a trip*, right-click the map and choose *Set as goal* twice. Then make a second trip on the same trail | *My trips* has both, each with its own goals, days and miles, also after opening the map again |
 | A5 | Mark one of them as completed, correct its miles, press *Undo*, complete it once more and press *Walk it again* | It moves to *Completed* and into the total, the trail shows *Walked*, and the new trip has the same goals |
-| G5 | Click the star of a trail and of a campsite, then *Favorites only* | The list and the map have only that trail, and *My trips* lists the campsite |
+| A9, A10 | On a completed trip, choose four stars and write a comment, then open the map again | Both are still there, and *My trips* and the trail's page say 4.0 |
+| A11 | Sign in, press *Post for other hikers*, and open the map in a browser that is not signed in | The trail's page has the comment and no name, and still shows the popularity. With five people the list and the page show their rating. *Stop showing it* takes both away |
+| G5 | Click the heart of a trail and of a campsite, then *Favorites only* | The list and the map have only that trail, and *My trips* lists the campsite |
 | T1 | Pick the Loyalsock Trail and click a thin line | It has the color of its blazes, or is gray and dashed, and says its name, length, blazes and miles |
 | T2 | Pick any trail | It is the widest line, with a dark edge, and the other trails turn pale |
 
@@ -248,11 +257,13 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
   movement (M20).
 - Nobody publishes how many people walk these trails. So popularity is how often a trail's article on Wikipedia was read in
   the last 12 full months, because that is public and counted in the same way for all (M21).
-- One star more means twice as many readers: 300 in a year for two stars, 600 for three, 1,200 for four and 2,400 for five.
-  The line above the list says that they are readers on Wikipedia, so that nobody takes them for a rating by hikers (M21).
+- The stars mean popularity and the numbers mean ratings. A line above the list says so, because people could take the stars for
+  ratings (M21, A11).
+- The 5 people count for each trail by itself. Comments show from the first one on, each with its own number (A11).
 - A question in the search box puts the best answer first, and
   popularity decides only between equals (M21).
-- 3D view without a flight keeps its height of 1.5. Each of the two remembers what someone chooses (M18).
+- 3D view and the flight each remember the height that someone chooses (M18, M22).
+- When *Filters* is closed, it says how many are on, so that nobody wonders where the other trails are (M23).
 - Trails over 27 miles are flown faster and from higher up. The flight switches on satellite photos (M8).
 - Dark mode follows the device until someone chooses (M9).
 - A report opens a filled-in issue on GitHub. Nothing is sent until the person sends it there (M10).
@@ -289,6 +300,15 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 - When a trip is completed, the map fills in its last day and its miles, and people can correct both. What is left of the
   trail after the last goal counts if it leads back to the start, or if it is no more than 15 miles. Reaching the last
   goal offers to complete the trip. It can be undone, or walked again as a new trip (A5).
+- Stars and comments belong to the completed trip, so each walk of a trail can have its own. The trail's page shows those of
+  the last walk. *Undo* keeps them for when the trip is completed again. They go into the account and into the file of *Save
+  my things* (A9, A10).
+- Others see stars and comments only after a press on *Post for other hikers*. So nobody reads half a sentence, and nothing that was
+  meant for oneself gets out. Later changes wait for the button too (A11).
+- They show without a name, with the month of the walk. Posting and reporting need an account, reading does not (A11).
+- Each person counts once for a trail, with their last walk there (A11).
+- A comment that three people report is hidden, but its stars still count. The owner can remove a comment with its stars, or
+  bring one back, from the trail's page. Posting it again does not get around that (A11).
 - *Favorites only* leaves the other trails off the map too, as *Overnight trails only* does (G5).
 - A practice walk and a phone check help to try the app at home (P5).
 - A new version waits for a tap, and never interrupts a walk (P1).
@@ -348,6 +368,10 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 
 ## Still open
 
+- [ ] Switch on the accounts in `prod`. Until then the public map shows no
+  ratings (A11).
+- [ ] Nobody tells the owner when a comment is reported. Until there is a page for that, they are only on the trails' pages (A11,
+  A4).
 - [ ] Try it on a real iPhone and a real Android phone, with the list under *On a real phone*.
 - [ ] Have someone who knows the law read the terms and the privacy policy (D3).
 - [ ] Send one real problem report, to see that it arrives (M10). The tests stop before sending.
@@ -392,3 +416,9 @@ Nobody asked for these in so many words. Say so if one is wrong, and it changes.
 | 2026-12-28 | M21 added: the popularity of each trail, and the order of the list |
 | 2026-12-28 | M21 changed: the popularity was a place, such as "1 of 28". Now it is stars out of five |
 | 2026-12-28 | M21 changed: the stars had a line of their own. Now they are under the miles, at the right |
+| 2026-12-28 | G5 changed: it did not say how a favorite looks, and it was a star. Now it is a heart |
+| 2026-12-28 | A9 and A10 added: rating a trail after a trip, and comments |
+| 2026-12-28 | A11 added: others see the ratings. For some hours they were for oneself only |
+| 2026-12-28 | M21 changed: the list also had stars for popularity, and a line that explained them |
+| 2026-12-28 | M22 and M23 added: the height of 3D view, which was 1.5, and the filters |
+| 2026-12-29 | A11 and M21 changed: a rating showed from the first one on, and the list had no stars for popularity. Now the stars show until 5 people have rated a trail |

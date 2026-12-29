@@ -13,7 +13,7 @@ test("trips from before version 0.10.0 carry over once, and their old copy stays
   const old = { "old-loggers": { start: { at: [-76.9, 41.5], mile: 3 }, goals: [goal("a", 9)] }, loyalsock: { start: null, goals: [goal("b", 4)] }, "black-forest": { start: null, goals: [] } };
   const trips = start({ trips: old, turned: ["loyalsock"] });
   const [first, second] = trips.all();
-  assert.deepEqual(bare(first), { trail: "old-loggers", name: "", date: "", note: "", back: false, start: old["old-loggers"].start, goals: [goal("a", 9)], finished: null });
+  assert.deepEqual(bare(first), { trail: "old-loggers", name: "", date: "", note: "", back: false, start: old["old-loggers"].start, goals: [goal("a", 9)], finished: null, review: null });
   assert.deepEqual([second.trail, second.back, second.goals[0].id], ["loyalsock", true, "b"]);
   assert.equal(trips.all().length, 2); // there was nothing in the third one
   assert.deepEqual(window.store.read("trips"), old);
@@ -52,13 +52,13 @@ test("the next trip comes first, and the last completed one", () => {
 });
 
 test("walked again is a new trip with the same goals, none of them done", () => {
-  const trips = start(), first = trips.make("loyalsock", { name: "With the kids", date: "2027-06-12", note: "Rain", back: true, start: { at: [0, 0], mile: 2 }, goals: [goal("a", 9), goal("b", 20)], finished: { date: "2027-06-14", miles: 30 } });
+  const trips = start(), first = trips.make("loyalsock", { name: "With the kids", date: "2027-06-12", note: "Rain", back: true, start: { at: [0, 0], mile: 2 }, goals: [goal("a", 9), goal("b", 20)], finished: { date: "2027-06-14", miles: 30 }, review: { stars: 4, text: "Mud" } });
   trips.save(first);
   const next = trips.again(first);
   assert.notEqual(next.id, first.id);
   assert.deepEqual(next.goals.map((g) => [g.mile, g.done]), [[9, false], [20, false]]);
   assert.equal(new Set([...first.goals, ...next.goals].map((g) => g.id)).size, 4);
-  assert.deepEqual([next.name, next.date, next.note, next.back, next.start, next.finished], ["", "", "", true, first.start, null]);
+  assert.deepEqual([next.name, next.date, next.note, next.back, next.start, next.finished, next.review], ["", "", "", true, first.start, null, null]);
   assert.equal(trips.get(next.id), null); // until it is saved
 });
 

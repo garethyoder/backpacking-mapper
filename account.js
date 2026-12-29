@@ -181,3 +181,5 @@ window.account = (() => {
   }
   return { able, who, signIn, signOut, ask, api, watch: (what) => watchers.add(what) };
 })();
+// Only now: before this, window.account is the box in the settings that has the same name.
+window.reviews.load();

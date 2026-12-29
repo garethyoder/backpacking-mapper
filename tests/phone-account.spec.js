@@ -16,7 +16,7 @@ async function cloud(...contexts) {
   for (const context of contexts) {
     await context.route(`${AWS}/v1/**`, async (route) => {
       if (seen.silent) return route.abort(); // the stand-in answers without a connection too
-      const ask = route.request(), headers = { ...CORS, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "POST, DELETE" };
+      const ask = route.request(), headers = { ...CORS, "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, DELETE" };
       if (ask.method() === "OPTIONS") return route.fulfill({ status: 200, headers });
       const { statusCode, body: said } = await handler({ requestContext: { http: { method: ask.method() } }, rawPath: new URL(ask.url()).pathname, headers: ask.headers(), body: ask.postData() });
       return route.fulfill({ status: statusCode, headers: { ...headers, "content-type": "application/json" }, body: said });
@@ -182,6 +182,67 @@ test("a trip comes to the next device, leaves this one with signing out, and is 
   await second.getByRole("link", { name: "Back", exact: true }).click();
   await second.waitForFunction(() => window.account?.who);
   expect([seen.left, seen.db.of("7").size, await second.evaluate(() => [account.who(), trips.all().length])]).toEqual([["7"], 0, [null, 1]]);
+  expect([errors, wrong]).toEqual([[], []]);
+  await other.close();
+});
+
+test("a posted rating shows to everyone as a number, and goes when it is taken back", async ({ page, context, browser, baseURL }) => {
+  const other = await browser.newContext({ baseURL, serviceWorkers: "block" }), seen = await cloud(context, other), errors = await open(page), plan = page.locator("#plan");
+  await page.evaluate(() => { trips.save(trips.make("old-loggers", { id: "walk", finished: { date: "2026-10-04", miles: 27 } })); app.showTab("plan"); });
+  await plan.locator(".trips button").click();
+  await plan.getByRole("radio", { name: "4 stars" }).click();
+  await expect(plan).toContainText("Sign in to show it to other hikers.");
+  await expect(plan.getByRole("button", { name: "Post" })).toHaveCount(0);
+  await plan.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.locator("h1")).toHaveText("Sign in");
+  await page.getByText("Continue").click();
+  await expect(page.locator("#toast")).toContainText("You are signed in as");
+  await page.evaluate(() => { app.showTab("plan"); app.plan.all(); });
+  await plan.locator(".trips button").click();
+  await plan.getByLabel("Comments").fill("Good water.\n<b>Mud</b>");
+  await expect(plan).toContainText("Only you can see this so far.");
+  await page.evaluate(() => sync.run());
+  expect([...seen.db.of("7").keys()]).toEqual(["trip#walk"]); // nothing is out before the button
+  await plan.getByRole("button", { name: "Post for other hikers" }).click();
+  await expect(plan).toContainText("Other hikers can see this");
+  await expect.poll(() => seen.db.of("7").has("review#old-loggers")).toBe(true);
+  // Someone without an account, on another device.
+  const second = await other.newPage(), wrong = await open(second, { id: null });
+  if (await second.locator("#tabs").isVisible()) await second.locator("#tabs [data-tab=trails]").click();
+  const row = second.locator("#list li").filter({ hasText: "Old Loggers" }).locator(".rank"), rating = second.locator("#trail-rating");
+  await expect.poll(() => second.evaluate(() => reviews.of("old-loggers")?.average)).toBe("4.0");
+  await expect(row).toHaveText(/^★+☆*$/); // one opinion is not enough for a number
+  await expect(second.locator("#sorted")).toContainText("until 5 hikers have rated a trail");
+  await second.evaluate(() => app.select("old-loggers"));
+  await expect(rating).toHaveText(/^Popularity: ★+☆* \(readers on Wikipedia\)$/);
+  // The number comes with the fifth person.
+  for (const [n, sum, list, page, title] of [[4, 17, /^★+☆*$/, /^Popularity/, "Ratings and comments (4 ratings)"], [5, 21, "Rated 4.2", "Rated 4.2 by hikers, from 5 ratings", "Ratings and comments (4.2 from 5 ratings)"]]) {
+    await second.route("**/v1/ratings", (route) => route.fulfill({ json: { trails: { "old-loggers": [n, sum] } }, headers: { "Access-Control-Allow-Origin": "*" } }));
+    await second.evaluate(() => reviews.load());
+    await expect(row).toHaveText(list);
+    await expect(rating).toHaveText(page);
+    await expect(second.getByText(title)).toBeVisible();
+    await second.unroute("**/v1/ratings");
+  }
+  await second.evaluate(() => reviews.load());
+  await second.getByText("Ratings and comments (1 rating)").click();
+  await expect(second.locator(".comments .said")).toHaveText("Good water.\n<b>Mud</b>");
+  await expect(second.locator(".comments")).toContainText("Walked in October 2026");
+  await expect(second.locator(".comments")).not.toContainText("hiker@");
+  await second.getByRole("button", { name: "Report", exact: true }).click();
+  await second.getByRole("button", { name: "Really report it?" }).click();
+  await expect(second.locator("#toast")).toContainText("Sign in to report a comment.");
+  // Changes wait for the button too.
+  await plan.getByRole("radio", { name: "5 stars" }).click();
+  await expect(plan).toContainText("Other hikers still see what you posted before.");
+  await plan.getByRole("button", { name: "Post changes" }).click();
+  await expect.poll(() => page.evaluate(() => reviews.of("old-loggers")?.average)).toBe("5.0");
+  await plan.getByRole("button", { name: "Stop showing it" }).click();
+  await expect.poll(() => page.evaluate(() => reviews.of("old-loggers"))).toBeNull();
+  await expect(plan.getByLabel("Comments")).toHaveValue("Good water.\n<b>Mud</b>");
+  await second.evaluate(() => reviews.load());
+  await expect(second.getByText(/Ratings and comments/).first()).toBeHidden();
+  await expect(rating).toHaveText(/^Popularity/);
   expect([errors, wrong]).toEqual([[], []]);
   await other.close();
 });

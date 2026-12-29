@@ -163,7 +163,7 @@
     });
     h.put(things,
       (small || past.length > 0) && [h("h3", {}, "Hikes"), past.length ? past.map(hike) : h("p", {}, "Start walking mode and tap “Record” to keep a hike.")],
-      h("h3", {}, "Favorite places"), places.length ? places.map(favorite) : h("p", {}, `${small ? "Tap" : "Click"} a place on the map, such as a camp or a vista, and then its star.`),
+      h("h3", {}, "Favorite places"), places.length ? places.map(favorite) : h("p", {}, `${small ? "Tap" : "Click"} a place on the map, such as a camp or a vista, and then its heart.`),
       h("h3", {}, "Markers"), marks.length ? [marks.map(mark), button("Share all markers", () => hikes.share("Markers", hikes.gpx({ name: "Markers", points: [], markers: marks })), "link")] : h("p", {}, `${small ? "Hold your finger on" : "Right-click"} the map to add one.`),
       h("h3", {}, "Your things in a file"), h("p", {}, "Trips, favorites, markers and hikes, to keep somewhere safe or to open on another device. Offline maps are not in it."),
       h("p", { className: "acts" }, button("Save my things", () => window.backup.save(), "link"), button("Open a saved file", () => pick.click(), "link"), pick),
