@@ -4,7 +4,7 @@
 const VERSION = "dev";
 const OURS = "backpacking-mapper-"; // other sites under the same address have files here too
 const NAME = `${OURS}${VERSION}`;
-const FILES = ["./", "style.css", "vendor/maplibre-gl.css", "vendor/maplibre-gl.js", "data/trails.js", "data/profiles.js", "data/points.js", "data/sides.js", "data/states.js", "data/popularity.js", "data/guide.js", "data/towns.js",
+const FILES = ["./", "style.css", "vendor/maplibre-gl.css", "vendor/maplibre-gl.js", "data/trails.js", "data/profiles.js", "data/points.js", "data/sides.js", "data/states.js", "data/popularity.js", "data/near-pa.js", "data/near-ny.js", "data/near-nj.js", "data/near-md.js", "data/near-wv.js", "data/near-oh.js", "data/near-links.js", "join.js", "data/guide.js", "data/towns.js",
   "cloud.js", "el.js", "blaze.js", "measure.js", "ahead.js", "store.js", "trips.js", "reviews.js", "offline.js", "backup.js", "install.js", "trail.js", "highlights.js", "fly.js", "report.js", "ask.js", "app.js", "settings.js", "record.js", "plan.js", "walk.js", "practice.js", "phone.js", "sync.js", "account.js",
   "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/icon-maskable-512.png", "icons/apple-touch-icon.png"];
 

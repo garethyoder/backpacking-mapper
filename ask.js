@@ -33,7 +33,7 @@ window.ask = (() => {
         free: free / route.miles, road: t.roads.reduce((sum, [a, b]) => sum + b - a, 0), share: t.roads.reduce((sum, [a, b]) => sum + b - a, 0) / route.miles,
         level: guide.level ?? "", blaze: guide.blaze, overnight: !t.limited && allow["*"] !== "no",
         has: (test) => mine.filter(({ p }) => test(p)).length,
-        name: t.name.toLowerCase(), text: [t.name, t.where, t.note, ...new Set(land.map(([, , , name]) => names[name] ?? ""))].join(" | ").toLowerCase(),
+        name: t.name.toLowerCase().replace(/[()]/g, ""), text: [t.name, t.where, t.note, ...new Set(land.map(([, , , name]) => names[name] ?? ""))].join(" | ").toLowerCase().replace(/[()]/g, ""),
       }];
     }));
     return all;
@@ -193,8 +193,16 @@ window.ask = (() => {
   topic("(?:short|shorter)", (not) => (not ? length("not short (over 30 miles)", 30, Infinity) : length("short (under 30 miles)", 0, 30)));
   topic("(?:long|longer|long[ -]distance)", (not) => (not ? length("not long (under 60 miles)", 0, 60) : length("long (over 60 miles)", 60, Infinity)));
 
+  // Another state, once the map has trails there. Which part of it, the map does not know.
+  const STATES = Object.entries(window.STATES ?? {}), SHORT = { pennsylvania: "PA", pa: "PA", penna: "PA", ny: "NY", nj: "NJ", md: "MD", de: "DE", wv: "WV", ...Object.fromEntries(STATES.map(([id, name]) => [name.toLowerCase(), id])) };
+  const STATE = STATES.length ? Object.keys(SHORT).sort((a, b) => b.length - a.length).join("|") : "(?!)";
+  rule(`(?:(?:in|across|through) )?(?:(north|south|east|west|central|upstate|southeast|southwest|northeast|northwest)(?:ern)? )?(?:the state of )?(${STATE})(?! (?:water|river|state|city))`, ([found, part, said]) => {
+    const id = SHORT[said], name = window.STATES[id];
+    if (part) return id === "PA" ? null : { unknown: found };
+    return { text: `in ${name}`, fits: (f) => (f.trail.states ?? ["PA"]).includes(id), why: () => `In ${name}` };
+  });
   // Where in the state. "West Rim" is a trail, so a plain "west" needs the state after it.
-  const area = (words, tests) => ({ text: `in ${words} Pennsylvania`, fits: (f) => f.trail.lines.some((line) => line.some((at) => tests.every((test) => test(at)))), why: () => `Runs through ${words} Pennsylvania` });
+  const area = (words, tests) => ({ text: `in ${words} Pennsylvania`, fits: (f) => !f.trail.states && f.trail.lines.some((line) => line.some((at) => tests.every((test) => test(at)))), why: () => `Runs through ${words} Pennsylvania` });
   rule("(?:in )?(?:the )?(?:(north|south)[ -]?)?(east|west|central|north|south)(ern)?(?: (?:part|corner|half|side) of)?(?: the)?( pa| pennsylvania| state)?", ([, first, second, ern, state]) => {
     if (!ern && !state && !first) return null;
     if (/^(north|south)$/.test(second) && first) return null;
@@ -232,7 +240,7 @@ window.ask = (() => {
     const words = (phrase) => ({ text: `“${phrase}”`, plain: true, order: (f) => (f.name.includes(phrase) ? 0 : 1), // its own name before a park on the way
       fits: (f) => holds(f, phrase), why: null });
     // The name of a trail or an area, as in "Black Forest" or "Delaware Water Gap", even if one of its words means something else.
-    if (bare.length > 2 && !/^(near|close|around|by|within)\b/.test(clean) && !/^(in )?(the )?(north|south|east|west|central)[a-z -]*( pa| pennsylvania)$/.test(clean)) {
+    if (bare.length > 2 && !new RegExp(`^(?:in )?(?:${STATE})$`).test(bare) && !/^(near|close|around|by|within)\b/.test(clean) && !/^(in )?(the )?(north|south|east|west|central)[a-z -]*( pa| pennsylvania)$/.test(clean)) {
       const phrase = [clean, bare].find((one) => one.includes(" ") && list.some((f) => holds(f, one)));
       if (phrase) return { wishes: [words(phrase)], unknown: [] };
     }

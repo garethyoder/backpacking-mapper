@@ -129,9 +129,9 @@ window.ahead = (() => {
     const right = [0, 1].map((d) => x[d] * Math.cos(s) - y[d] * Math.sin(s));
     return circle(Math.atan2(right[0], right[1]) / RAD - 90);
   }
-  // What to add to a compass in Pennsylvania to get true north. Fitted to the World Magnetic Model for 2027;
-  // it is within 0.1 degree of it all over the state, and changes by less than that until 2030.
-  const declination = ([lon, lat]) => -10.76 - 0.55 * (lon + 77.5) - 0.157 * (lat - 41);
+  // What to add to a compass to get true north. Fitted to the World Magnetic Model for 2027, from Ohio to Long Island;
+  // it is within 0.1 degree of it there, and changes by less than 0.3 until 2030.
+  const declination = ([lon, lat]) => { const x = lon + 78, y = lat - 41; return -10.481 - 0.5562 * x - 0.1556 * y + 0.0128 * x * x - 0.0034 * x * y - 0.0048 * y * y; };
   // The compass heading in one event from the phone, or null. iPhones give it outright, others through angles.
   function compass(event, screen = 0) {
     if (Number.isFinite(event.webkitCompassHeading)) return event.webkitCompassAccuracy < 0 ? null : circle(event.webkitCompassHeading + screen);

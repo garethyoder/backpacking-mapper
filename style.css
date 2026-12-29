@@ -76,6 +76,8 @@ input[type=range] { accent-color: var(--on); width: 100%; }
 #list .open .why { grid-column: 1 / -1; color: var(--on); }
 #list .rank { color: var(--on); font-weight: 600; }
 #list .stars { font-size: 14px; font-weight: 400; }
+.state { display: flex; align-items: center; gap: 10px; margin: 8px 0 2px; font-size: 14px; }
+.state select { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 6px; background: var(--field); color: var(--ink); font: 400 16px system-ui, sans-serif; }
 #sorted { margin: 8px 0 0; color: var(--soft); font-size: 13px; }
 #filters { margin-top: 6px; font-size: 14px; }
 #filters summary { min-height: 32px; line-height: 32px; font-weight: 600; }

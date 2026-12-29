@@ -152,10 +152,11 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
       dry(reliable(found), "a reliable stream, river or lake", " Springs and taps are not counted, because most have no rating."),
       dry(use, "any clean water on the map"),
       bad > 0 && h("p", { className: "alert" }, `${count(bad, "stream or river is", "streams or rivers are")} listed by the state as polluted by chemicals or metals. A filter does not remove those, so they are left out here.`),
-      h("p", { className: "small" }, "The ratings are estimates from USGS stream maps, the area of land each stream drains and years of stream gauge records. Nobody has checked every stream, and in a drought even a reliable one can stop. Treat all water."));
+      now.trail.states && h("p", { className: "alert" }, "This map has no list of polluted streams for this state. Mines and farms can spoil water in ways that a filter does not remove."),
+      h("p", { className: "small" }, "The ratings are estimates from USGS stream maps, the area of land each stream drains and years of stream gauge records in Pennsylvania. Nobody has checked every stream, and in a drought even a reliable one can stop. Treat all water."));
   }
 
-  // The usual rule for each kind of land, from state and federal regulations.
+  // The usual rule for each kind of land in Pennsylvania, from state and federal regulations.
   const KINDS = [
     [/Natural Area.*State Forest$/, "no", () => "State forest natural areas", "No camping."],
     [/Pine Creek Gorge/, "limited", () => "Pine Creek Gorge", "You always need a permit. It is free from the forest office."],
@@ -175,10 +176,17 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
     // Anything the rules above do not cover is still listed, with what the chart says about it.
     ...Object.entries(CAMP).map(([camp, { means }]) => [/^/, camp, (s) => s.map((v) => v || "Private or other land").join(", "), `${means[0].toUpperCase()}${means.slice(1)}.`]),
   ];
+  // Other states have rules of their own. What a trail's own page says comes first, above this list.
+  const AWAY = [
+    [/above 3,500 feet$/, "no", (s) => s.join(", "), "No camping, except from December 21 to March 21."],
+    [/above 4,000 feet$/, "no", (s) => s.join(", "), "No camping."],
+    [/^$/, "ask", () => "Private or other land", "Ask the owner first."],
+    ...KINDS.slice(-Object.keys(CAMP).length),
+  ];
   function camping() {
-    const found = new Map();
+    const found = new Map(), kinds = now.trail.states ? AWAY : KINDS;
     for (const l of clip(now.land)) {
-      const kind = KINDS.find(([test, camp]) => test.test(l.name) && camp === l.camp);
+      const kind = kinds.find(([test, camp]) => test.test(l.name) && camp === l.camp);
       const row = found.get(kind) ?? found.set(kind, { miles: 0, names: new Set() }).get(kind);
       row.miles += l.to - l.from;
       row.names.add(l.name);
@@ -245,7 +253,7 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
         h("p", {}, `${share || "Less than 1"}% of ${whole() ? "the trail" : "this stretch"} follows roads.${left ? " The longest road walks:" : ""}`),
         list(walks.filter((w) => longest.has(w)).map((w) => h("li", {}, jump(`Mile ${mi(w.from)} to ${mi(w.to)}`, w.from, w.to), `, ${miles(size(w))}: ${say(w.names)}`))),
         left > 0 && h("p", {}, `The other ${left} are listed under “Mile by mile”.`),
-        h("p", {}, "Use the sidewalk or the shoulder. Where there is neither, walk on the left, facing traffic. Wear something bright. ", link("PennDOT’s advice", "https://www.pa.gov/agencies/penndot/traveling-in-pa/walking/pedestrian-safety")),
+        h("p", {}, "Use the sidewalk or the shoulder. Where there is neither, walk on the left, facing traffic. Wear something bright. ", !now.trail.states && link("PennDOT’s advice", "https://www.pa.gov/agencies/penndot/traveling-in-pa/walking/pedestrian-safety")),
       ] : h("p", {}, `${whole() ? "The trail" : "This stretch"} does not follow any road for more than 500 feet.`),
       h("p", { className: "small" }, "Taken from OpenStreetMap. Not counted: forest and farm tracks, private roads, roads that are closed to cars, and anything shorter than 0.1 mile."));
   }
@@ -259,18 +267,30 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
     return rows.length > 0 && group("meets", `Connecting trails (${new Set(now.meets.map(({ other }) => other)).size})`, list(rows));
   }
 
+  // Paths that do not touch the trail, but a side trail of it.
+  function branches() {
+    const found = whole() ? now.sides.filter(({ s }) => s.via).map(({ s }) => s).sort((a, b) => a.via.localeCompare(b.via) || b.miles - a.miles) : [];
+    return found.length > 0 && group("branches", `Paths off the side trails (${found.length})`,
+      h("p", {}, "These leave from a side trail, not from the main trail. Together they can make a shorter loop. This map cannot add up such a loop for you, so check the miles and the junctions on a current map."),
+      list(found.map((s) => {
+        const go = h("button", { className: "place" }, swatch(s.blaze), h("span", {}, h("b", {}, sideName(s)), h("small", {}, `Off the ${s.via}: ${aboutSide(s)}`)));
+        go.addEventListener("click", () => onSide(s));
+        return h("li", {}, go);
+      }), "places"));
+  }
+
   const long = (v) => (v < 0.1 ? `${Math.round(v * 52.8) * 100 || 100} feet` : miles(v));
   const sideName = (s) => s.name || "Path without a name";
   const aboutSide = (s) => `${long(s.miles)}, ${say(s.blaze)}`;
   function sideTrails() {
-    const found = now.sides.filter(({ at }) => (at.length ? at.some((mile) => inside({ mile })) : whole()));
+    const found = now.sides.filter(({ s, at }) => !s.via && (at.length ? at.some((mile) => inside({ mile })) : whole()));
     const rows = found.map(({ s, at }) => {
       const where = !at.length ? "" : at.length > 4 ? `Mile ${mi(at[0])} to ${mi(at[at.length - 1])}, in ${at.length} places: ` : `Mile ${words(at.map(mi))}: `;
       const go = h("button", { className: "place" }, swatch(s.blaze), h("span", {}, h("b", {}, sideName(s)), h("small", {}, where, aboutSide(s))));
       go.addEventListener("click", () => onSide(s));
       return h("li", {}, go, s.note && h("p", {}, s.note));
     });
-    const forest = clip(now.land).some((l) => /State Forest$/.test(l.name));
+    const forest = !now.trail.states && clip(now.land).some((l) => /State Forest$/.test(l.name));
     return group("sides", `Side trails and connectors (${found.length || "none"})`,
       h("p", {}, found.length ? "Paths that branch off from the main trail, cut across it or go around a part of it. Pick one to see it on the map." : "No side trails are mapped on this stretch."),
       found.length > 0 && [list(rows, "places"),
@@ -287,7 +307,7 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
     const { guide: g, trail: t, route } = now, here = clip(now.land), long = new Map();
     for (const l of here) { const office = l.name.split(", ").pop(); if (phones[office]) long.set(office, (long.get(office) ?? 0) + l.to - l.from); }
     const game = here.filter((l) => l.name.startsWith("State Game Lands")).reduce((sum, l) => sum + l.to - l.from, 0);
-    const forest = here.some((l) => /(State|National) Forest$/.test(l.name));
+    const forest = !t.states && here.some((l) => /(State|National) Forest$/.test(l.name));
     let top = now.from;
     for (let mile = now.from; mile <= now.to; mile += 0.1) if (heightAt(route, mile) > heightAt(route, top)) top = mile;
     const [lon, lat] = spotAt(route, top);
@@ -299,7 +319,7 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
         h("p", {}, link("Weather forecast for the highest point", `https://forecast.weather.gov/MapClick.php?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`), ` (${n(heightAt(route, top))} ft, mile ${mi(top)})`)),
       group("contacts", "Maps and contacts",
         g.maps && h("p", {}, "Official maps (PDF): ", g.maps.map(([name, url], i) => [i > 0 && ", ", link(name, url)])),
-        list([[t.link.includes("kta-hike") ? "Keystone Trails Association’s page" : "Trail information", t.link], ...(g.links ?? [])].filter(([, url], i, all) => all.findIndex((o) => o[1] === url) === i).map(([name, url]) => h("li", {}, link(name, url)))),
+        list([t.link && [t.link.includes("kta-hike") ? "Keystone Trails Association’s page" : "Trail information", t.link], ...(g.links ?? [])].filter(Boolean).filter(([, url], i, all) => all.findIndex((o) => o[1] === url) === i).map(([name, url]) => h("li", {}, link(name, url)))),
         long.size > 0 && [h("p", {}, "Forest and park offices:"), list([...long].sort((a, b) => b[1] - a[1]).map(([office]) => h("li", {}, `${office}: `, h("a", { href: `tel:+1-${phones[office]}` }, phones[office]))))]),
     ];
   }
@@ -328,8 +348,8 @@ window.trailPage = function ({ points, sides, kinds, levels, levelOf, icon, onPi
       saveBox(now.trail.id, whole() ? null : [now.from, now.to].map((mile) => Math.round(turnMile(now.trail.id, mile) * 100) / 100).sort((a, b) => a - b)),
       g.alerts && h("section", { className: "alert" }, h("h3", {}, "Notices"), g.alerts.map((a) => h("p", {}, h("b", {}, `${a.when}. `), note(a.text), " ", link("Source", a.link))), h("p", { className: "small" }, `Read on ${read}. Check for newer ones before you go.`)),
       t.limited && !now.guide.allow?.["*"] && h("p", { className: "alert" }, "Few legal places to camp. Plan each night before you go."),
-      direction(), numbers(), facts(), ratings(now.trail.id), water(), camping(), beds(), parking(), food(), roads(), connections(), sideTrails(), sights(), planning(), byMile(),
-      h("p", { className: "small" }, `Miles are measured along the line on this map, so they can differ from guidebooks and trail signs. Trail notes are from the trails’ own pages, read on ${read}. For planning only: carry a current official map.`),
+      direction(), numbers(), facts(), ratings(now.trail.id), water(), camping(), beds(), parking(), food(), roads(), connections(), sideTrails(), branches(), sights(), planning(), byMile(),
+      h("p", { className: "small" }, `Miles are measured along the line on this map, so they can differ from guidebooks and trail signs. ${t.states ? "Nobody has read this trail’s own rules and notices for this map yet, so look at its page first." : `Trail notes are from the trails’ own pages, read on ${read}.`} For planning only: carry a current official map.`),
     ].flat().filter(Boolean));
   }
 

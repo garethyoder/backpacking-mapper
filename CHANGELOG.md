@@ -22,6 +22,23 @@ list of trails. Versions are major.minor.patch, as in [Semantic Versioning](http
 - 3D view starts with a height of 2.5, as the flyover does
 - Favorites are hearts now, in the list, on a trail's page, at a place and on the map
 
+## 0.16.0 - 2026-12-29
+
+### Added
+- 49 backpacking trails in New York, New Jersey, Delaware, Maryland, West Virginia and Ohio, with heights, water, camps,
+  parking, road walks and side trails. Pennsylvania's trails and your trips stay as they were
+- Paths that branch off the side trails, in Pennsylvania too, so that you can work out shorter loops. Each says which side
+  trail it leaves from
+- *State*, above the list and in *Filters* since 0.17.0, shows the trails of one state. You can also ask for "a loop in West Virginia"
+- Pages say so where nobody has checked the camping rules yet, or where the map has no list of polluted streams
+
+### Changed
+- The map starts with all of these states
+- The compass is corrected for the whole area, and not just for Pennsylvania
+
+### Fixed
+- On a first visit, the map could offer an update although it was the newest
+
 ## 0.15.0 - 2026-12-28
 
 ### Added

@@ -5,6 +5,8 @@ const { open } = require("./helpers.js");
 test("a question in the search box lists the trails that fit, says why, and leaves the others off the map", async ({ page }) => {
   const errors = await open(page, { id: null }), box = page.locator("#search"), rows = page.locator("#list li .open"), shown = () => page.evaluate(() => app.state.shown.size);
   await page.evaluate(() => app.setPanel(true));
+  await page.getByText("Filters").click();
+  await page.locator("#state").selectOption("PA");
   await page.getByLabel("Show Loyalsock Trail").uncheck();
   await box.fill("find me a trail that is a loop and is less than 30 miles");
   await expect(rows).toHaveCount(6);

@@ -1,7 +1,7 @@
 {
-  "name": "Pennsylvania backpacking map",
+  "name": "Backpacking map of Pennsylvania and its neighbors",
   "short_name": "PA Trails",
-  "description": "Pennsylvania backpacking trails with water, camps and offline maps.",
+  "description": "Backpacking trails in Pennsylvania and the states around it, with water, camps and offline maps.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

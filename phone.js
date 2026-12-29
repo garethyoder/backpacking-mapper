@@ -191,7 +191,8 @@
     navigator.serviceWorker.addEventListener("controllerchange", () => { if (wanted) location.reload(); });
     navigator.serviceWorker.register("sw.js").then((reg) => {
       offer(reg.waiting);
-      reg.addEventListener("updatefound", () => { const worker = reg.installing; worker?.addEventListener("statechange", () => { if (worker.state === "installed") offer(reg.waiting); }); });
+      // The first copy that a phone gets is not an update, although it can be in charge by the time that it says it is ready.
+      reg.addEventListener("updatefound", () => { const worker = reg.installing, before = navigator.serviceWorker.controller; worker?.addEventListener("statechange", () => { if (before && worker.state === "installed") offer(reg.waiting); }); });
       walker.ended.add(() => offer(reg.waiting));
       document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - asked > 3600000) { asked = Date.now(); reg.update().catch(() => {}); } });
     }).catch(() => { /* a single file sent to someone has no such worker */ });
