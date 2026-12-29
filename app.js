@@ -578,7 +578,17 @@
   }
 
   // ---------- trail list and trail page ----------
-  const listed = () => trails.filter((t) => !($("hide-limited").checked && t.limited) && !($("favorites").checked && !trips.likesTrail(t.id)));
+  // The most popular trail comes first. A trail without a number goes last: data/popularity.js.
+  const { views } = window.POPULARITY, ranked = [...trails].sort((a, b) => (views[b.id] ?? -1) - (views[a.id] ?? -1));
+  // One star more means twice as many readers: 300 in a year for the second star, and 2,400 for the fifth.
+  const starsOf = (id) => 1 + [300, 600, 1200, 2400].filter((least) => views[id] >= least).length;
+  function popularity({ id }) {
+    const stars = id in views && starsOf(id), row = window.el("small", { className: stars ? "rank stars" : "rank", role: "img" }, stars ? "★".repeat(stars) + "☆".repeat(5 - stars) : "no data");
+    row.title = stars ? `Popularity: ${stars} of 5 stars` : "Popularity: not known";
+    row.setAttribute("aria-label", row.title);
+    return row;
+  }
+  const listed = () => ranked.filter((t) => !($("hide-limited").checked && t.limited) && !($("favorites").checked && !trips.likesTrail(t.id)));
   // Trails that leave the list leave the map as well, and those that come back to it show again.
   let sifted = new Set(trails);
   function sift() {
@@ -631,6 +641,7 @@
   function drawList() {
     const walked = new Set(trips.completed().map((trip) => trip.trail)), found = answers(), rows = found.rows.map(({ id }) => byId.get(id)), told = new Map(found.rows.map((row) => [row.id, row]));
     drawAnswer(found);
+    $("sorted-first").hidden = found.asked; // the best answer to a question comes first instead
     swatches.clear();
     window.el.put($("list"), rows.map((t) => {
       const li = document.createElement("li");
@@ -648,6 +659,7 @@
       li.querySelector("b span").textContent = t.name;
       li.querySelector(".mi").textContent = `${t.miles.match(/^[\d.]+\+?( to \d+)?/)[0]} mi`;
       li.querySelector(".where").textContent = t.where;
+      li.querySelector(".where").after(popularity(t));
       const { why, misses } = told.get(t.id);
       if (why.length) li.querySelector(".open").append(window.el("small", { className: "why" }, why.join(" · ")));
       if (misses.length) li.querySelector(".open").append(window.el("small", { className: "why" }, `Misses: ${misses.join(", ")}`));
@@ -828,6 +840,7 @@
   const report = window.reporter({ trails, wayOf: page.wayOf, spotOf: (id, mile) => { const route = page.routeOf(id); return spotAt(route, Math.min(mile, route.miles)); } });
   const askReport = (about) => { flight.pause(); report.open(about); };
   $("report-map").addEventListener("click", () => askReport());
+  $("wish-open").addEventListener("click", () => { flight.pause(); report.ask(); });
   $("report-page").addEventListener("click", () => askReport({ id: state.selected }));
   $("mode").addEventListener("click", () => whenReady(() => set3d(!state.is3d)));
   $("height").addEventListener("input", (e) => {

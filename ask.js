@@ -154,6 +154,7 @@ window.ask = (() => {
   const RANK = { easy: 1, moderate: 2, strenuous: 3 }, ranks = (f) => (f.level.toLowerCase().match(/easy|moderate|strenuous/g) ?? []).map((word) => RANK[word]), mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
   const rated = (f) => (f.level.includes(".") ? "Sources rate it differently" : `Rated ${f.level.toLowerCase()}`);
   best("longest", "longest first", (f) => -f.miles, lengthOf);
+  best("(?:most |more )?popular(?:ity)?|busiest|(?:best|most well)[ -]known|most famous", "most popular first", (f) => -(window.POPULARITY.views[f.id] ?? 0), () => "", (f) => f.id in window.POPULARITY.views);
   best("shortest", "shortest first", (f) => f.miles, lengthOf);
   best("easiest", "easiest first", (f) => mean(ranks(f)), rated, (f) => f.level);
   best("hardest|toughest|most (?:difficult|strenuous|challenging)", "hardest first", (f) => -mean(ranks(f)), rated, (f) => f.level);
